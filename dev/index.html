@@ -336,6 +336,15 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <button type="button" id="beanQuickLedger" class="mini">+ New bean</button>
     </div>
     <div class="row" style="justify-content:flex-start;gap:8px">
+      <span class="small muted">New bean opens at</span>
+      <select id="beanFocus" style="width:auto;min-width:120px" aria-label="Where to start when adding a bean">
+        <option value="none">Nothing (no keyboard)</option>
+        <option value="coffee">Coffee name</option>
+        <option value="brand">Brand</option>
+        <option value="barcode">Barcode</option>
+      </select>
+    </div>
+    <div class="row" style="justify-content:flex-start;gap:8px">
       <input id="beanSearch" class="txt" style="flex:1;min-width:120px" type="search" placeholder="Filter beans…" aria-label="Filter beans">
       <select id="beanSort" style="width:auto;min-width:130px" aria-label="Sort beans">
         <option value="name">By name</option>
@@ -676,6 +685,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </dialog>
 
   <dialog id="beanDlg" class="scan">
+    <div id="beanDlgAnchor" tabindex="-1" style="outline:none"></div>
     <datalist id="brandList"></datalist><datalist id="beanList"></datalist>
     <h2 class="label" id="beanDlgTitle" style="margin:0 0 12px">Add a bean</h2>
     <div class="beanfields">
@@ -802,7 +812,7 @@ var ICED=[
 ];
 
 var DEFAULTS={theme:'dark',mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
-  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
+  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',beanFocus:'none',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
 var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],tRatio:[0.5,6],tMin:[1,300],tMax:[1,300]};
 var s={};
 
@@ -1191,6 +1201,7 @@ function syncControls(){
   $('sizeVenti').textContent='Venti '+(iced?24:20)+' oz';
   $('exNote').hidden=!!s.touched;
   $('milk').value=s.milk;
+  $('beanFocus').value=s.beanFocus||'none';
   var cx=CREAMERS[s.creamerType], tw=cx.d*TBSP;
   $('creamerInfo').textContent='1 tbsp of '+cx.n+' weighs about '+f1(tw)+' g and has about '+Math.round(tw*cx.k)+' kcal.';
 }
@@ -2020,6 +2031,7 @@ document.addEventListener('click',function(e){
 $('saveRate').addEventListener('input',showRate);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
+$('beanFocus').addEventListener('change',function(){s.beanFocus=this.value;s.touched=true;save();update();});
 $('logSearch').addEventListener('input',renderLog);
 ['beanDlg','scanDlg','customDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 
@@ -2059,7 +2071,10 @@ function openBeanDlg(mode,id){
   $('qDose').value=b?(b.dose>0?f1(b.dose):''):(s.dose>0?f1(s.dose):'');
   setMsg('beanDlgMsg','');
   showModalDlg('beanDlg');
-  $('qCoffee').focus();
+  var focusMode=s.beanFocus||'none';
+  if(focusMode==='coffee')$('qCoffee').focus();
+  else if(focusMode==='brand')$('qBrand').focus();
+  else if(focusMode==='barcode')$('qBarcode').focus();
 }
 function saveBeanDialog(){
   if(!bcol||busy||readOnly)return;
@@ -2276,7 +2291,7 @@ function localBarcodeFallback(code){
   if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return false;}
   $('qBrand').value=b.brand||'';
   $('qCoffee').value=b.coffee||b.name||'';
-  $('qType').value=b.beanType||'';
+  $('beanType').value=b.beanType||'';
   $('qRoast').value=b.roast||'';
   $('qBestBy').value=b.bestBy||'';
   setMsg('beanDlgMsg','Found in your bean ledger: '+b.name+'.','ok');
