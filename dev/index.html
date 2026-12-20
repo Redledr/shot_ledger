@@ -763,6 +763,8 @@ var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],
 var s={};
 
 function $(id){return document.getElementById(id);}
+var HAP={tap:8,step:6,flip:[10,25,10],ok:[12,35,18],bad:[30,50,30]};
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 function f1(x){return (Math.round(x*10)/10).toFixed(1);}
 function nn(x){return String(Math.round(x*10)/10);}
 function g(x){return x>=10?String(Math.round(x)):f1(x);}
@@ -1159,7 +1161,7 @@ function doStep(b){
   var cur=(s[f]==null)?27:s[f];
   var nv=Math.round((cur+step)*100)/100, bd=BOUNDS[f];
   nv=Math.min(bd[1],Math.max(bd[0],nv));
-  s[f]=nv;afterEdit(f);setInput(f);s.touched=true;save();update();
+  s[f]=nv;afterEdit(f);setInput(f);s.touched=true;buzz(HAP.step);save();update();
 }
 function stopStep(){if(stepTimeout){clearTimeout(stepTimeout);stepTimeout=null;}if(stepTimer){clearInterval(stepTimer);stepTimer=null;}}
 document.addEventListener('pointerdown',function(e){
@@ -1195,7 +1197,7 @@ function initThemeDrag(){
     var knob=tt.querySelector('.tt-knob');knob.style.transition='';knob.style.transform='';
     if(moved){
       var next=(dx>6?'dark':(dx<-6?'light':(start==='light'?'dark':'light')));
-      if(next!==s.theme){s.theme=next;save();update();}
+      if(next!==s.theme){s.theme=next;buzz(HAP.flip);save();update();}
       ttSuppressClick=true;setTimeout(function(){ttSuppressClick=false;},100);
     }
   });
@@ -1210,7 +1212,7 @@ document.addEventListener('click',function(e){
   if(!b)return;
   if(b.closest('.tt')){
     if(ttSuppressClick)return;
-    s.theme=(s.theme==='light')?'dark':'light';save();update();return;
+    s.theme=(s.theme==='light')?'dark':'light';buzz(HAP.flip);save();update();return;
   }
   if(b.dataset.set){
     var k=b.dataset.set, v=b.dataset.val;
@@ -1219,7 +1221,7 @@ document.addEventListener('click',function(e){
       s.drink=(v==='iced'?'iced-latte':'latte');
       if(v==='iced'&&s.size==='short')s.size='tall';
     }
-    s.touched=true;save();update();
+    s.touched=true;buzz(HAP.tap);save();update();
   }else if(b.classList.contains('step')){
     if(e.detail>0&&stepSkipClick){stepSkipClick=false;return;}
     doStep(b);
@@ -1388,8 +1390,8 @@ function saveDrink(){
   busy=true;setMsg('saveMsg','');renderSave();
   col.add(data).then(function(){
     appendPullForDrink(data);
-    busy=false;resetDraft();setMsg('saveMsg','Saved with all settings to your drink ledger.','ok');renderSave();renderLog();
-  }).catch(function(e){busy=false;handleWriteErr(e,false);renderSave();renderLog();});
+    busy=false;resetDraft();buzz(HAP.ok);setMsg('saveMsg','Saved with all settings to your drink ledger.','ok');renderSave();renderLog();
+  }).catch(function(e){busy=false;buzz(HAP.bad);handleWriteErr(e,false);renderSave();renderLog();});
 }
 
 function updateDrink(){
@@ -1988,10 +1990,10 @@ function saveBeanDialog(){
       if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();}
     }
     hideModalDlg('beanDlg');
-    setMsg('beanMsg',(editing?'Updated ':'Saved ')+nm+'.','ok');
+    buzz(HAP.ok);setMsg('beanMsg',(editing?'Updated ':'Saved ')+nm+'.','ok');
     update();renderBeanList();
   }
-  function fail(){busy=false;setMsg('beanDlgMsg','Could not save these beans. Try again.','bad');}
+  function fail(){busy=false;buzz(HAP.bad);setMsg('beanDlgMsg','Could not save these beans. Try again.','bad');}
 }
 var cuEditId='';
 function cuFieldRow(label,value){
@@ -2039,16 +2041,16 @@ function saveCustomDlg(){
   pr.then(function(){
     busy=false;
     var found=ex?ex:customDrinks.filter(function(x){return x.name.toLowerCase()===nm.toLowerCase();})[0];
-    hideModalDlg('customDlg');
+    buzz(HAP.ok);hideModalDlg('customDlg');
     if(found&&!ex){s.drink='custom:'+found.id;save();}
     update();renderDrinks();
-  }).catch(function(){busy=false;setMsg('cuMsg','Could not save that drink.','bad');});
+  }).catch(function(){busy=false;buzz(HAP.bad);setMsg('cuMsg','Could not save that drink.','bad');});
 }
 function deleteCustom(){
   if(!ccol||busy||!cuEditId)return;
   busy=true;
   ccol.doc(cuEditId).delete().then(function(){
-    busy=false;s.drink='latte';save();hideModalDlg('customDlg');update();renderDrinks();
+    busy=false;buzz(HAP.tap);s.drink='latte';save();hideModalDlg('customDlg');update();renderDrinks();
   }).catch(function(){busy=false;setMsg('cuMsg','Could not delete that drink.','bad');});
 }
 var TOUR_KEY='shotLedger.dev.tourSeen', TOUR_STEP=-1;
