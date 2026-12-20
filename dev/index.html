@@ -321,13 +321,6 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       </div>
     </div>
     </div>
-    <div class="row" style="justify-content:flex-end;gap:8px">
-      <button type="button" id="tourBtn" class="mini">Take a tour</button>
-      <div class="seg mode" role="group" aria-label="Hot or iced">
-        <button type="button" data-set="mode" data-val="hot" title="Hot drinks" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h12v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 12h2a2 2 0 0 1 0 4h-2"/><path d="M8 7c-1 1.5 1 2 0 3.5M12 6c-1 1.5 1 2.5 0 4"/></svg></button>
-        <button type="button" data-set="mode" data-val="iced" title="Iced drinks" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-2 16H8z"/><path d="M7 10h10M5 14h14"/></svg></button>
-      </div>
-    </div>
   </header>
 
   <div class="devbar"><b>DEV BUILD</b><span>Testing ground — saved drinks and beans here are separate from the stable page.</span><a href="../">Open stable page</a></div>
@@ -477,7 +470,13 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="make" aria-labelledby="h-build">
-    <h2 id="h-build" class="label">Build the drink</h2>
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <h2 id="h-build" class="label" style="margin:0">Build the drink</h2>
+      <div class="seg mode" role="group" aria-label="Hot or iced">
+        <button type="button" data-set="mode" data-val="hot" title="Hot" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-2-6-4-8 0 3-4 6-4 12 0 4 3 7 7 7z"/><path d="M12 22c2 0 3-1.5 3-3.5 0-1.5-1-2.5-2-3.5 0 2-2 2-2 4 0 1 .5 2 1 3z"/></svg></button>
+        <button type="button" data-set="mode" data-val="iced" title="Iced" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"/></svg></button>
+      </div>
+    </div>
     <div class="field">
       <span class="small muted">Size</span>
       <div class="chips" role="group" aria-label="Starbucks size">
@@ -638,11 +637,19 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
 
   <dialog id="importDlg" class="scan">
     <h2 class="label" id="importTitle" style="margin:0 0 12px">Import</h2>
-    <p class="small muted" id="importHint" style="margin:0">Paste a code, or scan one with the camera.</p>
-    <textarea id="importText" class="txt" rows="3" aria-label="Code text" placeholder="Paste the code text here"></textarea>
-    <div class="row" style="justify-content:flex-start">
-      <button type="button" id="importScan" class="mini">Scan</button>
+    <div class="seg" role="group" aria-label="Import method" style="margin-bottom:12px">
+      <button type="button" data-impmode="qr" aria-pressed="true" title="Scan a QR code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M17 20h4"/></svg> QR</button>
+      <button type="button" data-impmode="text" aria-pressed="false" title="Paste code text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 11h12M4 16h16M4 21h8"/></svg> Code</button>
+    </div>
+    <div id="importQrWrap">
+      <p class="small muted" style="margin:0">Point the camera at a code from another device.</p>
+      <button type="button" id="importScan" class="mini main" style="margin-top:10px">Scan with camera</button>
+    </div>
+    <div id="importTextWrap" hidden>
+      <textarea id="importText" class="txt" rows="3" aria-label="Code text" placeholder="Paste the code text here"></textarea>
       <button type="button" id="importGo" class="mini main">Import</button>
+    </div>
+    <div class="row" style="justify-content:flex-start;margin-top:10px">
       <button type="button" id="importClose" class="mini">Close</button>
     </div>
     <p id="importMsg" class="msg" aria-live="polite"></p>
@@ -2009,10 +2016,10 @@ document.addEventListener('click',function(e){
   if(b.id==='cuSave'){saveCustomDlg();return;}
   if(b.id==='cuCancel'){hideModalDlg('customDlg');return;}
   if(b.id==='cuDelete'){deleteCustom();return;}
-  if(b.id==='tourBtn'){tourShow(0);return;}
   if(b.id==='tourNext'){tourNext();return;}
   if(b.id==='tourSkip'){tourEnd();return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
+  if(b.dataset.impmode){setImportMode(b.dataset.impmode);return;}
   if(b.id==='importBeans'){openImport('bean');return;}
   if(b.id==='importDrinks'){openImport('drink');return;}
   if(b.id==='importSettings'){openImport('settings');return;}
@@ -2247,15 +2254,22 @@ function copyText(txt,msgId,okMsg){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){setMsg(msgId,okMsg,'ok');},fallback);
   else fallback();
 }
-var importKind='bean';
+var importKind='bean', importMode='qr';
+function setImportMode(mode){
+  importMode=mode;
+  $('importQrWrap').hidden=(mode!=='qr');
+  $('importTextWrap').hidden=(mode!=='text');
+  var bs=document.querySelectorAll('button[data-impmode]');
+  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i].dataset.impmode===mode?'true':'false');
+  if(mode==='text')setTimeout(function(){$('importText').focus();},0);
+}
+function importDone(msg){hideModalDlg('importDlg');showToast(msg);}
 function openImport(kind){
   importKind=kind||'bean';
   var titles={bean:'Import beans',drink:'Import a drink',settings:'Import settings'};
   $('importTitle').textContent=titles[importKind]||'Import';
-  $('importHint').textContent='Paste a code from another device, or scan it with the camera.';
-  $('importText').value='';setMsg('importMsg','');
+  $('importText').value='';setMsg('importMsg','');setImportMode('qr');
   showModalDlg('importDlg');
-  $('importText').focus();
 }
 function doImport(){
   var raw=($('importText').value||'').trim(),o;
@@ -2263,7 +2277,7 @@ function doImport(){
   if(!o||o.app!=='shot-ledger-share'||o.v!==1){setMsg('importMsg','That code is from something else.','bad');return;}
   if(o.kind==='settings'&&o.settings&&typeof o.settings==='object'){
     applyObj(o.settings);s.touched=true;setAllInputs();save();update();
-    setMsg('importMsg','Settings imported.','ok');return;
+    importDone('Settings imported.');return;
   }
   if(o.kind==='bean'&&typeof o.name==='string'){
     if(!bcol||readOnly){setMsg('importMsg','Bean ledger is not available.','bad');return;}
@@ -2273,13 +2287,13 @@ function doImport(){
     var coffee=(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):nm;
     var full=((brand?brand+' \u00B7 ':'')+coffee).slice(0,100);
     var data={name:full,barcode:String(o.barcode||'').slice(0,30),brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
-    bcol.add(data).then(function(){setMsg('importMsg','Added '+nm+' to your bean ledger.','ok');renderBeanList();}).catch(function(){setMsg('importMsg','Could not save these beans.','bad');});
+    bcol.add(data).then(function(){importDone('Added '+nm+' to your bean ledger.');renderBeanList();}).catch(function(){setMsg('importMsg','Could not save these beans.','bad');});
     return;
   }
   if(o.kind==='drink'&&o.settings&&typeof o.settings==='object'){
     if(!col||readOnly){setMsg('importMsg','Drink ledger is not available.','bad');return;}
     var d2={name:String(o.name||'Shared drink').slice(0,80),rating:0,tags:[],notes:'',savedAt:Date.now(),settings:o.settings,summary:(o.summary&&typeof o.summary==='object')?o.summary:{},drink:(typeof o.drink==='string'?o.drink:''),drinkName:''};
-    col.add(d2).then(function(){setMsg('importMsg','Added the drink to your log.','ok');renderLog();}).catch(function(){setMsg('importMsg','Could not save the drink.','bad');});
+    col.add(d2).then(function(){importDone('Added the drink to your log.');renderLog();}).catch(function(){setMsg('importMsg','Could not save the drink.','bad');});
     return;
   }
   setMsg('importMsg','That code is missing something.','bad');
@@ -2408,7 +2422,7 @@ function startScan(mode){
       if(digits)lookupBarcode(digits);
       else setMsg(msgId,'That code had no barcode numbers. Try again or type it.','bad');
     }else{
-      $('importText').value=String(raw);stopScan();setMsg('importMsg','Code captured. Tap Import.','ok');
+      $('importText').value=String(raw);stopScan();doImport();
     }
   }
   function useZxing(){
