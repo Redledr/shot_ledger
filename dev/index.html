@@ -221,6 +221,9 @@ img{max-width:100%}
 .qrtext{overflow-wrap:anywhere;user-select:all}
 dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--ink);padding:16px;max-width:min(520px,92vw)}
 dialog.scan video{width:100%;border-radius:6px;background:#000}
+body.modal{overflow:hidden}
+body.modal .wrap > *:not(dialog){filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
+dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 .beanfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px}
 .beanfields input[type=date]{min-height:44px}
 .seg.five{flex-wrap:wrap}
@@ -1850,7 +1853,7 @@ document.addEventListener('click',function(e){
     else if(ba==='delete')deleteBean(bid);
   }else if(b.id==='beanQuick'){openQuickBean();
   }else if(b.id==='qSave'){quickBeanSave();
-  }else if(b.id==='qCancel'){var qd=$('beanDlg');if(qd.close)qd.close();else qd.removeAttribute('open');setMsg('beanDlgMsg','');
+  }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
   }else if(b.id==='beanSave'){saveBean();
   }else if(b.id==='gEdit'){openSetup();
   }else if(b.id==='gSave'){saveGrinder();
@@ -1862,11 +1865,22 @@ document.addEventListener('click',function(e){
   }
 });
 $('saveRate').addEventListener('input',showRate);
+['beanDlg','scanDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',function(){document.body.classList.remove('modal');});});
 
+function showModalDlg(id){
+  var d=$(id);if(!d)return;
+  document.body.classList.add('modal');
+  if(d.showModal)d.showModal();else d.setAttribute('open','');
+}
+function hideModalDlg(id){
+  var d=$(id);if(!d)return;
+  if(d.close)d.close();else d.removeAttribute('open');
+  document.body.classList.remove('modal');
+}
 function openQuickBean(){
   $('qBrand').value='';$('qCoffee').value='';$('qType').value='';$('qRoast').value='';$('qBestBy').value='';
   setMsg('beanDlgMsg','');
-  var d=$('beanDlg');if(d.showModal)d.showModal();else d.setAttribute('open','');
+  showModalDlg('beanDlg');
   $('qCoffee').focus();
 }
 function quickBeanSave(){
@@ -1877,7 +1891,7 @@ function quickBeanSave(){
   s.roast=$('qRoast').value;
   var p=saveBean();
   if(p&&p.then)p.then(function(){
-    var d=$('beanDlg');if(d.close)d.close();else d.removeAttribute('open');
+    hideModalDlg('beanDlg');
     update();renderBeanPicker();
   });
 }
@@ -1959,12 +1973,11 @@ function stopScan(){
   if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
   if(scanStream){scanStream.getTracks().forEach(function(t){t.stop();});scanStream=null;}
   var v=$('scanVideo');if(v)v.srcObject=null;
-  var dlg=$('scanDlg');if(dlg&&dlg.open)dlg.close();
+  var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
 }
 function startScan(){
   if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setMsg('qrMsg','Camera scanning is not supported here. Paste the code text instead.','bad');return;}
-  var dlg=$('scanDlg');
-  if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
+  showModalDlg('scanDlg');
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
     scanStream=stream;var v=$('scanVideo');v.srcObject=stream;v.play().catch(function(){});
     var det=new BarcodeDetector({formats:['qr_code']});
