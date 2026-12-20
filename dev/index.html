@@ -2270,54 +2270,100 @@ function stopScan(){
   var v=$('scanVideo');if(v)v.srcObject=null;
   var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
 }
-var scanMode='qr', scanControls=null;
+var scanMode='qr', scanControls=null, scanDone=false;
 function localBarcodeFallback(code){
   var b=beanEntries.filter(function(x){return x.barcode&&x.barcode===code;})[0];
-  if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return;}
+  if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return false;}
   $('qBrand').value=b.brand||'';
   $('qCoffee').value=b.coffee||b.name||'';
   $('qType').value=b.beanType||'';
   $('qRoast').value=b.roast||'';
   $('qBestBy').value=b.bestBy||'';
   setMsg('beanDlgMsg','Found in your bean ledger: '+b.name+'.','ok');
+  return true;
+}
+var BARCACHE='shotLedger.dev.barcodeCache.v1', lookupBusy=false;
+function getBarCache(){
+  try{var m=JSON.parse(localStorage.getItem(BARCACHE)||'{}');return (m&&typeof m==='object'&&!Array.isArray(m))?m:{};}catch(e){return {};}
+}
+function saveBarCache(code,v){
+  var m=getBarCache();m[code]=v;
+  try{localStorage.setItem(BARCACHE,JSON.stringify(m));}catch(e){}
+}
+function applyLookupFields(brand,name){
+  var br=String(brand||'');
+  if(br)$('qBrand').value=br.slice(0,40);
+  if(name){
+    var nm=String(name);
+    if(br&&nm.toLowerCase().indexOf(br.toLowerCase())===0)nm=nm.slice(br.length).replace(/^[\s,\u2013\-:]+/,'');
+    $('qCoffee').value=(nm||name).slice(0,60);
+  }
 }
 function lookupBarcode(scanned){
+  if(lookupBusy)return;
   var code=String(scanned||$('qBarcode').value||'').replace(/[^0-9]/g,'').slice(0,30);
   if(!code){setMsg('beanDlgMsg','Enter or scan a barcode first.','bad');return;}
   $('qBarcode').value=code;
+  var cached=getBarCache()[code];
+  if(cached&&cached.at){
+    if(cached.busy&&Date.now()-cached.at<60000){setMsg('beanDlgMsg','Open Food Facts is busy. Wait a minute, or type the name yourself.','bad');return;}
+    if(Date.now()-cached.at<30*86400000){
+      if(cached.brand||cached.coffee){applyLookupFields(cached.brand,cached.coffee);setMsg('beanDlgMsg','From your saved lookup for '+code+'.','ok');}
+      else setMsg('beanDlgMsg','No product found for '+code+' before. Type the name yourself.','bad');
+      return;
+    }
+  }
+  lookupBusy=true;
   setMsg('beanDlgMsg','Looking up '+code+'\u2026','');
-  var done=false;
-  var timer=setTimeout(function(){if(!done){done=true;localBarcodeFallback(code);}},5000);
+  var finished=false;
+  function finish(brand,name,msg,cls,save){
+    if(finished)return;finished=true;lookupBusy=false;
+    if(save)saveBarCache(code,{brand:brand||'',coffee:name||'',at:Date.now()});
+    if(brand||name)applyLookupFields(brand,name);
+    setMsg('beanDlgMsg',msg,cls);
+  }
+  var timer=setTimeout(function(){
+    if(finished)return;
+    var matched=localBarcodeFallback(code);
+    if(!matched){saveBarCache(code,{busy:true,at:Date.now()});finish('','','Open Food Facts did not answer. Try again in a minute or type the name.','bad',false);}
+    else{finished=true;lookupBusy=false;}
+  },6000);
   fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_en,brands,code,status',{mode:'cors'})
-    .then(function(r){if(!r.ok)throw new Error('http');return r.json();})
-    .then(function(j){
-      if(done)return;done=true;clearTimeout(timer);
-      var p=j&&j.product;
-      if(j&&j.status===1&&p){
-        var name=String(p.product_name_en||p.product_name||'').trim();
-        var brand=String(p.brands||'').split(',')[0].trim();
-        if(name||brand){
-          if(brand)$('qBrand').value=brand.slice(0,40);
-          if(name){
-            var nm=name;
-            if(brand&&nm.toLowerCase().indexOf(brand.toLowerCase())===0)nm=nm.slice(brand.length).replace(/^[\s,\u2013\-:]+/,'');
-            $('qCoffee').value=(nm||name).slice(0,60);
-          }
-          setMsg('beanDlgMsg','Found on Open Food Facts. Check the details, then save.','ok');
-          return;
-        }
-      }
-      localBarcodeFallback(code);
+    .then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);
+      var ct=(r.headers&&r.headers.get('content-type'))||'';
+      if(ct.indexOf('json')<0)throw new Error('not json');
+      return r.json();
     })
-    .catch(function(){if(done)return;done=true;clearTimeout(timer);localBarcodeFallback(code);});
+    .then(function(j){
+      clearTimeout(timer);if(finished)return;
+      var pr=(j&&j.product)||null;
+      if(j&&j.status===1&&pr){
+        var name=String(pr.product_name_en||pr.product_name||'').trim();
+        var brand=String(pr.brands||'').split(',')[0].trim();
+        if(name||brand){finish(brand,name,'Found on Open Food Facts. Check the details, then save.','ok',true);return;}
+      }
+      var matched=localBarcodeFallback(code);
+      if(!matched)finish('','','No product online for '+code+'. Type the name yourself.','bad',true);
+      else{finished=true;lookupBusy=false;saveBarCache(code,{brand:'',coffee:'',at:Date.now()});}
+    })
+    .catch(function(e){
+      clearTimeout(timer);if(finished)return;
+      var rate=String((e&&e.message)||'').indexOf('429')>=0;
+      var matched=localBarcodeFallback(code);
+      if(!matched){saveBarCache(code,{busy:true,at:Date.now()});finish('','',rate?'Open Food Facts is busy right now. Try again in a minute or type the name.':'Could not reach Open Food Facts. Type the name yourself.','bad',false);}
+      else{finished=true;lookupBusy=false;}
+    });
 }
 function startScan(mode){
   scanMode=mode||'qr';
   var msgId=(scanMode==='product')?'beanDlgMsg':'qrMsg';
   var v=$('scanVideo');
+  scanDone=false;
   showModalDlg('scanDlg');
   function done(raw){
-    if(!raw)return;
+    if(scanDone||!raw)return;
+    scanDone=true;
     if(scanMode==='product'){
       var digits=String(raw).replace(/[^0-9]/g,'').slice(0,30);
       $('qBarcode').value=digits;
@@ -2339,7 +2385,7 @@ function startScan(mode){
       }
       var reader=new ZXing.BrowserMultiFormatReader(hints);
       var p=reader.decodeFromVideoDevice(undefined,v,function(result,err,controls){
-        if(result){try{controls.stop();}catch(e){}done(result.getText());}
+        if(result&&!scanDone){try{controls.stop();}catch(e){}done(result.getText());}
       },{facingMode:'environment'});
       scanControls=p;
       if(p&&p.catch)p.catch(function(){
