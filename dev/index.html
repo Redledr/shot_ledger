@@ -90,7 +90,8 @@ h2{margin:0}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .seg button[data-set="caramel"][aria-pressed="true"]{background:var(--warm);color:var(--warm-ink)}
 .seg.mode{min-width:150px}
-.tt{position:relative;display:inline-flex;flex:none;border:1px solid var(--frame);border-radius:999px;background:var(--raise);padding:2px;overflow:hidden}
+.tt{position:relative;display:inline-flex;flex:none;border:1px solid var(--frame);border-radius:999px;background:var(--raise);padding:2px;overflow:hidden;touch-action:none}
+.step{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .tt button{position:relative;z-index:2;flex:none;width:42px;min-height:36px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;border-radius:999px}
 .tt button svg{width:20px;height:20px}
 .tt button[aria-pressed="true"]{color:var(--accent);background:transparent}
@@ -1151,9 +1152,66 @@ function applyTheme(){
 function update(){applyTheme();syncControls();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
 
 /* ---------- events ---------- */
+var stepTimeout=null, stepTimer=null, stepSkipClick=false;
+function doStep(b){
+  var f=b.dataset.f, step=parseFloat(b.dataset.d);
+  if(f==='grind')step=step*s.gStep;
+  var cur=(s[f]==null)?27:s[f];
+  var nv=Math.round((cur+step)*100)/100, bd=BOUNDS[f];
+  nv=Math.min(bd[1],Math.max(bd[0],nv));
+  s[f]=nv;afterEdit(f);setInput(f);s.touched=true;save();update();
+}
+function stopStep(){if(stepTimeout){clearTimeout(stepTimeout);stepTimeout=null;}if(stepTimer){clearInterval(stepTimer);stepTimer=null;}}
+document.addEventListener('pointerdown',function(e){
+  var b=e.target.closest?e.target.closest('button.step'):null;if(!b)return;
+  stepSkipClick=true;doStep(b);
+  stepTimeout=setTimeout(function(){stepTimer=setInterval(function(){doStep(b);},90);},380);
+});
+document.addEventListener('pointerup',stopStep);
+document.addEventListener('pointercancel',stopStep);
+window.addEventListener('blur',stopStep);
+
+var ttDrag=null, ttSuppressClick=false;
+function initThemeDrag(){
+  var tt=document.querySelector('.tt');if(!tt)return;
+  tt.addEventListener('pointerdown',function(e){
+    if(e.button!==undefined&&e.button!==0)return;
+    ttDrag={x:e.clientX,theme:s.theme,moved:false};
+    if(tt.setPointerCapture)try{tt.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  tt.addEventListener('pointermove',function(e){
+    if(!ttDrag)return;
+    var dx=e.clientX-ttDrag.x;
+    if(Math.abs(dx)>6)ttDrag.moved=true;
+    if(ttDrag.moved){
+      var knob=tt.querySelector('.tt-knob'), base=(ttDrag.theme==='dark')?42:0;
+      knob.style.transition='none';knob.style.transform='translateX('+Math.max(0,Math.min(42,base+dx))+'px)';
+    }
+  });
+  tt.addEventListener('pointerup',function(e){
+    if(!ttDrag)return;
+    var moved=ttDrag.moved, dx=e.clientX-ttDrag.x, start=ttDrag.theme;
+    ttDrag=null;
+    var knob=tt.querySelector('.tt-knob');knob.style.transition='';knob.style.transform='';
+    if(moved){
+      var next=(dx>6?'dark':(dx<-6?'light':(start==='light'?'dark':'light')));
+      if(next!==s.theme){s.theme=next;save();update();}
+      ttSuppressClick=true;setTimeout(function(){ttSuppressClick=false;},100);
+    }
+  });
+  tt.addEventListener('pointercancel',function(){
+    ttDrag=null;var knob=tt.querySelector('.tt-knob');knob.style.transition='';knob.style.transform='';
+  });
+}
+initThemeDrag();
+
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;
   if(!b)return;
+  if(b.closest('.tt')){
+    if(ttSuppressClick)return;
+    s.theme=(s.theme==='light')?'dark':'light';save();update();return;
+  }
   if(b.dataset.set){
     var k=b.dataset.set, v=b.dataset.val;
     s[k]=v;
@@ -1163,12 +1221,8 @@ document.addEventListener('click',function(e){
     }
     s.touched=true;save();update();
   }else if(b.classList.contains('step')){
-    var f=b.dataset.f, step=parseFloat(b.dataset.d);
-    if(f==='grind')step=step*s.gStep;
-    var cur=(s[f]==null)?27:s[f];
-    var nv=Math.round((cur+step)*100)/100, bd=BOUNDS[f];
-    nv=Math.min(bd[1],Math.max(bd[0],nv));
-    s[f]=nv;afterEdit(f);setInput(f);s.touched=true;save();update();
+    if(e.detail>0&&stepSkipClick){stepSkipClick=false;return;}
+    doStep(b);
   }else if(b.dataset.drink){
     s.drink=b.dataset.drink;save();renderDrinks();
   }else if(b.id==='yieldReset'){
