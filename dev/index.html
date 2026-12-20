@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shot Ledger (Dev)</title>
 <meta name="description" content="Espresso ratio and Starbucks-style drink calculator. Saves your drinks, ratings and bean ledger in your browser.">
+<script>try{var t=localStorage.getItem('shotLedger.dev.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Courier+Prime:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -13,6 +14,7 @@
    under a caramel awning. Dark is deep espresso brown. Recipes print as cream order tickets and the
    numbers you type sit in an amber readout. */
 :root{
+  color-scheme:light;
   --bg:#EBD9BC; --surface:#F6E9D0; --raise:#FFF8EA; --ink:#3A2112; --muted:#7A5B42; --line:#D3B88F; --frame:#A07A52;
   --accent:#8A4B22; --accent-ink:#FFF6E6; --accent-soft:#F0DDBB;
   --warm:#A8601C; --warm-ink:#FFF8EA; --warm-soft:#F2DAAE;
@@ -270,6 +272,10 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
       </div>
     </div>
     <div class="row" style="justify-content:flex-end;gap:8px">
+      <div class="seg" role="group" aria-label="Colour theme">
+        <button type="button" data-set="theme" data-val="light" aria-pressed="false">Light</button>
+        <button type="button" data-set="theme" data-val="dark" aria-pressed="true">Dark</button>
+      </div>
       <button type="button" id="tourBtn" class="mini">Take a tour</button>
       <div class="seg mode" role="group" aria-label="Hot or iced">
         <button type="button" data-set="mode" data-val="hot">Hot</button>
@@ -664,7 +670,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 <script>
 (function(){
 'use strict';
-var OZ=29.5735, TBSP=14.787, PUMP=7.4, RISTRETTO=1.2, KEY='shotLedger.dev.v1';
+var OZ=29.5735, TBSP=14.787, PUMP=7.4, RISTRETTO=1.2, KEY='shotLedger.dev.v1', THEME_KEY='shotLedger.dev.theme';
 
 var MILKS={
   whole:{n:'Whole milk',d:1.03,k:0.62},
@@ -736,7 +742,7 @@ var ICED=[
    desc:'Espresso with cold water and ice. Tastes like a strong, smooth iced black coffee. No milk.'}
 ];
 
-var DEFAULTS={mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
+var DEFAULTS={theme:'dark',mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
   size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
 var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],tRatio:[0.5,6],tMin:[1,300],tMax:[1,300]};
 var s={};
@@ -1123,7 +1129,12 @@ function renderYieldNote(){
   else el.innerHTML='Manual. <button type="button" id="yieldReset">Back to auto ('+f1(auto)+' g)</button>';
 }
 
-function update(){syncControls();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
+function applyTheme(){
+  var t=(s.theme==='light')?'light':'dark';
+  if(document.documentElement.getAttribute('data-theme')!==t)document.documentElement.setAttribute('data-theme',t);
+  try{if(localStorage.getItem(THEME_KEY)!==t)localStorage.setItem(THEME_KEY,t);}catch(e){}
+}
+function update(){applyTheme();syncControls();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){
