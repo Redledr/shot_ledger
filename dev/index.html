@@ -233,6 +233,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
 .seg.five button:nth-child(3){border-top-right-radius:5px}
 .seg.five button:nth-child(4){border-bottom-left-radius:5px}
 .seg.five button:last-child{border-bottom-right-radius:5px}
+.entrytitle{border:0;background:transparent;padding:0;font:700 1.3rem/1.15 var(--display);color:inherit;text-align:left;overflow-wrap:anywhere}
 .byok{color:var(--ok)}.bysoon{color:var(--warn)}.bypast{color:var(--bad);font-weight:700}
 .why{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
 .why summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -1621,6 +1622,15 @@ function applyBean(b,say){
   setAllInputs();save();update();renderBeanPicker();
   if(say)setMsg('beanMsg','Filled in from your bean ledger: '+beanMeta(b)+'.','ok');
 }
+function editBean(id){
+  var b=beanEntries.filter(function(x){return x.id===id;})[0];if(!b||readOnly)return;
+  applyBean(b,false);
+  lastBean=(b.coffee||b.name||'').toLowerCase();
+  setMsg('beanMsg','Editing '+b.name+'. Change the fields and press Update these beans.','');
+  setTab('setup');
+  var t=$('h-beans');if(t&&t.scrollIntoView)t.scrollIntoView();
+  $('bean').focus();
+}
 function curBeanMeta(){
   var p=[BEAN_TYPE_LABEL[s.beanType],ROAST_LABEL[s.roast]];
   if(s.caf==='decaf')p.push('decaf');
@@ -1644,7 +1654,7 @@ function renderBeanNames(){
 }
 function renderBeanSave(){
   var now=$('beanNow'), btn=$('beanSave'); if(!now)return;
-  var nm=(s.bean||'').trim(), ex=findBean(nm);
+  var nm=($('bean').value||'').trim(), ex=findBean(nm);
   now.textContent=nm?((s.brand?s.brand+' \u00B7 ':'')+nm+': '+curBeanMeta()):'Type the coffee name above to save it.';
   btn.textContent=ex?'Update these beans':'Save to bean ledger';
   btn.disabled=!nm||!bcol||readOnly||bBusy;
@@ -1656,8 +1666,12 @@ function bErrMsg(e){
   return 'Could not save. Try again in a moment.';
 }
 function saveBean(){
-  var nm=(s.bean||'').trim();
+  var nm=($('bean').value||'').trim().slice(0,60);
   if(!bcol||bBusy||readOnly||!nm)return;
+  s.bean=nm;
+  s.brand=($('beanBrand').value||'').trim().slice(0,40);
+  s.bestBy=$('bestBy').value||'';
+  s.beanType=BEAN_TYPES.indexOf($('beanType').value)>=0?$('beanType').value:'arabica';
   var ex=findBean(nm);
   if(!ex&&beanEntries.length>=200){setMsg('beanMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
   var brand=(s.brand||'').trim().slice(0,40);
@@ -1670,7 +1684,9 @@ function saveBean(){
   return pr.then(function(){
     bBusy=false;lastBean=nm.toLowerCase();
     var found=findBean(nm);if(found){s.beanId=found.id;save();}
-    setMsg('beanMsg',ex?('Updated '+nm+'.'):('Saved '+nm+' to your bean ledger.'),'ok');
+    $('beanBrand').value='';$('bean').value='';$('bestBy').value='';$('beanType').value='arabica';
+    lastBean='';
+    setMsg('beanMsg',(ex?'Updated ':'Saved ')+nm+'. Form cleared — tap the entry to edit it again.','ok');
     renderBeanSave();renderBeanList();
   }).catch(function(e){bBusy=false;setMsg('beanMsg',bErrMsg(e),'bad');renderBeanSave();renderBeanList();});
 }
@@ -1770,7 +1786,7 @@ function renderBeanList(){
   var frag=document.createDocumentFragment();
   list_.forEach(function(b){
     var li=el('li','entry'), head=el('div','eh');
-    head.appendChild(el('h3',null,b.coffee||b.name||'Unnamed coffee'));
+    var title=el('button','entrytitle',b.coffee||b.name||'Unnamed coffee');title.type='button';title.dataset.bact='edit';title.dataset.id=b.id;title.dataset.key=b.id+':edit';head.appendChild(title);
     li.appendChild(head);
     li.appendChild(el('p','em',beanMeta(b)));
     var by=bestByText(b.bestBy);
@@ -1788,6 +1804,7 @@ function renderBeanList(){
       acts.appendChild(btn('Keep them','cancel'));
     }else{
       acts.appendChild(btn('Use these','use','mini main'));
+      if(!readOnly)acts.appendChild(btn('Edit','edit'));
       if(!readOnly)acts.appendChild(btn('Delete','ask'));
     }
     li.appendChild(acts);frag.appendChild(li);
@@ -1826,6 +1843,7 @@ document.addEventListener('click',function(e){
   }else if(b.dataset.bact){
     var ba=b.dataset.bact, bid=b.dataset.id;
     if(ba==='use'){var be=beanEntries.filter(function(x){return x.id===bid;})[0];if(be){lastBean='';applyBean(be,true);}}
+    else if(ba==='edit'){editBean(bid);}
     else if(ba==='ask'){confirmBean=bid;bFocus=bid+':delete';renderBeanList();}
     else if(ba==='cancel'){confirmBean=null;bFocus=bid+':ask';renderBeanList();}
     else if(ba==='delete')deleteBean(bid);
@@ -1853,11 +1871,13 @@ function openQuickBean(){
 function quickBeanSave(){
   var nm=$('qCoffee').value.trim().slice(0,60);
   if(!nm){setMsg('beanDlgMsg','Enter a coffee name first.','bad');return;}
-  s.brand=$('qBrand').value.trim().slice(0,40);s.bean=nm;s.beanType=$('qType').value;s.roast=$('qRoast').value;s.bestBy=$('qBestBy').value;
+  $('beanBrand').value=$('qBrand').value;$('bean').value=nm;
+  $('beanType').value=$('qType').value;$('bestBy').value=$('qBestBy').value;
+  s.roast=$('qRoast').value;
   var p=saveBean();
   if(p&&p.then)p.then(function(){
     var d=$('beanDlg');if(d.close)d.close();else d.removeAttribute('open');
-    setAllInputs();update();renderBeanPicker();
+    update();renderBeanPicker();
   });
 }
 var curTab='make', shareKind='bean', scanStream=null, scanTimer=null;
