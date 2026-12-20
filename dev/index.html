@@ -238,10 +238,12 @@ img{max-width:100%}
 .spark text{fill:var(--muted);font-family:var(--body);font-size:9px}
 .sparkcap{margin:4px 0 0;font-size:.75rem;color:var(--muted)}
 .share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.qrbox{margin-top:10px;min-height:40px}
-.qrbox svg{display:block;width:100%;max-width:280px;height:auto;background:#fff;padding:8px;border-radius:6px}
+.qrbox{display:flex;justify-content:center;margin-top:8px;min-height:0}
+.qrbox svg{display:block;width:220px!important;max-width:80vw!important;height:auto!important;background:#fff;padding:8px;border-radius:6px}
+.code-details{margin-top:8px}
+.code-details summary{cursor:pointer;font-size:.85rem;color:var(--muted);min-height:32px}
 .qrtext{overflow-wrap:anywhere;user-select:all}
-dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--ink);padding:16px;max-width:min(520px,92vw)}
+dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--ink);padding:16px;max-width:min(440px,94vw);width:100%;max-height:86vh;overflow-y:auto}
 dialog.scan video{width:100%;border-radius:6px;background:#000}
 body.modal{overflow:hidden}
 body.modal .wrap > *:not(dialog){filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
@@ -707,8 +709,9 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
 
   <dialog id="shareItemDlg" class="scan">
     <h2 class="label" id="shareItemTitle" style="margin:0 0 12px">Share</h2>
+    <p id="shareItemSummary" class="small muted" style="margin:0"></p>
     <div id="shareItemQr" class="qrbox"></div>
-    <p id="shareItemText" class="small qrtext"></p>
+    <details class="code-details"><summary>Code text</summary><p id="shareItemText" class="small qrtext"></p></details>
     <div class="row" style="justify-content:flex-start">
       <button type="button" id="shareItemCopy" class="mini main">Copy code</button>
       <button type="button" id="shareItemClose" class="mini">Close</button>
@@ -830,9 +833,10 @@ function iconBtn(attr,act,id,key,title,icon,cls){
   b.type='button';b.dataset[attr]=act;b.dataset.id=id;b.dataset.key=key;
   b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ICONS[icon];return b;
 }
-function showItemShare(payload,title){
+function showItemShare(payload,title,summary){
   var txt=JSON.stringify(payload);
   $('shareItemTitle').textContent=title;
+  $('shareItemSummary').textContent=summary||'';
   $('shareItemText').textContent=txt;
   $('shareItemQr').innerHTML='';
   try{var q=qrcode(0,'M');q.addData(txt);q.make();$('shareItemQr').innerHTML=q.createSvgTag({cellSize:3,margin:2});}
@@ -841,11 +845,17 @@ function showItemShare(payload,title){
 }
 function shareBeanEntry(id){
   var b=beanEntries.filter(function(x){return x.id===id;})[0];if(!b)return;
-  showItemShare({app:'shot-ledger-share',v:1,kind:'bean',name:b.name,barcode:b.barcode||'',brand:b.brand||'',coffee:b.coffee||b.name,bestBy:b.bestBy||'',beanType:b.beanType||'',roast:b.roast||'',caf:b.caf||'regular',grind:b.grind,gAmt:b.gAmt,gUnit:b.gUnit||'sec',dose:b.dose},'Share '+b.name);
+  showItemShare({app:'shot-ledger-share',v:1,kind:'bean',name:b.name,barcode:b.barcode||'',brand:b.brand||'',coffee:b.coffee||b.name,bestBy:b.bestBy||'',beanType:b.beanType||'',roast:b.roast||'',caf:b.caf||'regular',grind:b.grind,gAmt:b.gAmt,gUnit:b.gUnit||'sec',dose:b.dose},'Share '+b.name,
+    b.name+(b.grind!==null&&b.grind!==undefined?' · grind '+nn(b.grind):'')+(b.dose?' · '+f1(b.dose)+' g dose':''));
 }
 function shareDrinkEntry(id){
   var e=entries.filter(function(x){return x.id===id;})[0];if(!e)return;
-  showItemShare({app:'shot-ledger-share',v:1,kind:'drink',name:e.name,drink:(e.settings&&e.settings.drink)||'',settings:e.settings||{},summary:e.summary||{}},'Share '+e.name);
+  var st=e.settings||{}, sm=e.summary||{};
+  var small={bean:st.bean||'',beanId:st.beanId||'',brand:st.brand||'',roast:st.roast||'',beanType:st.beanType||'',bestBy:st.bestBy||'',
+    dose:st.dose,yield:st.yield,time:st.time,mode:st.mode||'hot',size:st.size||'grande',grind:st.grind,
+    flavor:st.flavor||'default',milk:st.milk||'whole',caramel:st.caramel||'off',creamer:st.creamer||'off',ice:st.ice||'regular',drink:st.drink||''};
+  showItemShare({app:'shot-ledger-share',v:1,kind:'drink',name:e.name,drink:st.drink||'',settings:small,summary:{shots:sm.shots,kcal:sm.kcal}},'Share '+e.name,
+    e.name+(st.dose?' · '+st.dose+' g in / '+st.yield+' g out':'')+(sm.time?' · '+sm.time+' s':''));
 }
 var toastTimer=null, toastUndo=null;
 function hideToast(){
