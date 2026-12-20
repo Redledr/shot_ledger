@@ -166,7 +166,7 @@ tr.sel{background:var(--accent-soft)}
 .reset{align-self:flex-start;border:1px solid var(--frame);background:var(--raise);border-radius:6px;min-height:40px;padding:0 14px;font-size:.9rem}
 .foot{margin:0;color:var(--muted);font-size:.82rem}
 
-/* save, rate and drink log */
+/* save, rate and drink ledger */
 .saveform{display:flex;flex-direction:column;gap:14px}
 .txt{width:100%;border:1px solid var(--frame);border-radius:6px;background:var(--raise);padding:10px 12px;min-height:44px}
 textarea.txt{resize:vertical}
@@ -202,6 +202,43 @@ input[type=range]{width:100%;accent-color:var(--warm);min-height:32px;margin:0}
 @media (prefers-reduced-motion:no-preference){button{transition:background-color .12s}}
 [hidden]{display:none!important}
 img{max-width:100%}
+
+/* dev-only additions */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--frame);border-radius:999px;background:var(--raise);font-weight:600}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.hist{border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
+.hist summary{cursor:pointer;font-weight:600;min-height:32px}
+.histlist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.82rem}
+.histlist li{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;border-top:1px dotted var(--line);padding-top:4px}
+.spark{display:block;width:100%;height:auto;max-height:100px;margin-top:8px;background:var(--raise);border:1px solid var(--line);border-radius:6px}
+.share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.qrbox{margin-top:10px;min-height:40px}
+.qrbox svg{display:block;width:100%;max-width:280px;height:auto;background:#fff;padding:8px;border-radius:6px}
+.qrtext{overflow-wrap:anywhere;user-select:all}
+dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--ink);padding:16px;max-width:min(520px,92vw)}
+dialog.scan video{width:100%;border-radius:6px;background:#000}
+body.modal{overflow:hidden}
+body.modal .wrap > *:not(dialog){filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
+dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
+.beanfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px}
+.beanfields input[type=date]{min-height:44px}
+.seg.five{flex-wrap:wrap}
+.seg.five button{flex:1 1 28%;min-width:88px;padding:0 6px;font-size:.9rem}
+.seg.five button+button{border-left:1px solid var(--line)}
+.seg.five button:nth-child(n+4){border-top:1px solid var(--line)}
+.seg.five button:nth-child(4){border-left:0}
+.seg.five button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg.five button:first-child{border-top-left-radius:5px}
+.seg.five button:nth-child(3){border-top-right-radius:5px}
+.seg.five button:nth-child(4){border-bottom-left-radius:5px}
+.seg.five button:last-child{border-bottom-right-radius:5px}
+.entrytitle{border:0;background:transparent;padding:0;font:700 1.3rem/1.15 var(--display);color:inherit;text-align:left;overflow-wrap:anywhere}
+.byok{color:var(--ok)}.bysoon{color:var(--warn)}.bypast{color:var(--bad);font-weight:700}
+.why{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+.why summary{cursor:pointer;font-weight:600;min-height:32px}
+.why .em{margin:4px 0 0}
+.win{border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700}
 </style>
 </head>
 <body>
@@ -227,44 +264,33 @@ img{max-width:100%}
     </div>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" data-tab="make" aria-pressed="true">Make</button>
+    <button type="button" data-tab="setup" aria-pressed="false">Setup</button>
+    <button type="button" data-tab="rate" aria-pressed="false">Drinks</button>
+    <button type="button" data-tab="share" aria-pressed="false">Share</button>
+  </nav>
+
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
 
-  <section class="panel" aria-labelledby="h-beans">
+  <section class="panel" data-group="setup" aria-labelledby="h-beans">
     <h2 id="h-beans" class="label">Bean ledger</h2>
-    <p class="small muted" style="margin:0">Save each bag's grind setting, grinder time and dose once. Then type or pick the beans' name here and the rest fills in.</p>
-    <div class="field">
-      <label for="bean" class="small muted">Beans (name or roaster)</label>
-      <input id="bean" class="txt" list="beanList" maxlength="60" autocomplete="off" placeholder="e.g. Counter Culture Hologram">
-      <datalist id="beanList"></datalist>
+    <div class="row">
+      <p class="small muted" style="margin:0">Your saved bags. Tap one to edit it.</p>
+      <button type="button" id="beanQuickLedger" class="mini">+ New bean</button>
     </div>
-    <div class="beanopts">
-      <div class="field">
-        <span class="small muted" id="roastLabel">Roast</span>
-        <div class="seg" role="group" aria-labelledby="roastLabel">
-          <button type="button" data-set="roast" data-val="light">Light</button>
-          <button type="button" data-set="roast" data-val="medium">Medium</button>
-          <button type="button" data-set="roast" data-val="dark">Dark</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="small muted" id="cafLabel">Caffeine</span>
-        <div class="seg" role="group" aria-labelledby="cafLabel">
-          <button type="button" data-set="caf" data-val="regular">Regular</button>
-          <button type="button" data-set="caf" data-val="decaf">Decaf</button>
-        </div>
-      </div>
-    </div>
-    <div class="beanbar">
-      <p id="beanNow" class="small" style="margin:0"></p>
-      <button type="button" id="beanSave" class="primary">Save to bean ledger</button>
-    </div>
-    <p id="beanMsg" class="msg" aria-live="polite"></p>
+    <p id="beanMsg" class="msg" aria-live="polite" hidden></p>
     <p id="beanStatus" class="note" hidden aria-live="polite"></p>
     <ul id="beanLog" class="log"></ul>
   </section>
 
-  <section class="panel" aria-labelledby="h-shot">
+  <section class="panel" data-group="make" aria-labelledby="h-shot">
     <h2 id="h-shot" class="label">One pull of your basket</h2>
+    <div class="row" style="justify-content:flex-start">
+      <span class="label">Beans used</span>
+      <select id="beanPick" style="width:auto;min-width:170px;max-width:100%" aria-label="Choose beans for this drink"></select>
+      <button type="button" id="beanQuick" class="mini">+ New bean</button>
+    </div>
     <div class="lcds">
       <div class="lcd">
         <label for="dose">Dose in</label>
@@ -301,10 +327,14 @@ img{max-width:100%}
       </div>
     </div>
     <p id="beansLine" class="muted small" style="margin:0"></p>
+    <div class="row" style="justify-content:flex-start">
+      <button type="button" id="pullLog" class="mini main">Log this pull to beans</button>
+      <span id="pullMsg" class="msg" aria-live="polite"></span>
+    </div>
     <p class="foot">Ratio ranges assume a standard basket. A pressurized basket tends to run longer, so let taste decide.</p>
   </section>
 
-  <section class="panel" aria-labelledby="h-grind">
+  <section class="panel" data-group="setup" aria-labelledby="h-grind">
     <h2 id="h-grind" class="label">Grind dial-in</h2>
     <div id="gSetup" class="gsetup" hidden>
       <p class="note">Set up your grinder once. Look at its dial for the lowest and highest number, and how far one click or notch moves it. Your settings stay in this browser.</p>
@@ -375,7 +405,7 @@ img{max-width:100%}
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="h-build">
+  <section class="panel" data-group="make" aria-labelledby="h-build">
     <h2 id="h-build" class="label">Build the drink</h2>
     <div class="field">
       <span class="small muted">Size</span>
@@ -436,15 +466,15 @@ img{max-width:100%}
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="h-drinks">
+  <section class="panel" data-group="make" aria-labelledby="h-drinks">
     <h2 id="h-drinks" class="label">Drinks</h2>
     <div id="drinkChips" class="chips scroll" role="group" aria-label="Choose a drink"></div>
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
 
-  <section class="panel" aria-labelledby="h-save">
+  <section class="panel" data-group="rate" aria-labelledby="h-save">
     <h2 id="h-save" class="label">Save and rate</h2>
-    <p id="saveNone" class="note">Connecting to your drink log&hellip;</p>
+    <p id="saveNone" class="note">Connecting to your drink ledger&hellip;</p>
     <div id="saveForm" class="saveform" hidden>
       <p id="editBanner" class="note" hidden></p>
       <p id="saveWhat" class="muted small" style="margin:0"></p>
@@ -459,6 +489,10 @@ img{max-width:100%}
         <div class="scale small muted"><span>1 Down the drain</span><span>10 Dialed in</span></div>
       </div>
       <div class="field">
+        <label for="saveTime" class="small muted">Shot time for this drink (seconds, optional)</label>
+        <input id="saveTime" class="txt" inputmode="decimal" autocomplete="off" placeholder="e.g. 28">
+      </div>
+      <div class="field">
         <span class="small muted" id="tagLabel">How did it taste?</span>
         <div id="tagChips" class="chips" role="group" aria-labelledby="tagLabel"></div>
       </div>
@@ -467,16 +501,19 @@ img{max-width:100%}
         <textarea id="saveNotes" class="txt" rows="3" maxlength="500" placeholder="Grind change, what to try next"></textarea>
       </div>
       <div class="row" style="justify-content:flex-start">
-        <button type="button" id="saveBtn" class="primary">Save to drink log</button>
+        <button type="button" id="saveBtn" class="primary">Save to drink ledger</button>
         <button type="button" id="cancelEdit" class="reset" hidden>Cancel edit</button>
       </div>
       <p id="saveMsg" class="msg" aria-live="polite"></p>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="h-log">
+  <section class="panel" data-group="rate" aria-labelledby="h-log">
     <div class="row">
-      <h2 id="h-log" class="label">Drink log</h2>
+      <h2 id="h-log" class="label">Drink ledger</h2>
+    </div>
+    <p class="small muted" style="margin:0">Every drink you make and rate lives here, with the full reason it tasted that way. Beans and their settings live in the bean ledger under Setup.</p>
+    <div class="row">
       <div class="seg" role="group" aria-label="Sort saved drinks" style="min-width:200px">
         <button type="button" data-sort="new">Newest</button>
         <button type="button" data-sort="top">Top rated</button>
@@ -504,15 +541,78 @@ img{max-width:100%}
     </details>
   </section>
 
-  <section class="panel" aria-labelledby="h-all">
+  <section class="panel" data-group="make" aria-labelledby="h-all">
     <h2 id="h-all" class="label">All drinks at this size</h2>
     <div id="allTable" class="tablewrap"></div>
     <p class="foot">Shot counts and syrup pumps follow standard U.S. Starbucks sizes. Flat white counts were not confirmed in every source. Flavor syrup uses Starbucks pump counts (2, 3, 4, 5 for a hot Venti, 6 for an iced Venti), treats a pump as about half a tablespoon, and is left out of plain espresso and macchiato. Sugar-free syrup would have fewer calories than shown. Calories are estimates. Italian Sweet Cream uses its label (35 kcal per tablespoon, about 15 g). Heavy cream and half and half use typical values, so check your carton. One gram of espresso is treated as one milliliter.</p>
   </section>
 
+  <section class="panel" data-group="share" aria-labelledby="h-share" hidden>
+    <h2 id="h-share" class="label">Share and move</h2>
+    <p class="small muted" style="margin:0">Send a bean, a drink or your current settings to another device. The code is just text — no account, no server, nothing uploaded.</p>
+    <div class="share-grid">
+      <div class="field">
+        <span class="small muted" id="shKindLabel">What to send</span>
+        <div class="seg" role="group" aria-labelledby="shKindLabel">
+          <button type="button" data-share="bean" aria-pressed="true">Bean</button>
+          <button type="button" data-share="drink" aria-pressed="false">Drink</button>
+          <button type="button" data-share="settings" aria-pressed="false">Settings</button>
+        </div>
+        <div class="row" style="justify-content:flex-start">
+          <button type="button" id="qrMake" class="mini main">Make a code</button>
+          <button type="button" id="recipeCopy" class="mini">Copy recipe as text</button>
+        </div>
+        <div id="qrOut" class="qrbox" aria-live="polite"></div>
+        <p id="qrText" class="small muted qrtext"></p>
+      </div>
+      <div class="field">
+        <label for="qrIn" class="small muted">Receive a code</label>
+        <textarea id="qrIn" class="txt" rows="4" aria-label="Code text" placeholder="Paste the code text from the other device"></textarea>
+        <div class="row" style="justify-content:flex-start">
+          <button type="button" id="qrImport" class="mini main">Import</button>
+          <button type="button" id="qrCamera" class="mini">Scan with camera</button>
+        </div>
+        <p id="qrMsg" class="msg" aria-live="polite"></p>
+      </div>
+    </div>
+    <p class="foot">Camera scanning works where the browser supports BarcodeDetector (Chrome and Android). Pasting the text works everywhere, including iPhone. Codes carry whatever is in them — only share with people you trust.</p>
+  </section>
+
+  <dialog id="scanDlg" class="scan">
+    <p class="small muted" style="margin-top:0">Point the camera at a code.</p>
+    <video id="scanVideo" autoplay playsinline></video>
+    <div class="row" style="justify-content:flex-start;margin-top:10px">
+      <button type="button" id="scanStop" class="mini">Stop</button>
+    </div>
+  </dialog>
+
+  <dialog id="beanDlg" class="scan">
+    <datalist id="brandList"></datalist><datalist id="beanList"></datalist>
+    <h2 class="label" id="beanDlgTitle" style="margin:0 0 12px">Add a bean</h2>
+    <div class="beanfields">
+      <div class="field"><label for="qBrand" class="small muted">Brand / roaster</label><input id="qBrand" class="txt" list="brandList" maxlength="40" placeholder="e.g. Starbucks"></div>
+      <div class="field"><label for="qCoffee" class="small muted">Coffee name</label><input id="qCoffee" class="txt" list="beanList" maxlength="60" placeholder="e.g. Pike Place Roast"></div>
+      <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="">Choose…</option><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
+      <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="">Choose…</option><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
+      <div class="field"><label for="qBestBy" class="small muted">Best by</label><input id="qBestBy" class="txt" type="date"></div>
+      <div class="field"><label for="qCaf" class="small muted">Caffeine</label><select id="qCaf"><option value="regular">Regular</option><option value="decaf">Decaf</option></select></div>
+      <div class="field"><label for="qGrind" class="small muted">Grind setting</label><input id="qGrind" class="txt" inputmode="decimal"></div>
+      <div class="field"><label for="qAmt" class="small muted">Grinder amount</label><input id="qAmt" class="txt" inputmode="decimal"></div>
+      <div class="field"><label for="qUnit" class="small muted">Amount unit</label><select id="qUnit"><option value="sec">Seconds</option><option value="cups">Cups</option></select></div>
+      <div class="field"><label for="qDose" class="small muted">Dose (g)</label><input id="qDose" class="txt" inputmode="decimal"></div>
+    </div>
+    <p class="small muted" id="beanDlgNote">Uses the current grind and dose unless you change them.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button type="button" id="qSave" class="mini main">Save and use</button>
+      <button type="button" id="qCancel" class="mini">Cancel</button>
+    </div>
+    <p id="beanDlgMsg" class="msg" aria-live="polite"></p>
+  </dialog>
+
   <button type="button" id="reset" class="reset">Reset to example numbers</button>
 </main>
 
+<script src="qrcode.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -545,6 +645,10 @@ var DRIZZLE={off:0,light:0.25,regular:0.5,extra:1};
 var SIZEF={short:0.5,tall:0.75,grande:1,venti:1.25};
 var SIZES=['short','tall','grande','venti'];
 var SIZE_LABEL={short:'Short',tall:'Tall',grande:'Grande',venti:'Venti'};
+var ROASTS=['light','medium','medium-dark','dark','espresso'];
+var ROAST_LABEL={light:'Light roast',medium:'Medium roast','medium-dark':'Medium-dark roast',dark:'Dark roast',espresso:'Espresso roast'};
+var BEAN_TYPES=['arabica','robusta','variety'];
+var BEAN_TYPE_LABEL={arabica:'Arabica',robusta:'Robusta',variety:'Variety'};
 
 var HOT=[
   {id:'latte',name:'Caff\u00E8 Latte',kind:'fill',liquid:'milk',exp:1.1,
@@ -585,7 +689,7 @@ var ICED=[
 ];
 
 var DEFAULTS={mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
-  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',roast:'medium',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
+  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
 var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],tRatio:[0.5,6],tMin:[1,300],tMax:[1,300]};
 var s={};
 
@@ -635,9 +739,13 @@ function clean(){
   if(!(s.ice in ICE))s.ice='regular';
   if(['default','none','vanilla','caramel','hazelnut'].indexOf(s.flavor)<0)s.flavor='default';
   if(!CREAMERS[s.creamerType])s.creamerType='italian';
-  if(['light','medium','dark'].indexOf(s.roast)<0)s.roast='medium';
+  if(ROASTS.indexOf(s.roast)<0&&s.roast!=='')s.roast='medium';
+  if(BEAN_TYPES.indexOf(s.beanType)<0&&s.beanType!=='')s.beanType='arabica';
+  s.bestBy=/^\d{4}-\d{2}-\d{2}$/.test(String(s.bestBy||''))?String(s.bestBy):'';
   if(s.caf!=='regular'&&s.caf!=='decaf')s.caf='regular';
   s.bean=String(s.bean||'').slice(0,60);
+  s.beanId=String(s.beanId||'').slice(0,60);
+  s.brand=String(s.brand||'').slice(0,40);
   if(s.mode!=='hot'&&s.mode!=='iced')s.mode='hot';
   if(s.dir!=='coarser'&&s.dir!=='finer')s.dir='coarser';
   if(s.basket!=='single'&&s.basket!=='double')s.basket='double';
@@ -720,8 +828,8 @@ function minCup(totalMl){
 
 function beanLine(){
   var p=[];
-  if(s.bean)p.push(s.bean);
-  p.push(s.roast+' roast');
+  if(s.bean)p.push((s.brand?s.brand+' ':'')+s.bean);
+  if(ROAST_LABEL[s.roast])p.push(ROAST_LABEL[s.roast]);
   if(s.caf==='decaf')p.push('decaf');
   if(s.gSet)p.push('Grind setting '+nn(s.grind));
   if(s.gAmt>0&&s.gUnit!=='none')p.push(nn(s.gAmt)+(s.gUnit==='cups'?' cups':'s'));
@@ -939,7 +1047,7 @@ function setInput(f){
   if(f==='dose'||f==='yield'||f==='tRatio')el.value=(v==null?'':f1(v));
   else el.value=(v==null?'':nn(v));
 }
-function setAllInputs(){['dose','yield','time','grind','tRatio','tMin','tMax','gAmt'].forEach(setInput);$('bean').value=s.bean||'';}
+function setAllInputs(){['dose','yield','time','grind','tRatio','tMin','tMax','gAmt'].forEach(setInput);}
 
 function renderYieldNote(){
   var el=$('yieldAuto'); if(!el)return;
@@ -948,7 +1056,7 @@ function renderYieldNote(){
   else el.innerHTML='Manual. <button type="button" id="yieldReset">Back to auto ('+f1(auto)+' g)</button>';
 }
 
-function update(){syncControls();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();renderBeanSave();}
+function update(){syncControls();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){
@@ -989,18 +1097,17 @@ document.addEventListener('click',function(e){
     s.touched=true;save();update();
   });
 });
-$('bean').addEventListener('input',function(){
-  s.bean=this.value.slice(0,60);s.touched=true;
-  var m=findBean(s.bean);
-  if(m&&s.bean.trim().toLowerCase()!==lastBean){applyBean(m,true);return;}
-  if(!m)lastBean='';
-  save();update();
+$('beanPick').addEventListener('change',function(){
+  var id=this.value;
+  if(!id){s.beanId='';save();renderBeanPicker();return;}
+  var b=beanEntries.filter(function(x){return x.id===id;})[0];
+  if(b){lastBean='';applyBean(b,true);}
 });
 $('milk').addEventListener('change',function(){s.milk=this.value;s.touched=true;save();update();});
 
 /* ---------- saved drinks (shared store) ---------- */
 var TAGS=['Balanced','Sour','Bitter','Weak','Strong','Too sweet','Not sweet enough','Too milky'];
-var SAVE_KEYS=['gAmt','bean','roast','caf','mode','dose','yield','yieldAuto','time','basket','grind','dir','tRatio','tMin','tMax','size','flavor','milk','caramel','creamer','creamerType','ice','drink'];
+var SAVE_KEYS=['gAmt','bean','beanId','brand','bestBy','beanType','roast','caf','mode','dose','yield','yieldAuto','time','basket','grind','dir','gSet','gName','gMin','gMax','gStep','gUnit','tRatio','tMin','tMax','size','flavor','milk','caramel','creamer','creamerType','ice','drink'];
 var col=null, entries=[], dbState='pending', dbErr='', loadTimer=null;
 var busy=false, readOnly=false, editId=null, sortBy='new', confirmId=null, focusKey=null, draftTags=[];
 
@@ -1015,9 +1122,12 @@ function defaultName(){
 }
 function snapshotSettings(){var o={};SAVE_KEYS.forEach(function(k){o[k]=s[k];});return o;}
 function snapshotSummary(){
-  var b=build(curDrink());
-  return {shots:b.shots,beansG:r1(b.beans),espressoG:r1(b.E),milkG:r1(b.milkG),syrup:b.syrupName,pumps:b.pumps,
-    caramelG:r1(b.caramelG),creamerG:r1(b.creamerG),iceG:r1(b.iceG),kcal:Math.round(b.kcal/5)*5};
+  var b=build(curDrink()), ratio=(valid()?s.yield/s.dose:0);
+  return {shots:b.shots,pulls:r1(b.pulls),yieldPull:r1(b.yieldPull),dose:r1(s.dose),out:r1(s.yield),ratio:(ratio?ratio.toFixed(2):''),time:(s.time>0?r1(s.time):null),
+    beansG:r1(b.beans),espressoG:r1(b.E),milkG:r1(b.milkG),syrup:b.syrupName,pumps:b.pumps,
+    caramelG:r1(b.caramelG),creamerG:r1(b.creamerG),iceG:r1(b.iceG),kcal:Math.round(b.kcal/5)*5,
+    grinder:{name:s.gName||'Grinder',min:s.gMin,max:s.gMax,step:s.gStep,setting:s.grind,amount:(s.gAmt>0?s.gAmt:null),unit:s.gUnit,dir:s.dir},
+    bean:{id:s.beanId||'',brand:s.brand||'',coffee:s.bean||'',name:((s.brand?s.brand+' \u00B7 ':'')+(s.bean||'')),roast:s.roast,type:s.beanType,bestBy:s.bestBy,caf:s.caf}};
 }
 
 function setMsg(id,text,cls){var m=$(id);m.textContent=text||'';m.className='msg'+(cls?' '+cls:'');}
@@ -1033,14 +1143,17 @@ function cleanEntry(snap){
     tags:Array.isArray(o.tags)?o.tags.filter(function(t){return typeof t==='string';}).slice(0,8).map(function(t){return t.slice(0,30);}):[],
     notes:typeof o.notes==='string'?o.notes.slice(0,500):'',
     savedAt:+o.savedAt||0,
-    settings:st
+    settings:st,
+    summary:(o.summary&&typeof o.summary==='object')?o.summary:{}
   };
 }
 
 function entryMeta(e){
   var st=e.settings, p=[], d=+st.dose, y=+st.yield, bn=[];
+  if(typeof st.brand==='string'&&st.brand)bn.push(st.brand.slice(0,40));
   if(typeof st.bean==='string'&&st.bean)bn.push(st.bean.slice(0,60));
-  if(st.roast==='light'||st.roast==='medium'||st.roast==='dark')bn.push(st.roast+' roast');
+  if(ROASTS.indexOf(st.roast)>=0)bn.push(ROAST_LABEL[st.roast]);
+  if(BEAN_TYPES.indexOf(st.beanType)>=0)bn.push(BEAN_TYPE_LABEL[st.beanType]);
   if(st.caf==='decaf')bn.push('decaf');
   if(bn.length)p.push(bn.join(', '));
   p.push(st.mode==='iced'?'Iced':'Hot');
@@ -1068,14 +1181,14 @@ function renderSave(){
   else{
     none.hidden=false;
     none.textContent=readOnly?'You can see saved drinks here, but only people with Contributor access or higher can save them. The calculator still works.'
-      :(dbState==='none'?'Saving is not available in this view. The calculator still works.':'Connecting to your drink log\u2026');
+      :(dbState==='none'?'Saving is not available in this view. The calculator still works.':'Connecting to your drink ledger\u2026');
   }
   if(!ok)return;
   $('saveName').placeholder=defaultName();
   $('saveWhat').textContent=editId?'':('Saves the settings above: '+(s.mode==='iced'?'iced':'hot')+', '+nn(s.dose)+' g in, '+nn(s.yield)+' g out, grind '+nn(s.grind)+'.');
   $('editBanner').hidden=!editId;
   if(editId)$('editBanner').textContent='Editing the name, rating and notes of a saved drink. Its settings stay as saved.';
-  $('saveBtn').textContent=editId?'Update rating and notes':'Save to drink log';
+  $('saveBtn').textContent=editId?'Update rating and notes':'Save to drink ledger';
   $('saveBtn').disabled=busy;
   $('cancelEdit').hidden=!editId;
   var tb=document.querySelectorAll('#tagChips button');
@@ -1086,12 +1199,12 @@ function showRate(){var n=+$('saveRate').value;$('rateNum').textContent=String(n
 
 function resetDraft(){
   editId=null;draftTags=[];
-  $('saveName').value='';$('saveRate').value='7';$('saveNotes').value='';
+  $('saveName').value='';$('saveRate').value='7';$('saveNotes').value='';$('saveTime').value='';
 }
 
 function handleWriteErr(e,editing){
   var c=e&&e.code;
-  if(c==='quota_exceeded')setMsg('saveMsg','The drink log is full. Delete some saved drinks to make room.','bad');
+  if(c==='quota_exceeded')setMsg('saveMsg','The drink ledger is full. Delete some saved drinks to make room.','bad');
   else if(c==='resource_exhausted')setMsg('saveMsg','That was too fast. Wait a moment and try again.','bad');
   else if(c==='invalid_argument'&&editing)setMsg('saveMsg','Could not update. The drink may have been deleted, or you may not have permission.','bad');
   else if(c==='invalid_argument'){readOnly=true;}
@@ -1103,17 +1216,32 @@ function formData(){
   return {name:nm.slice(0,80),rating:+$('saveRate').value,tags:draftTags.slice(),notes:$('saveNotes').value.trim().slice(0,500)};
 }
 
+function appendPullForDrink(data){
+  if(!bcol||readOnly)return;
+  var id=s.beanId||'', b=id?beanEntries.filter(function(x){return x.id===id;})[0]:null;
+  if(!b)b=findBean((s.bean||'').trim());
+  if(!b)return;
+  var hist=b.history.slice(), last=hist[hist.length-1];
+  if(last&&Math.abs(Date.now()-(last.at||0))<60000&&last.dose===r1(s.dose)&&last.yield===r1(s.yield))return;
+  hist.push({dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()});
+  if(hist.length>40)hist=hist.slice(-40);
+  bcol.doc(b.id).update({history:hist,updatedAt:Date.now()}).then(function(){renderBeanList();}).catch(function(){});
+}
 function saveDrink(){
   if(!col||busy||readOnly)return;
   if(!valid()){setMsg('saveMsg','Enter a dose and a yield first.','bad');return;}
+  var raw=String($('saveTime').value).replace(',','.').trim(), tv=parseFloat(raw);
+  if(isFinite(tv)&&tv>=1&&tv<=300){s.time=tv;setInput('time');}
   var d=curDrink(), data=formData();
   data.drink=d.id;data.drinkName=d.name;
+  data.beanId=s.beanId||'';
   data.savedAt=Date.now();
   data.settings=snapshotSettings();
   data.summary=snapshotSummary();
   busy=true;setMsg('saveMsg','');renderSave();
   col.add(data).then(function(){
-    busy=false;resetDraft();setMsg('saveMsg','Saved to your drink log.','ok');renderSave();renderLog();
+    appendPullForDrink(data);
+    busy=false;resetDraft();setMsg('saveMsg','Saved with all settings to your drink ledger.','ok');renderSave();renderLog();
   }).catch(function(e){busy=false;handleWriteErr(e,false);renderSave();renderLog();});
 }
 
@@ -1147,6 +1275,7 @@ function loadEntry(id){
   applyObj(o);
   s.touched=true;
   setAllInputs();save();update();
+  setTab('make');
   var t=$('h-drinks'); if(t&&t.scrollIntoView)t.scrollIntoView();
 }
 
@@ -1155,16 +1284,32 @@ function startEdit(id){
   editId=id;draftTags=e.tags.filter(function(t){return TAGS.indexOf(t)>=0;});
   $('saveName').value=e.name;$('saveRate').value=String(e.rating||7);$('saveNotes').value=e.notes;
   setMsg('saveMsg','');renderSave();
+  setTab('rate');
   var t=$('h-save'); if(t&&t.scrollIntoView)t.scrollIntoView();
   $('saveName').focus();
 }
 
+function whyBox(e){
+  var st=e.settings||{}, sm=e.summary||{}, d=el('details','why');
+  d.appendChild(el('summary',null,'Why it tasted this way'));
+  var beanBits=[st.brand,st.bean,ROAST_LABEL[st.roast],BEAN_TYPE_LABEL[st.beanType],(st.bestBy?'best by '+st.bestBy:'')].filter(function(x){return !!x;});
+  var shot=(+st.dose>0&&+st.yield>0)?f1(+st.dose)+' g in / '+f1(+st.yield)+' g out (1 : '+(sm.ratio||(+st.yield/+st.dose).toFixed(2))+')':'not recorded';
+  var gr=sm.grinder;
+  var grinder=gr?[gr.name,'dial '+nn(gr.min)+' \u2013 '+nn(gr.max),'step '+nn(gr.step),(gr.amount?'dose '+nn(gr.amount)+' '+gr.unit:'')].filter(function(x){return !!x;}).join(' \u00B7 '):'not recorded';
+  var drink=[e.name,st.mode==='iced'?'iced':'hot'].filter(function(x){return !!x;}).join(' · ');
+  [ 'Beans: '+(beanBits.length?beanBits.join(' \u00B7 '):'not recorded'),
+    'Shot: '+shot+(sm.time?' \u00B7 '+nn(sm.time)+' s':'')+(isFinite(+st.grind)?' \u00B7 grind '+nn(+st.grind):''),
+    'Grinder: '+grinder,
+    'Drink: '+drink+(sm.shots?' \u00B7 '+sm.shots+' shots':'')+(sm.milkG>0?' \u00B7 '+g(sm.milkG)+' g milk':'')+(sm.pumps?' \u00B7 '+sm.pumps+' pumps '+sm.syrup:'')+(sm.kcal?' \u00B7 about '+sm.kcal+' kcal':'')
+  ].forEach(function(t){d.appendChild(el('p','em',t));});
+  return d;
+}
 function renderLog(){
   var box=$('logList'), st=$('logStatus'), msg='';
   renderBkInfo();
-  if(!col)msg=dbState==='none'?'Saved drinks are not available in this view.':'Connecting to your drink log\u2026';
+  if(!col)msg=dbState==='none'?'Saved drinks are not available in this view.':'Connecting to your drink ledger\u2026';
   else if(dbState==='error')msg='Could not load saved drinks'+(dbErr?' ('+dbErr+')':'')+'.';
-  else if(dbState==='pending')msg='Loading your drink log\u2026';
+  else if(dbState==='pending')msg='Loading your drink ledger\u2026';
   else if(memOnly)msg='Your browser is blocking storage, so saved drinks will be lost when you close this page.';
   else if(dbState==='slow')msg='Saved drinks cannot be reached yet. The list may be out of date.';
   st.textContent=msg;st.hidden=!msg;
@@ -1190,10 +1335,12 @@ function renderLog(){
     var head=el('div','eh');
     head.appendChild(el('h3',null,e.name));
     if(e.rating){var sc=el('span','score',String(e.rating));sc.title='Rated '+e.rating+' out of 10';sc.setAttribute('role','img');sc.setAttribute('aria-label','Rated '+e.rating+' out of 10');head.appendChild(sc);}
+    if(e.rating>=8)head.appendChild(el('span','win','Winner'));
     li.appendChild(head);
     var when=entryDate(e.savedAt);
     li.appendChild(el('p','em',(when?when+' \u00B7 ':'')+(e.rating?rateWord(e.rating):'')));
     var meta=entryMeta(e); if(meta)li.appendChild(el('p','em',meta));
+    li.appendChild(whyBox(e));
     if(e.tags.length){var tr=el('div','tagrow');e.tags.forEach(function(t){tr.appendChild(el('span','tg',t));});li.appendChild(tr);}
     if(e.notes)li.appendChild(el('p','notes',e.notes));
     var acts=el('div','acts');
@@ -1308,7 +1455,7 @@ function restoreText(raw){
     be=(o.beans&&typeof o.beans==='object'&&!Array.isArray(o.beans))?o.beans:{};
   }
   var nd=mergeIn('drinks',dr,['name','drink','drinkName','rating','tags','notes','savedAt','editedAt','settings','summary'],function(d){return d.settings&&typeof d.settings==='object';});
-  var nb=mergeIn('beans',be,['name','roast','caf','grind','gAmt','gUnit','dose','savedAt','updatedAt'],function(d){return typeof d.name==='string';});
+  var nb=mergeIn('beans',be,['name','brand','coffee','bestBy','beanType','roast','caf','grind','gAmt','gUnit','dose','savedAt','updatedAt','history'],function(d){return typeof d.name==='string';});
   if(!nd&&!nb){setMsg('logMsg','Nothing new to restore. Those entries are already here.','');return;}
   var p=[];
   if(nd)p.push(nd+' drink'+(nd>1?'s':''));
@@ -1348,28 +1495,61 @@ function initDb(){
 /* ---------- bean ledger ---------- */
 var beanEntries=[], bcol=null, bLive=false, bErr='', confirmBean=null, bFocus=null, bBusy=false, lastBean='';
 function cleanBean(snap){
-  var o=snap.data()||{}, g=+o.grind, am=+o.gAmt, ds=+o.dose;
+  var o=snap.data()||{}, g=+o.grind, am=+o.gAmt, ds=+o.dose, hist=[];
+  if(Array.isArray(o.history))for(var i=0;i<Math.min(o.history.length,40);i++){
+    var h=o.history[i];if(!h||typeof h!=='object')continue;
+    var hd=+h.dose,hy=+h.yield,ht=+h.time;
+    if(!(hd>0&&hy>0))continue;
+    hist.push({dose:hd,yield:hy,time:(ht>0?ht:null),grind:(typeof h.grind==='number'&&isFinite(h.grind)&&h.grind>0?h.grind:null),at:+h.at||0});
+  }
   return {
     id:snap.id,
-    name:String(o.name||'').slice(0,60),
-    roast:['light','medium','dark'].indexOf(o.roast)>=0?o.roast:'medium',
+    name:String(o.name||'').slice(0,100),
+    brand:String(o.brand||'').slice(0,40),
+    coffee:(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):String(o.name||'').slice(0,60),
+    bestBy:/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
+    beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',
+    roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',
     caf:o.caf==='decaf'?'decaf':'regular',
     grind:(o.grind!==null&&o.grind!==''&&isFinite(g))?g:null,
     gAmt:am>0?am:null,
     gUnit:(o.gUnit==='cups'||o.gUnit==='sec')?o.gUnit:'sec',
     dose:(ds>0&&ds<=60)?ds:null,
+    history:hist,
     savedAt:+o.savedAt||0
   };
 }
 function findBean(name){
   var k=String(name||'').trim().toLowerCase();
   if(!k)return null;
-  for(var i=0;i<beanEntries.length;i++)if(beanEntries[i].name.toLowerCase()===k)return beanEntries[i];
+  for(var i=0;i<beanEntries.length;i++){
+    var b=beanEntries[i], combo=(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name);
+    if((b.name||'').toLowerCase()===k||(b.coffee||'').toLowerCase()===k||combo.toLowerCase()===k)return b;
+  }
   return null;
+}
+function bestByText(v){
+  if(!v)return '';
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));if(!m)return '';
+  var t=new Date(+m[1],+m[2]-1,+m[3]);if(isNaN(t.getTime()))return '';
+  var days=Math.ceil((t.getTime()-Date.now())/86400000);
+  if(days<0)return 'Best by '+v+' \u2014 past by '+Math.abs(days)+' day'+(Math.abs(days)===1?'':'s');
+  if(days<=14)return 'Best by '+v+' \u2014 '+days+' day'+(days===1?'':'s')+' left';
+  return 'Best by '+v;
+}
+function bestByClass(v){
+  if(!v)return '';
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));if(!m)return '';
+  var days=Math.ceil((new Date(+m[1],+m[2]-1,+m[3]).getTime()-Date.now())/86400000);
+  return days<0?'bypast':days<=14?'bysoon':'byok';
 }
 function amtText(v,u){return nn(v)+(u==='cups'?' cups':'s');}
 function beanMeta(b){
-  var p=[b.roast+' roast'];
+  var p=[];
+  if(b.brand)p.push(b.brand);
+  p.push(b.coffee||b.name);
+  if(BEAN_TYPE_LABEL[b.beanType])p.push(BEAN_TYPE_LABEL[b.beanType]);
+  if(ROAST_LABEL[b.roast])p.push(ROAST_LABEL[b.roast]);
   if(b.caf==='decaf')p.push('decaf');
   if(b.grind!==null)p.push('Grind setting '+nn(b.grind));
   if(b.gAmt)p.push(amtText(b.gAmt,b.gUnit));
@@ -1377,60 +1557,42 @@ function beanMeta(b){
   return p.join(' \u00B7 ');
 }
 function applyBean(b,say){
-  s.bean=b.name;s.roast=b.roast;s.caf=b.caf;
+  s.bean=b.coffee||b.name;s.beanId=b.id||'';s.brand=b.brand||'';s.beanType=b.beanType;s.bestBy=b.bestBy||'';s.roast=b.roast;s.caf=b.caf;
   if(b.grind!==null)s.grind=s.gSet?Math.min(s.gMax,Math.max(s.gMin,b.grind)):b.grind;
   s.gAmt=(s.gUnit!=='none'&&b.gUnit===s.gUnit)?b.gAmt:null;
   if(b.dose){s.dose=b.dose;if(s.yieldAuto)autoYield();}
   s.touched=true;lastBean=b.name.toLowerCase();
-  setAllInputs();save();update();
+  setAllInputs();save();update();renderBeanPicker();
   if(say)setMsg('beanMsg','Filled in from your bean ledger: '+beanMeta(b)+'.','ok');
 }
+function editBean(id){openBeanDlg('edit',id);}
 function curBeanMeta(){
-  var p=[s.roast+' roast'];
+  var p=[BEAN_TYPE_LABEL[s.beanType]||'',ROAST_LABEL[s.roast]||''].filter(function(x){return !!x;});
   if(s.caf==='decaf')p.push('decaf');
   p.push('Grind setting '+nn(s.grind));
   if(s.gAmt>0&&s.gUnit!=='none')p.push(amtText(s.gAmt,s.gUnit));
   p.push(f1(s.dose)+'g dose');
+  var by=bestByText(s.bestBy);if(by)p.push(by);
   return p.join(' \u00B7 ');
 }
 function renderBeanNames(){
   var dl=$('beanList'); if(!dl)return;
   var seen={},names=[];
   beanEntries.concat(entries.map(function(e){return {name:(e.settings&&typeof e.settings.bean==='string')?e.settings.bean:''};})).forEach(function(b){
-    var n=String(b.name||'').slice(0,60),k=n.toLowerCase();
-    if(n&&!seen[k]&&names.length<60){seen[k]=1;names.push(n);}
+    var n=String(b.name||'').slice(0,100),k=n.toLowerCase();
+    if(n&&!seen[k]&&names.length<80){seen[k]=1;names.push(n);}
+    var cf=String(b.coffee||'').slice(0,60),ck=cf.toLowerCase();
+    if(cf&&!seen[ck]&&names.length<80){seen[ck]=1;names.push(cf);}
   });
   dl.textContent='';
   names.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o);});
 }
-function renderBeanSave(){
-  var now=$('beanNow'), btn=$('beanSave'); if(!now)return;
-  var nm=(s.bean||'').trim(), ex=findBean(nm);
-  now.textContent=nm?(nm+': '+curBeanMeta()):'Type the beans\u2019 name above to save them.';
-  btn.textContent=ex?'Update these beans':'Save to bean ledger';
-  btn.disabled=!nm||!bcol||readOnly||bBusy;
-}
+function renderBeanSave(){}
 function bErrMsg(e){
   var c=e&&e.code;
   if(c==='quota_exceeded')return 'The ledger is full. Delete some beans to make room.';
   if(c==='invalid_argument')return 'Could not save. You may not have permission, or the entry was removed.';
   return 'Could not save. Try again in a moment.';
-}
-function saveBean(){
-  var nm=(s.bean||'').trim();
-  if(!bcol||bBusy||readOnly||!nm)return;
-  var ex=findBean(nm);
-  if(!ex&&beanEntries.length>=200){setMsg('beanMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
-  var data={name:nm.slice(0,60),roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,updatedAt:Date.now()};
-  bBusy=true;setMsg('beanMsg','');renderBeanSave();
-  var pr;
-  if(ex)pr=bcol.doc(ex.id).update(data);
-  else{data.savedAt=Date.now();pr=bcol.add(data);}
-  pr.then(function(){
-    bBusy=false;lastBean=nm.toLowerCase();
-    setMsg('beanMsg',ex?('Updated '+nm+'.'):('Saved '+nm+' to your bean ledger.'),'ok');
-    renderBeanSave();renderBeanList();
-  }).catch(function(e){bBusy=false;setMsg('beanMsg',bErrMsg(e),'bad');renderBeanSave();renderBeanList();});
 }
 function deleteBean(id){
   if(!bcol||bBusy)return;
@@ -1439,8 +1601,77 @@ function deleteBean(id){
     bBusy=false;setMsg('beanMsg','Deleted.','ok');renderBeanSave();renderBeanList();
   }).catch(function(){bBusy=false;setMsg('beanMsg','Could not delete. You may not have permission.','bad');renderBeanList();});
 }
+function sparkline(hist){
+  var pts=hist.slice(-12), times=[];
+  pts.forEach(function(h){if(h.time>0)times.push(h.time);});
+  if(times.length<2)return document.createTextNode('');
+  var W=280,H=90,pad=10;
+  var ymin=Math.min.apply(null,times), ymax=Math.max.apply(null,times);
+  if(ymax===ymin)ymax=ymin+1;
+  var lo=Math.min(s.tMin,s.tMax), hi=Math.max(s.tMin,s.tMax);
+  var top=Math.max(ymin,Math.min(ymax,hi)), bot=Math.max(ymin,Math.min(ymax,lo));
+  var yOf=function(v){return H-pad-((v-ymin)/(ymax-ymin))*(H-2*pad);};
+  var svg='<svg class="spark" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Shot time trend">';
+  svg+='<rect x="'+pad+'" y="'+yOf(top)+'" width="'+(W-2*pad)+'" height="'+Math.max(1,yOf(bot)-yOf(top))+'" fill="var(--accent-soft)"/>';
+  var coords=[];
+  pts.forEach(function(h,i){
+    if(!(h.time>0))return;
+    var x=pad+(i/(pts.length-1))*(W-2*pad), y=yOf(h.time);
+    coords.push(x+','+y);
+    svg+='<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="var(--accent)"/>';
+  });
+  if(coords.length>1)svg+='<polyline points="'+coords.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2"/>';
+  svg+='</svg>';
+  var wrap=el('div');wrap.innerHTML=svg;return wrap.firstChild;
+}
+function historyBox(b){
+  var d=el('details','hist');
+  d.appendChild(el('summary',null,'Pull history ('+b.history.length+')'));
+  var ul=el('ul','histlist');
+  b.history.slice().reverse().forEach(function(h){
+    var li=el('li');
+    li.appendChild(el('span',null,f1(h.dose)+'g in / '+f1(h.yield)+'g out · 1 : '+(h.yield/h.dose).toFixed(2)));
+    li.appendChild(el('span',null,'\u00B7 '+(h.time?nn(h.time)+' s':'no time')+(h.grind!==null?' \u00B7 grind '+nn(h.grind):'')));
+    ul.appendChild(li);
+  });
+  d.appendChild(ul);d.appendChild(sparkline(b.history));
+  return d;
+}
+function logPull(){
+  if(!bcol||bBusy||readOnly){setMsg('pullMsg','The bean ledger is not ready yet.','bad');return;}
+  if(!valid()){setMsg('pullMsg','Enter a dose and a yield first.','bad');return;}
+  var nm=(s.bean||'').trim();
+  if(!nm){setMsg('pullMsg','Type the bean name above first, then log the pull.','bad');return;}
+  var b=findBean(nm);
+  var rec={dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()};
+  function done(){bBusy=false;lastBean=nm.toLowerCase();setMsg('pullMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
+  function fail(){bBusy=false;setMsg('pullMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
+  if(b){
+    var hist=b.history.slice();hist.push(rec);if(hist.length>40)hist=hist.slice(-40);
+    bBusy=true;bcol.doc(b.id).update({history:hist,updatedAt:Date.now()}).then(done).catch(fail);
+  }else{
+    if(beanEntries.length>=200){setMsg('pullMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
+    var brand=(s.brand||'').trim().slice(0,40);
+    var full=((brand?brand+' \u00B7 ':'')+nm).slice(0,100);
+    var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
+    bBusy=true;bcol.add(data).then(done).catch(fail);
+  }
+}
+function renderBeanPicker(){
+  var sel=$('beanPick');if(!sel)return;
+  var cur=s.beanId||'';
+  sel.textContent='';
+  var none=document.createElement('option');none.value='';none.textContent='Custom / not saved';sel.appendChild(none);
+  beanEntries.slice().sort(function(a,b){
+    var x=((a.brand||'')+' '+(a.coffee||a.name)).toLowerCase(), y=((b.brand||'')+' '+(b.coffee||b.name)).toLowerCase();
+    return x<y?-1:x>y?1:0;
+  }).forEach(function(b){
+    var o=document.createElement('option');o.value=b.id;o.textContent=(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name);sel.appendChild(o);
+  });
+  sel.value=cur;
+}
 function renderBeanList(){
-  renderBeanSave();renderBeanNames();
+  renderBeanSave();renderBeanNames();renderBeanPicker();
   var box=$('beanLog'), st=$('beanStatus'), msg='';
   if(!bcol)msg=dbState==='none'?'The bean ledger is not available in this view.':'Connecting to your bean ledger\u2026';
   else if(bErr)msg='Could not load the bean ledger ('+bErr+').';
@@ -1459,9 +1690,12 @@ function renderBeanList(){
   var frag=document.createDocumentFragment();
   list_.forEach(function(b){
     var li=el('li','entry'), head=el('div','eh');
-    head.appendChild(el('h3',null,b.name||'Unnamed beans'));
+    var title=el('button','entrytitle',b.coffee||b.name||'Unnamed coffee');title.type='button';title.dataset.bact='edit';title.dataset.id=b.id;title.dataset.key=b.id+':edit';head.appendChild(title);
     li.appendChild(head);
     li.appendChild(el('p','em',beanMeta(b)));
+    var by=bestByText(b.bestBy);
+    if(by)li.appendChild(el('p','em '+bestByClass(b.bestBy),by));
+    if(b.history.length)li.appendChild(historyBox(b));
     var acts=el('div','acts');
     function btn(label,act,cls){var x=el('button',cls||'mini',label);x.type='button';x.dataset.bact=act;x.dataset.id=b.id;x.dataset.key=b.id+':'+act;x.disabled=bBusy;return x;}
     if(confirmBean===b.id){
@@ -1470,6 +1704,7 @@ function renderBeanList(){
       acts.appendChild(btn('Keep them','cancel'));
     }else{
       acts.appendChild(btn('Use these','use','mini main'));
+      if(!readOnly)acts.appendChild(btn('Edit','edit'));
       if(!readOnly)acts.appendChild(btn('Delete','ask'));
     }
     li.appendChild(acts);frag.appendChild(li);
@@ -1481,7 +1716,15 @@ function renderBeanList(){
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;
   if(!b)return;
-  if(b.dataset.tag){
+  if(b.dataset.tab){setTab(b.dataset.tab);return;}
+  if(b.dataset.share){shareKind=b.dataset.share;var sk=document.querySelectorAll('button[data-share]');for(var z=0;z<sk.length;z++)sk[z].setAttribute('aria-pressed',sk[z].dataset.share===shareKind?'true':'false');return;}
+  if(b.id==='qrMake'){makeQr();}
+  else if(b.id==='qrImport'){importQr();}
+  else if(b.id==='qrCamera'){startScan();}
+  else if(b.id==='scanStop'){stopScan();}
+  else if(b.id==='recipeCopy'){recipeCopy();}
+  else if(b.id==='pullLog'){logPull();}
+  else if(b.dataset.tag){
     var i=draftTags.indexOf(b.dataset.tag);
     if(i>=0)draftTags.splice(i,1);else draftTags.push(b.dataset.tag);
     renderSave();
@@ -1500,10 +1743,13 @@ document.addEventListener('click',function(e){
   }else if(b.dataset.bact){
     var ba=b.dataset.bact, bid=b.dataset.id;
     if(ba==='use'){var be=beanEntries.filter(function(x){return x.id===bid;})[0];if(be){lastBean='';applyBean(be,true);}}
+    else if(ba==='edit'){editBean(bid);}
     else if(ba==='ask'){confirmBean=bid;bFocus=bid+':delete';renderBeanList();}
     else if(ba==='cancel'){confirmBean=null;bFocus=bid+':ask';renderBeanList();}
     else if(ba==='delete')deleteBean(bid);
-  }else if(b.id==='beanSave'){saveBean();
+  }else if(b.id==='beanQuick'||b.id==='beanQuickLedger'){openBeanDlg('add');
+  }else if(b.id==='qSave'){saveBeanDialog();
+  }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
   }else if(b.id==='gEdit'){openSetup();
   }else if(b.id==='gSave'){saveGrinder();
   }else if(b.id==='gCancel'){gEditing=false;renderGrinder();
@@ -1514,7 +1760,173 @@ document.addEventListener('click',function(e){
   }
 });
 $('saveRate').addEventListener('input',showRate);
+['beanDlg','scanDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',function(){document.body.classList.remove('modal');});});
 
+function showModalDlg(id){
+  var d=$(id);if(!d)return;
+  document.body.classList.add('modal');
+  if(d.showModal)d.showModal();else d.setAttribute('open','');
+}
+function hideModalDlg(id){
+  var d=$(id);if(!d)return;
+  if(d.close)d.close();else d.removeAttribute('open');
+  document.body.classList.remove('modal');
+}
+var dlgMode='add', dlgBeanId='';
+function openBeanDlg(mode,id){
+  if(readOnly)return;
+  dlgMode=mode;dlgBeanId=id||'';
+  var b=(mode==='edit')?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:null;
+  if(mode==='edit'&&!b)return;
+  $('beanDlgTitle').textContent=b?'Edit bean':'Add a bean';
+  $('qSave').textContent=b?'Update bean':'Save and use';
+  $('beanDlgNote').textContent=b?'Changes are saved to this bean only.':'Uses the current grind and dose unless you change them.';
+  $('qBrand').value=b?(b.brand||''):'';
+  $('qCoffee').value=b?(b.coffee||b.name||''):'';
+  $('qType').value=b?(b.beanType||''):'';
+  $('qRoast').value=b?(b.roast||''):'';
+  $('qBestBy').value=b?(b.bestBy||''):'';
+  $('qCaf').value=b?(b.caf||'regular'):'regular';
+  $('qGrind').value=b?(b.grind!==null&&b.grind!==undefined?nn(b.grind):''):(isFinite(s.grind)?nn(s.grind):'');
+  $('qAmt').value=b?(b.gAmt>0?nn(b.gAmt):''):(s.gAmt>0?nn(s.gAmt):'');
+  $('qUnit').value=b?(b.gUnit||'sec'):(s.gUnit||'sec');
+  $('qDose').value=b?(b.dose>0?f1(b.dose):''):(s.dose>0?f1(s.dose):'');
+  setMsg('beanDlgMsg','');
+  showModalDlg('beanDlg');
+  $('qCoffee').focus();
+}
+function saveBeanDialog(){
+  if(!bcol||busy||readOnly)return;
+  var nm=$('qCoffee').value.trim().slice(0,60);
+  if(!nm){setMsg('beanDlgMsg','Enter a coffee name first.','bad');return;}
+  var brand=$('qBrand').value.trim().slice(0,40);
+  var gv=parseFloat(String($('qGrind').value).replace(',','.').trim());
+  var av=parseFloat(String($('qAmt').value).replace(',','.').trim());
+  var dv=parseFloat(String($('qDose').value).replace(',','.').trim());
+  var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),brand:brand,coffee:nm,
+    bestBy:$('qBestBy').value||'',beanType:$('qType').value||'',roast:$('qRoast').value||'',
+    caf:($('qCaf').value==='decaf'?'decaf':'regular'),
+    grind:(isFinite(gv)?gv:null),gAmt:(av>0?av:null),gUnit:($('qUnit').value==='cups'?'cups':'sec'),
+    dose:(dv>0&&dv<=60?dv:null),updatedAt:Date.now()};
+  busy=true;
+  var editing=(dlgMode==='edit'&&dlgBeanId);
+  var ex=editing?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:findBean(nm);
+  if(ex){
+    data.history=ex.history;
+    bcol.doc(ex.id).update(data).then(done).catch(fail);
+  }else{
+    if(beanEntries.length>=200){busy=false;setMsg('beanDlgMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
+    data.savedAt=Date.now();data.history=[];
+    bcol.add(data).then(done).catch(fail);
+  }
+  function done(){
+    busy=false;
+    if(!editing){
+      var found=findBean(nm);
+      if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();}
+    }
+    hideModalDlg('beanDlg');
+    setMsg('beanMsg',(editing?'Updated ':'Saved ')+nm+'.','ok');
+    update();renderBeanList();
+  }
+  function fail(){busy=false;setMsg('beanDlgMsg','Could not save these beans. Try again.','bad');}
+}
+var curTab='make', shareKind='bean', scanStream=null, scanTimer=null;
+function setTab(name){
+  curTab=name;
+  var secs=document.querySelectorAll('section[data-group]');
+  for(var i=0;i<secs.length;i++)secs[i].hidden=(secs[i].dataset.group!==name);
+  var tb=document.querySelectorAll('button[data-tab]');
+  for(var j=0;j<tb.length;j++)tb[j].setAttribute('aria-pressed',tb[j].dataset.tab===name?'true':'false');
+}
+function copyText(txt,msgId,okMsg){
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{document.execCommand('copy');setMsg(msgId,okMsg,'ok');}catch(e){setMsg(msgId,'Copy failed. Select the text and copy it by hand.','bad');}
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){setMsg(msgId,okMsg,'ok');},fallback);
+  else fallback();
+}
+function shareText(){
+  if(shareKind==='bean'){
+    var b=findBean((s.bean||'').trim());
+    if(!b)return null;
+    return JSON.stringify({app:'shot-ledger-share',v:1,kind:'bean',name:b.name,brand:b.brand,coffee:b.coffee,bestBy:b.bestBy,beanType:b.beanType,roast:b.roast,caf:b.caf,grind:b.grind,gAmt:b.gAmt,gUnit:b.gUnit,dose:b.dose});
+  }
+  if(shareKind==='settings')return JSON.stringify({app:'shot-ledger-share',v:1,kind:'settings',settings:snapshotSettings()});
+  var d=curDrink();
+  return JSON.stringify({app:'shot-ledger-share',v:1,kind:'drink',name:defaultName(),drink:d.id,settings:snapshotSettings(),summary:snapshotSummary()});
+}
+function makeQr(){
+  var txt=shareText();
+  if(!txt){setMsg('qrMsg','Save these beans first, or choose Drink or Settings.','bad');return;}
+  $('qrText').textContent=txt;
+  try{
+    var q=qrcode(0,'M');q.addData(txt);q.make();
+    $('qrOut').innerHTML=q.createSvgTag({cellSize:3,margin:2});
+    setMsg('qrMsg','Code ready. Scan it on another device, or paste the text below.','ok');
+  }catch(e){
+    $('qrOut').textContent='';
+    setMsg('qrMsg','That is too much for a code. Copy the text below instead.','bad');
+  }
+}
+function importQr(){
+  var raw=($('qrIn').value||'').trim(),o;
+  try{o=JSON.parse(raw);}catch(e){setMsg('qrMsg','That is not a code. Paste the whole code text.','bad');return;}
+  if(!o||o.app!=='shot-ledger-share'||o.v!==1){setMsg('qrMsg','That code is from something else.','bad');return;}
+  if(o.kind==='settings'&&o.settings&&typeof o.settings==='object'){
+    applyObj(o.settings);s.touched=true;setAllInputs();save();update();
+    setMsg('qrMsg','Settings imported.','ok');return;
+  }
+  if(o.kind==='bean'&&typeof o.name==='string'){
+    if(!bcol||readOnly){setMsg('qrMsg','Bean ledger is not available.','bad');return;}
+    var nm=o.name.slice(0,60);
+    if(findBean(nm)){setMsg('qrMsg','You already have beans by that name.','bad');return;}
+    var brand=String(o.brand||'').slice(0,40);
+    var coffee=(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):nm;
+    var full=((brand?brand+' \u00B7 ':'')+coffee).slice(0,100);
+    var data={name:full,brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
+    bcol.add(data).then(function(){setMsg('qrMsg','Added '+nm+' to your bean ledger.','ok');renderBeanList();}).catch(function(){setMsg('qrMsg','Could not save these beans.','bad');});
+    return;
+  }
+  if(o.kind==='drink'&&o.settings&&typeof o.settings==='object'){
+    if(!col||readOnly){setMsg('qrMsg','Drink ledger is not available.','bad');return;}
+    var d2={name:String(o.name||'Shared drink').slice(0,80),rating:0,tags:[],notes:'',savedAt:Date.now(),settings:o.settings,summary:(o.summary&&typeof o.summary==='object')?o.summary:{},drink:(typeof o.drink==='string'?o.drink:''),drinkName:''};
+    col.add(d2).then(function(){setMsg('qrMsg','Added the drink to your log.','ok');renderLog();}).catch(function(){setMsg('qrMsg','Could not save the drink.','bad');});
+    return;
+  }
+  setMsg('qrMsg','That code is missing something.','bad');
+}
+function recipeCopy(){
+  var d=curDrink(),b=build(d),st=steps(d,b);
+  var txt=SIZE_LABEL[s.size]+' '+d.name+'\n'+f1(s.dose)+' g in, '+f1(b.E)+' g out, '+(s.time>0?nn(s.time)+' s':'time not set')+'\n'+
+    (beanLine()?beanLine()+'\n':'')+st.map(function(x,i){return (i+1)+'. '+x;}).join('\n')+'\nAbout '+(Math.round(b.kcal/5)*5)+' kcal.';
+  copyText(txt,'qrMsg','Recipe copied.');
+}
+function stopScan(){
+  if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
+  if(scanStream){scanStream.getTracks().forEach(function(t){t.stop();});scanStream=null;}
+  var v=$('scanVideo');if(v)v.srcObject=null;
+  var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
+}
+function startScan(){
+  if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setMsg('qrMsg','Camera scanning is not supported here. Paste the code text instead.','bad');return;}
+  showModalDlg('scanDlg');
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+    scanStream=stream;var v=$('scanVideo');v.srcObject=stream;v.play().catch(function(){});
+    var det=new BarcodeDetector({formats:['qr_code']});
+    function tick(){
+      if(!scanStream)return;
+      det.detect(v).then(function(codes){
+        if(codes&&codes.length){$('qrIn').value=codes[0].rawValue;stopScan();setMsg('qrMsg','Code captured. Tap Import.','ok');}
+        else scanTimer=setTimeout(tick,300);
+      }).catch(function(){if(scanStream)scanTimer=setTimeout(tick,300);});
+    }
+    tick();
+  }).catch(function(){stopScan();setMsg('qrMsg','Camera could not start. Paste the code text instead.','bad');});
+}
 /* ---------- start ---------- */
 var hadSettings=false,had={drinks:false,beans:false};
 try{hadSettings=localStorage.getItem(KEY)!==null;had.drinks=localStorage.getItem(LKEYS.drinks)!==null;had.beans=localStorage.getItem(LKEYS.beans)!==null;}catch(e){}
@@ -1523,6 +1935,7 @@ $('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+
 $('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
 setAllInputs();
 update();
+setTab('make');
 renderLog();
 initDb();
 $('bkFile').addEventListener('change',function(){
