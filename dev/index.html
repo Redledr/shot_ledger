@@ -330,6 +330,11 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
 
   <section class="panel" data-group="make" aria-labelledby="h-shot">
     <h2 id="h-shot" class="label">One pull of your basket</h2>
+    <div class="row" style="justify-content:flex-start">
+      <span class="label">Beans used</span>
+      <select id="beanPick" style="width:auto;min-width:170px;max-width:100%" aria-label="Choose beans for this drink"></select>
+      <button type="button" id="beanQuick" class="mini">+ New bean</button>
+    </div>
     <div class="lcds">
       <div class="lcd">
         <label for="dose">Dose in</label>
@@ -620,6 +625,23 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     <div class="row" style="justify-content:flex-start;margin-top:10px">
       <button type="button" id="scanStop" class="mini">Stop</button>
     </div>
+  </dialog>
+
+  <dialog id="beanDlg" class="scan">
+    <h2 class="label" style="margin:0 0 12px">Add a bean</h2>
+    <div class="beanfields">
+      <div class="field"><label for="qBrand" class="small muted">Brand / roaster</label><input id="qBrand" class="txt" maxlength="40" placeholder="e.g. Starbucks"></div>
+      <div class="field"><label for="qCoffee" class="small muted">Coffee name</label><input id="qCoffee" class="txt" maxlength="60" placeholder="e.g. Pike Place Roast"></div>
+      <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
+      <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
+      <div class="field"><label for="qBestBy" class="small muted">Best by</label><input id="qBestBy" class="txt" type="date"></div>
+    </div>
+    <p class="small muted">Uses the grind, dose and ratio currently on screen. Full details can be edited later in Setup.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button type="button" id="qSave" class="mini main">Save and use</button>
+      <button type="button" id="qCancel" class="mini">Cancel</button>
+    </div>
+    <p id="beanDlgMsg" class="msg" aria-live="polite"></p>
   </dialog>
 
   <button type="button" id="reset" class="reset">Reset to example numbers</button>
@@ -1120,6 +1142,12 @@ $('bean').addEventListener('input',function(){
 $('beanBrand').addEventListener('input',function(){s.brand=this.value.slice(0,40);s.touched=true;save();update();});
 $('bestBy').addEventListener('change',function(){s.bestBy=this.value;s.touched=true;save();update();});
 $('beanType').addEventListener('change',function(){s.beanType=this.value;s.touched=true;save();update();});
+$('beanPick').addEventListener('change',function(){
+  var id=this.value;
+  if(!id){s.beanId='';save();renderBeanPicker();return;}
+  var b=beanEntries.filter(function(x){return x.id===id;})[0];
+  if(b){lastBean='';applyBean(b,true);}
+});
 $('milk').addEventListener('change',function(){s.milk=this.value;s.touched=true;save();update();});
 
 /* ---------- saved drinks (shared store) ---------- */
@@ -1590,7 +1618,7 @@ function applyBean(b,say){
   s.gAmt=(s.gUnit!=='none'&&b.gUnit===s.gUnit)?b.gAmt:null;
   if(b.dose){s.dose=b.dose;if(s.yieldAuto)autoYield();}
   s.touched=true;lastBean=b.name.toLowerCase();
-  setAllInputs();save();update();
+  setAllInputs();save();update();renderBeanPicker();
   if(say)setMsg('beanMsg','Filled in from your bean ledger: '+beanMeta(b)+'.','ok');
 }
 function curBeanMeta(){
@@ -1639,7 +1667,7 @@ function saveBean(){
   var pr;
   if(ex)pr=bcol.doc(ex.id).update(data);
   else{data.savedAt=Date.now();pr=bcol.add(data);}
-  pr.then(function(){
+  return pr.then(function(){
     bBusy=false;lastBean=nm.toLowerCase();
     var found=findBean(nm);if(found){s.beanId=found.id;save();}
     setMsg('beanMsg',ex?('Updated '+nm+'.'):('Saved '+nm+' to your bean ledger.'),'ok');
@@ -1709,8 +1737,21 @@ function logPull(){
     bBusy=true;bcol.add(data).then(done).catch(fail);
   }
 }
+function renderBeanPicker(){
+  var sel=$('beanPick');if(!sel)return;
+  var cur=s.beanId||'';
+  sel.textContent='';
+  var none=document.createElement('option');none.value='';none.textContent='Custom / not saved';sel.appendChild(none);
+  beanEntries.slice().sort(function(a,b){
+    var x=((a.brand||'')+' '+(a.coffee||a.name)).toLowerCase(), y=((b.brand||'')+' '+(b.coffee||b.name)).toLowerCase();
+    return x<y?-1:x>y?1:0;
+  }).forEach(function(b){
+    var o=document.createElement('option');o.value=b.id;o.textContent=(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name);sel.appendChild(o);
+  });
+  sel.value=cur;
+}
 function renderBeanList(){
-  renderBeanSave();renderBeanNames();
+  renderBeanSave();renderBeanNames();renderBeanPicker();
   var box=$('beanLog'), st=$('beanStatus'), msg='';
   if(!bcol)msg=dbState==='none'?'The bean ledger is not available in this view.':'Connecting to your bean ledger\u2026';
   else if(bErr)msg='Could not load the bean ledger ('+bErr+').';
@@ -1788,6 +1829,9 @@ document.addEventListener('click',function(e){
     else if(ba==='ask'){confirmBean=bid;bFocus=bid+':delete';renderBeanList();}
     else if(ba==='cancel'){confirmBean=null;bFocus=bid+':ask';renderBeanList();}
     else if(ba==='delete')deleteBean(bid);
+  }else if(b.id==='beanQuick'){openQuickBean();
+  }else if(b.id==='qSave'){quickBeanSave();
+  }else if(b.id==='qCancel'){var qd=$('beanDlg');if(qd.close)qd.close();else qd.removeAttribute('open');setMsg('beanDlgMsg','');
   }else if(b.id==='beanSave'){saveBean();
   }else if(b.id==='gEdit'){openSetup();
   }else if(b.id==='gSave'){saveGrinder();
@@ -1800,6 +1844,22 @@ document.addEventListener('click',function(e){
 });
 $('saveRate').addEventListener('input',showRate);
 
+function openQuickBean(){
+  $('qBrand').value=s.brand||'';$('qCoffee').value=s.bean||'';$('qType').value=s.beanType;$('qRoast').value=s.roast;$('qBestBy').value=s.bestBy||'';
+  setMsg('beanDlgMsg','');
+  var d=$('beanDlg');if(d.showModal)d.showModal();else d.setAttribute('open','');
+  $('qCoffee').focus();
+}
+function quickBeanSave(){
+  var nm=$('qCoffee').value.trim().slice(0,60);
+  if(!nm){setMsg('beanDlgMsg','Enter a coffee name first.','bad');return;}
+  s.brand=$('qBrand').value.trim().slice(0,40);s.bean=nm;s.beanType=$('qType').value;s.roast=$('qRoast').value;s.bestBy=$('qBestBy').value;
+  var p=saveBean();
+  if(p&&p.then)p.then(function(){
+    var d=$('beanDlg');if(d.close)d.close();else d.removeAttribute('open');
+    setAllInputs();update();renderBeanPicker();
+  });
+}
 var curTab='make', shareKind='bean', scanStream=null, scanTimer=null;
 function setTab(name){
   curTab=name;
