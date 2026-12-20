@@ -295,6 +295,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
       <div class="field">
         <label for="beanType" class="small muted">Bean type</label>
         <select id="beanType">
+          <option value="">Choose…</option>
           <option value="arabica">Arabica</option>
           <option value="robusta">Robusta</option>
           <option value="variety">Variety</option>
@@ -633,8 +634,8 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     <div class="beanfields">
       <div class="field"><label for="qBrand" class="small muted">Brand / roaster</label><input id="qBrand" class="txt" maxlength="40" placeholder="e.g. Starbucks"></div>
       <div class="field"><label for="qCoffee" class="small muted">Coffee name</label><input id="qCoffee" class="txt" maxlength="60" placeholder="e.g. Pike Place Roast"></div>
-      <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
-      <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
+      <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="">Choose…</option><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
+      <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="">Choose…</option><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
       <div class="field"><label for="qBestBy" class="small muted">Best by</label><input id="qBestBy" class="txt" type="date"></div>
     </div>
     <p class="small muted">Uses the grind, dose and ratio currently on screen. Full details can be edited later in Setup.</p>
@@ -725,7 +726,7 @@ var ICED=[
 ];
 
 var DEFAULTS={mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
-  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'arabica',roast:'medium',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
+  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
 var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],tRatio:[0.5,6],tMin:[1,300],tMax:[1,300]};
 var s={};
 
@@ -775,8 +776,8 @@ function clean(){
   if(!(s.ice in ICE))s.ice='regular';
   if(['default','none','vanilla','caramel','hazelnut'].indexOf(s.flavor)<0)s.flavor='default';
   if(!CREAMERS[s.creamerType])s.creamerType='italian';
-  if(ROASTS.indexOf(s.roast)<0)s.roast='medium';
-  if(BEAN_TYPES.indexOf(s.beanType)<0)s.beanType='arabica';
+  if(ROASTS.indexOf(s.roast)<0&&s.roast!=='')s.roast='medium';
+  if(BEAN_TYPES.indexOf(s.beanType)<0&&s.beanType!=='')s.beanType='arabica';
   s.bestBy=/^\d{4}-\d{2}-\d{2}$/.test(String(s.bestBy||''))?String(s.bestBy):'';
   if(s.caf!=='regular'&&s.caf!=='decaf')s.caf='regular';
   s.bean=String(s.bean||'').slice(0,60);
@@ -865,7 +866,7 @@ function minCup(totalMl){
 function beanLine(){
   var p=[];
   if(s.bean)p.push((s.brand?s.brand+' ':'')+s.bean);
-  p.push(ROAST_LABEL[s.roast]);
+  if(ROAST_LABEL[s.roast])p.push(ROAST_LABEL[s.roast]);
   if(s.caf==='decaf')p.push('decaf');
   if(s.gSet)p.push('Grind setting '+nn(s.grind));
   if(s.gAmt>0&&s.gUnit!=='none')p.push(nn(s.gAmt)+(s.gUnit==='cups'?' cups':'s'));
@@ -1565,8 +1566,8 @@ function cleanBean(snap){
     brand:String(o.brand||'').slice(0,40),
     coffee:(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):String(o.name||'').slice(0,60),
     bestBy:/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
-    beanType:['arabica','robusta','variety'].indexOf(o.beanType)>=0?o.beanType:'arabica',
-    roast:ROASTS.indexOf(o.roast)>=0?o.roast:'medium',
+    beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',
+    roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',
     caf:o.caf==='decaf'?'decaf':'regular',
     grind:(o.grind!==null&&o.grind!==''&&isFinite(g))?g:null,
     gAmt:am>0?am:null,
@@ -1605,8 +1606,8 @@ function beanMeta(b){
   var p=[];
   if(b.brand)p.push(b.brand);
   p.push(b.coffee||b.name);
-  p.push(BEAN_TYPE_LABEL[b.beanType]);
-  p.push(ROAST_LABEL[b.roast]);
+  if(BEAN_TYPE_LABEL[b.beanType])p.push(BEAN_TYPE_LABEL[b.beanType]);
+  if(ROAST_LABEL[b.roast])p.push(ROAST_LABEL[b.roast]);
   if(b.caf==='decaf')p.push('decaf');
   if(b.grind!==null)p.push('Grind setting '+nn(b.grind));
   if(b.gAmt)p.push(amtText(b.gAmt,b.gUnit));
@@ -1632,7 +1633,7 @@ function editBean(id){
   $('bean').focus();
 }
 function curBeanMeta(){
-  var p=[BEAN_TYPE_LABEL[s.beanType],ROAST_LABEL[s.roast]];
+  var p=[BEAN_TYPE_LABEL[s.beanType]||'',ROAST_LABEL[s.roast]||''].filter(function(x){return !!x;});
   if(s.caf==='decaf')p.push('decaf');
   p.push('Grind setting '+nn(s.grind));
   if(s.gAmt>0&&s.gUnit!=='none')p.push(amtText(s.gAmt,s.gUnit));
@@ -1671,7 +1672,7 @@ function saveBean(){
   s.bean=nm;
   s.brand=($('beanBrand').value||'').trim().slice(0,40);
   s.bestBy=$('bestBy').value||'';
-  s.beanType=BEAN_TYPES.indexOf($('beanType').value)>=0?$('beanType').value:'arabica';
+  s.beanType=$('beanType').value||'';
   var ex=findBean(nm);
   if(!ex&&beanEntries.length>=200){setMsg('beanMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
   var brand=(s.brand||'').trim().slice(0,40);
@@ -1684,7 +1685,7 @@ function saveBean(){
   return pr.then(function(){
     bBusy=false;lastBean=nm.toLowerCase();
     var found=findBean(nm);if(found){s.beanId=found.id;save();}
-    $('beanBrand').value='';$('bean').value='';$('bestBy').value='';$('beanType').value='arabica';
+    $('beanBrand').value='';$('bean').value='';$('bestBy').value='';$('beanType').value='';
     lastBean='';
     setMsg('beanMsg',(ex?'Updated ':'Saved ')+nm+'. Form cleared — tap the entry to edit it again.','ok');
     renderBeanSave();renderBeanList();
@@ -1863,7 +1864,7 @@ document.addEventListener('click',function(e){
 $('saveRate').addEventListener('input',showRate);
 
 function openQuickBean(){
-  $('qBrand').value=s.brand||'';$('qCoffee').value=s.bean||'';$('qType').value=s.beanType;$('qRoast').value=s.roast;$('qBestBy').value=s.bestBy||'';
+  $('qBrand').value='';$('qCoffee').value='';$('qType').value='';$('qRoast').value='';$('qBestBy').value='';
   setMsg('beanDlgMsg','');
   var d=$('beanDlg');if(d.showModal)d.showModal();else d.setAttribute('open','');
   $('qCoffee').focus();
@@ -1936,7 +1937,7 @@ function importQr(){
     var brand=String(o.brand||'').slice(0,40);
     var coffee=(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):nm;
     var full=((brand?brand+' \u00B7 ':'')+coffee).slice(0,100);
-    var data={name:full,brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(['arabica','robusta','variety'].indexOf(o.beanType)>=0?o.beanType:'arabica'),roast:(ROASTS.indexOf(o.roast)>=0?o.roast:'medium'),caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
+    var data={name:full,brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
     bcol.add(data).then(function(){setMsg('qrMsg','Added '+nm+' to your bean ledger.','ok');renderBeanList();}).catch(function(){setMsg('qrMsg','Could not save these beans.','bad');});
     return;
   }
