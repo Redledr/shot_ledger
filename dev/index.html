@@ -724,6 +724,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   <button type="button" id="reset" class="reset">Reset to example numbers</button>
 </main>
 
+<script src="zxing.min.js"></script>
 <script src="qrcode.min.js"></script>
 <script>
 (function(){
@@ -2261,11 +2262,15 @@ function recipeCopy(){
 }
 function stopScan(){
   if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
+  if(scanControls){
+    try{if(scanControls.stop)scanControls.stop();else if(scanControls.then)scanControls.then(function(c){try{c.stop();}catch(e){}});}catch(e){}
+    scanControls=null;
+  }
   if(scanStream){scanStream.getTracks().forEach(function(t){t.stop();});scanStream=null;}
   var v=$('scanVideo');if(v)v.srcObject=null;
   var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
 }
-var scanMode='qr';
+var scanMode='qr', scanControls=null;
 function localBarcodeFallback(code){
   var b=beanEntries.filter(function(x){return x.barcode&&x.barcode===code;})[0];
   if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return;}
@@ -2308,36 +2313,66 @@ function lookupBarcode(){
 }
 function startScan(mode){
   scanMode=mode||'qr';
-  if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    setMsg(scanMode==='product'?'beanDlgMsg':'qrMsg','Camera scanning is not supported here. Type the code instead.','bad');return;
-  }
-  var formats=(scanMode==='product')?['ean_13','ean_8','upc_a','upc_e','code_128']:['qr_code'];
-  if(window.BarcodeDetector.getSupportedFormats){
-    var ok=BarcodeDetector.getSupportedFormats().filter(function(f){return formats.indexOf(f)>=0;});
-    if(!ok.length){setMsg(scanMode==='product'?'beanDlgMsg':'qrMsg','This browser cannot read that code type. Type it instead.','bad');return;}
-    formats=ok;
-  }
+  var msgId=(scanMode==='product')?'beanDlgMsg':'qrMsg';
+  var v=$('scanVideo');
   showModalDlg('scanDlg');
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
-    scanStream=stream;var v=$('scanVideo');v.srcObject=stream;v.play().catch(function(){});
-    var det=new BarcodeDetector({formats:formats});
-    function tick(){
-      if(!scanStream)return;
-      det.detect(v).then(function(codes){
-        if(codes&&codes.length){
-          var raw=String(codes[0].rawValue||'');
-          if(scanMode==='product'){
-            $('qBarcode').value=raw.replace(/[^0-9]/g,'');stopScan();
-            setMsg('beanDlgMsg','Barcode captured. Tap Look up.','ok');
-          }else{
-            $('qrIn').value=raw;stopScan();setMsg('qrMsg','Code captured. Tap Import.','ok');
-          }
-        }
-        else scanTimer=setTimeout(tick,300);
-      }).catch(function(){if(scanStream)scanTimer=setTimeout(tick,300);});
+  function done(raw){
+    if(!raw)return;
+    if(scanMode==='product'){
+      $('qBarcode').value=String(raw).replace(/[^0-9]/g,'');
+      stopScan();setMsg(msgId,'Barcode captured. Tap Look up.','ok');
+    }else{
+      $('qrIn').value=String(raw);
+      stopScan();setMsg(msgId,'Code captured. Tap Import.','ok');
     }
-    tick();
-  }).catch(function(){stopScan();setMsg(scanMode==='product'?'beanDlgMsg':'qrMsg','Camera could not start. Type the code instead.','bad');});
+  }
+  function useZxing(){
+    if(!window.ZXing||!ZXing.BrowserMultiFormatReader)return false;
+    try{
+      var hints=new Map();
+      if(scanMode==='product'&&ZXing.BarcodeFormat&&ZXing.DecodeHintType){
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,
+          ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);
+      }
+      var reader=new ZXing.BrowserMultiFormatReader(hints);
+      var p=reader.decodeFromVideoDevice(undefined,v,function(result,err,controls){
+        if(result){try{controls.stop();}catch(e){}done(result.getText());}
+      },{facingMode:'environment'});
+      scanControls=p;
+      if(p&&p.catch)p.catch(function(){
+        var dlg=$('scanDlg');
+        if(dlg&&dlg.open){stopScan();setMsg(msgId,'Camera could not start. Type the code instead.','bad');}
+      });
+      return true;
+    }catch(e){return false;}
+  }
+  function useDetector(){
+    if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
+    try{
+      var formats=(scanMode==='product')?['ean_13','ean_8','upc_a','upc_e','code_128']:['qr_code'];
+      if(BarcodeDetector.getSupportedFormats){
+        var ok=BarcodeDetector.getSupportedFormats().filter(function(f){return formats.indexOf(f)>=0;});
+        if(!ok.length)return false;
+        formats=ok;
+      }
+      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+        scanStream=stream;v.srcObject=stream;v.play().catch(function(){});
+        var det=new BarcodeDetector({formats:formats});
+        function tick(){
+          if(!scanStream)return;
+          det.detect(v).then(function(codes){
+            if(codes&&codes.length)done(codes[0].rawValue);
+            else scanTimer=setTimeout(tick,300);
+          }).catch(function(){if(scanStream)scanTimer=setTimeout(tick,300);});
+        }
+        tick();
+      }).catch(function(){stopScan();setMsg(msgId,'Camera could not start. Type the code instead.','bad');});
+      return true;
+    }catch(e){return false;}
+  }
+  if(!useZxing()&&!useDetector()){
+    stopScan();setMsg(msgId,'Camera scanner could not start here. Type the code instead.','bad');
+  }
 }
 /* ---------- start ---------- */
 var hadSettings=false,had={drinks:false,beans:false};
