@@ -4,4 +4,6 @@ A single-file, browser-only espresso ratio calculator and Starbucks-style drink 
 
 **Open it:** https://redledr.github.io/shot_ledger/
 
+**Dev build:** https://redledr.github.io/shot_ledger/dev/ — separate storage, four tabs, per-bean shot history and QR handoff. The stable page above stays untouched while this is tested.
+
 Works on Windows, macOS, Linux, iOS and Android — anything with a modern browser. To use it offline, download `index.html` and open it directly; the app itself needs no network (only the optional web fonts do).
