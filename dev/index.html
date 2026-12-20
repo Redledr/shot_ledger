@@ -681,6 +681,14 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <div class="beanfields">
       <div class="field"><label for="qBrand" class="small muted">Brand / roaster</label><input id="qBrand" class="txt" list="brandList" maxlength="40" placeholder="e.g. Starbucks"></div>
       <div class="field"><label for="qCoffee" class="small muted">Coffee name</label><input id="qCoffee" class="txt" list="beanList" maxlength="60" placeholder="e.g. Pike Place Roast"></div>
+      <div class="field">
+        <label for="qBarcode" class="small muted">Barcode (optional)</label>
+        <div class="row" style="justify-content:flex-start;gap:6px">
+          <input id="qBarcode" class="txt" style="flex:1;min-width:100px" inputmode="numeric" maxlength="30" placeholder="EAN / UPC on the bag">
+          <button type="button" id="qScan" class="mini">Scan</button>
+          <button type="button" id="qLookup" class="mini">Look up</button>
+        </div>
+      </div>
       <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="">Choose…</option><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
       <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="">Choose…</option><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
       <div class="field"><label for="qBestBy" class="small muted">Best by</label><input id="qBestBy" class="txt" type="date"></div>
@@ -1670,7 +1678,7 @@ function restoreText(raw){
     be=(o.beans&&typeof o.beans==='object'&&!Array.isArray(o.beans))?o.beans:{};
   }
   var nd=mergeIn('drinks',dr,['name','drink','drinkName','rating','tags','notes','savedAt','editedAt','settings','summary'],function(d){return d.settings&&typeof d.settings==='object';});
-  var nb=mergeIn('beans',be,['name','brand','coffee','bestBy','beanType','roast','caf','grind','gAmt','gUnit','dose','savedAt','updatedAt','history'],function(d){return typeof d.name==='string';});
+  var nb=mergeIn('beans',be,['name','barcode','brand','coffee','bestBy','beanType','roast','caf','grind','gAmt','gUnit','dose','savedAt','updatedAt','history'],function(d){return typeof d.name==='string';});
   var cd=mergeIn('customdrinks',(o.customdrinks&&typeof o.customdrinks==='object'&&!Array.isArray(o.customdrinks))?o.customdrinks:{},['name','shots','fields','tags','savedAt'],function(d){return typeof d.name==='string';});
   if(!nd&&!nb&&!cd){setMsg('logMsg','Nothing new to restore. Those entries are already here.','');return;}
   var p=[];
@@ -1725,6 +1733,7 @@ function cleanBean(snap){
   return {
     id:snap.id,
     name:String(o.name||'').slice(0,100),
+    barcode:String(o.barcode||'').slice(0,30),
     brand:String(o.brand||'').slice(0,40),
     coffee:(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):String(o.name||'').slice(0,60),
     bestBy:/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
@@ -1768,6 +1777,7 @@ function beanMeta(b){
   var p=[];
   if(b.brand)p.push(b.brand);
   p.push(b.coffee||b.name);
+  if(b.barcode)p.push('Barcode '+b.barcode);
   if(BEAN_TYPE_LABEL[b.beanType])p.push(BEAN_TYPE_LABEL[b.beanType]);
   if(ROAST_LABEL[b.roast])p.push(ROAST_LABEL[b.roast]);
   if(b.caf==='decaf')p.push('decaf');
@@ -1994,6 +2004,8 @@ document.addEventListener('click',function(e){
     else if(ba==='delete')deleteBean(bid);
   }else if(b.id==='beanQuick'||b.id==='beanQuickLedger'){openBeanDlg('add');
   }else if(b.id==='qSave'){saveBeanDialog();
+  }else if(b.id==='qScan'){startScan('product');
+  }else if(b.id==='qLookup'){lookupBarcode();
   }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
   }else if(b.id==='gEdit'){openSetup();
   }else if(b.id==='gSave'){saveGrinder();
@@ -2008,17 +2020,21 @@ $('saveRate').addEventListener('input',showRate);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
-['beanDlg','scanDlg','customDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',function(){document.body.classList.remove('modal');});});
+['beanDlg','scanDlg','customDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 
+function syncModalClass(){
+  var any=['beanDlg','scanDlg','customDlg'].some(function(id){var d=$(id);return d&&d.open;});
+  if(any)document.body.classList.add('modal');else document.body.classList.remove('modal');
+}
 function showModalDlg(id){
   var d=$(id);if(!d)return;
-  document.body.classList.add('modal');
   if(d.showModal)d.showModal();else d.setAttribute('open','');
+  syncModalClass();
 }
 function hideModalDlg(id){
   var d=$(id);if(!d)return;
   if(d.close)d.close();else d.removeAttribute('open');
-  document.body.classList.remove('modal');
+  syncModalClass();
 }
 var dlgMode='add', dlgBeanId='';
 function openBeanDlg(mode,id){
@@ -2029,6 +2045,7 @@ function openBeanDlg(mode,id){
   $('beanDlgTitle').textContent=b?'Edit bean':'Add a bean';
   $('qSave').textContent=b?'Update bean':'Save and use';
   $('beanDlgNote').textContent=b?'Changes are saved to this bean only.':'Uses the current grind and dose unless you change them.';
+  $('qBarcode').value=b?(b.barcode||''):'';
   $('qBrand').value=b?(b.brand||''):'';
   $('qCoffee').value=b?(b.coffee||b.name||''):'';
   $('qType').value=b?(b.beanType||''):'';
@@ -2051,7 +2068,7 @@ function saveBeanDialog(){
   var gv=parseFloat(String($('qGrind').value).replace(',','.').trim());
   var av=parseFloat(String($('qAmt').value).replace(',','.').trim());
   var dv=parseFloat(String($('qDose').value).replace(',','.').trim());
-  var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),brand:brand,coffee:nm,
+  var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),barcode:$('qBarcode').value.replace(/[^0-9]/g,'').slice(0,30),brand:brand,coffee:nm,
     bestBy:$('qBestBy').value||'',beanType:$('qType').value||'',roast:$('qRoast').value||'',
     caf:($('qCaf').value==='decaf'?'decaf':'regular'),
     grind:(isFinite(gv)?gv:null),gAmt:(av>0?av:null),gUnit:($('qUnit').value==='cups'?'cups':'sec'),
@@ -2190,7 +2207,7 @@ function shareText(){
   if(shareKind==='bean'){
     var b=findBean((s.bean||'').trim());
     if(!b)return null;
-    return JSON.stringify({app:'shot-ledger-share',v:1,kind:'bean',name:b.name,brand:b.brand,coffee:b.coffee,bestBy:b.bestBy,beanType:b.beanType,roast:b.roast,caf:b.caf,grind:b.grind,gAmt:b.gAmt,gUnit:b.gUnit,dose:b.dose});
+    return JSON.stringify({app:'shot-ledger-share',v:1,kind:'bean',name:b.name,barcode:b.barcode,brand:b.brand,coffee:b.coffee,bestBy:b.bestBy,beanType:b.beanType,roast:b.roast,caf:b.caf,grind:b.grind,gAmt:b.gAmt,gUnit:b.gUnit,dose:b.dose});
   }
   if(shareKind==='settings')return JSON.stringify({app:'shot-ledger-share',v:1,kind:'settings',settings:snapshotSettings()});
   var d=curDrink();
@@ -2224,7 +2241,7 @@ function importQr(){
     var brand=String(o.brand||'').slice(0,40);
     var coffee=(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):nm;
     var full=((brand?brand+' \u00B7 ':'')+coffee).slice(0,100);
-    var data={name:full,brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
+    var data={name:full,barcode:String(o.barcode||'').slice(0,30),brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
     bcol.add(data).then(function(){setMsg('qrMsg','Added '+nm+' to your bean ledger.','ok');renderBeanList();}).catch(function(){setMsg('qrMsg','Could not save these beans.','bad');});
     return;
   }
@@ -2248,21 +2265,79 @@ function stopScan(){
   var v=$('scanVideo');if(v)v.srcObject=null;
   var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
 }
-function startScan(){
-  if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setMsg('qrMsg','Camera scanning is not supported here. Paste the code text instead.','bad');return;}
+var scanMode='qr';
+function localBarcodeFallback(code){
+  var b=beanEntries.filter(function(x){return x.barcode&&x.barcode===code;})[0];
+  if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return;}
+  $('qBrand').value=b.brand||'';
+  $('qCoffee').value=b.coffee||b.name||'';
+  $('qType').value=b.beanType||'';
+  $('qRoast').value=b.roast||'';
+  $('qBestBy').value=b.bestBy||'';
+  setMsg('beanDlgMsg','Found in your bean ledger: '+b.name+'.','ok');
+}
+function lookupBarcode(){
+  var code=String($('qBarcode').value||'').replace(/[^0-9]/g,'').slice(0,30);
+  if(!code){setMsg('beanDlgMsg','Enter or scan a barcode first.','bad');return;}
+  $('qBarcode').value=code;
+  setMsg('beanDlgMsg','Looking up '+code+'\u2026','');
+  var done=false;
+  var timer=setTimeout(function(){if(!done){done=true;localBarcodeFallback(code);}},5000);
+  fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_en,brands,code,status',{mode:'cors'})
+    .then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+    .then(function(j){
+      if(done)return;done=true;clearTimeout(timer);
+      var p=j&&j.product;
+      if(j&&j.status===1&&p){
+        var name=String(p.product_name_en||p.product_name||'').trim();
+        var brand=String(p.brands||'').split(',')[0].trim();
+        if(name||brand){
+          if(brand)$('qBrand').value=brand.slice(0,40);
+          if(name){
+            var nm=name;
+            if(brand&&nm.toLowerCase().indexOf(brand.toLowerCase())===0)nm=nm.slice(brand.length).replace(/^[\s,\u2013\-:]+/,'');
+            $('qCoffee').value=(nm||name).slice(0,60);
+          }
+          setMsg('beanDlgMsg','Found on Open Food Facts. Check the details, then save.','ok');
+          return;
+        }
+      }
+      localBarcodeFallback(code);
+    })
+    .catch(function(){if(done)return;done=true;clearTimeout(timer);localBarcodeFallback(code);});
+}
+function startScan(mode){
+  scanMode=mode||'qr';
+  if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    setMsg(scanMode==='product'?'beanDlgMsg':'qrMsg','Camera scanning is not supported here. Type the code instead.','bad');return;
+  }
+  var formats=(scanMode==='product')?['ean_13','ean_8','upc_a','upc_e','code_128']:['qr_code'];
+  if(window.BarcodeDetector.getSupportedFormats){
+    var ok=BarcodeDetector.getSupportedFormats().filter(function(f){return formats.indexOf(f)>=0;});
+    if(!ok.length){setMsg(scanMode==='product'?'beanDlgMsg':'qrMsg','This browser cannot read that code type. Type it instead.','bad');return;}
+    formats=ok;
+  }
   showModalDlg('scanDlg');
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
     scanStream=stream;var v=$('scanVideo');v.srcObject=stream;v.play().catch(function(){});
-    var det=new BarcodeDetector({formats:['qr_code']});
+    var det=new BarcodeDetector({formats:formats});
     function tick(){
       if(!scanStream)return;
       det.detect(v).then(function(codes){
-        if(codes&&codes.length){$('qrIn').value=codes[0].rawValue;stopScan();setMsg('qrMsg','Code captured. Tap Import.','ok');}
+        if(codes&&codes.length){
+          var raw=String(codes[0].rawValue||'');
+          if(scanMode==='product'){
+            $('qBarcode').value=raw.replace(/[^0-9]/g,'');stopScan();
+            setMsg('beanDlgMsg','Barcode captured. Tap Look up.','ok');
+          }else{
+            $('qrIn').value=raw;stopScan();setMsg('qrMsg','Code captured. Tap Import.','ok');
+          }
+        }
         else scanTimer=setTimeout(tick,300);
       }).catch(function(){if(scanStream)scanTimer=setTimeout(tick,300);});
     }
     tick();
-  }).catch(function(){stopScan();setMsg('qrMsg','Camera could not start. Paste the code text instead.','bad');});
+  }).catch(function(){stopScan();setMsg(scanMode==='product'?'beanDlgMsg':'qrMsg','Camera could not start. Type the code instead.','bad');});
 }
 /* ---------- start ---------- */
 var hadSettings=false,had={drinks:false,beans:false};
