@@ -1331,7 +1331,7 @@ function renderDrinks(){
   tbl.innerHTML=t+'</tbody></table>';
 }
 
-function update(){renderAddins();
+function syncUi(){
   var btns=document.querySelectorAll('button[data-set]');
   for(var i=0;i<btns.length;i++){
     var b=btns[i];
@@ -1364,7 +1364,7 @@ function applyTheme(){
   if(document.documentElement.getAttribute('data-theme')!==t)document.documentElement.setAttribute('data-theme',t);
   try{if(localStorage.getItem(THEME_KEY)!==t)localStorage.setItem(THEME_KEY,t);}catch(e){}
 }
-function update(){applyTheme();renderAddins();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
+function update(){applyTheme();renderAddins();syncUi();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
 
 /* ---------- events ---------- */
 var stepTimeout=null, stepTimer=null, stepSkipClick=false;
