@@ -120,6 +120,8 @@ h2{margin:0}
 .lcd input{background:transparent;border:0;outline:0;color:inherit;font:700 2rem/1.1 var(--mono);width:5ch;field-sizing:content;flex:0 0 auto;min-width:3ch;padding:0;font-variant-numeric:tabular-nums}
 #time{min-width:2ch}
 @media (min-width:561px){.lcd.wide .steps{flex-wrap:wrap}.lcd.wide .step{flex:1 1 calc(50% - 4px);min-width:0}}
+.seg.mode button,.seg button[data-sort]{display:grid;place-items:center;min-width:52px}
+.seg svg{width:20px;height:20px}
 .iconbtn{display:inline-grid;place-items:center;width:36px;min-height:36px;padding:0;border:1px solid var(--frame);border-radius:6px;background:var(--raise);color:var(--muted)}
 .iconbtn svg{width:18px;height:18px}
 .iconbtn:hover{color:var(--accent);border-color:var(--accent)}
@@ -320,8 +322,8 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <div class="row" style="justify-content:flex-end;gap:8px">
       <button type="button" id="tourBtn" class="mini">Take a tour</button>
       <div class="seg mode" role="group" aria-label="Hot or iced">
-        <button type="button" data-set="mode" data-val="hot">Hot</button>
-        <button type="button" data-set="mode" data-val="iced">Iced</button>
+        <button type="button" data-set="mode" data-val="hot" title="Hot drinks" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h12v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 12h2a2 2 0 0 1 0 4h-2"/><path d="M8 7c-1 1.5 1 2 0 3.5M12 6c-1 1.5 1 2.5 0 4"/></svg></button>
+        <button type="button" data-set="mode" data-val="iced" title="Iced drinks" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-2 16H8z"/><path d="M7 10h10M5 14h14"/></svg></button>
       </div>
     </div>
   </header>
@@ -336,10 +338,12 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
 
   <section class="panel" data-group="setup" aria-labelledby="h-beans">
-    <div class="row" style="justify-content:flex-start;gap:8px">
-      <button type="button" id="importBeans" class="iconbtn" title="Import beans" aria-label="Import beans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
-      <button type="button" id="beanQuickLedger" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-beans" class="label" style="margin:0">Bean ledger</h2>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" id="importBeans" class="iconbtn" title="Import beans" aria-label="Import beans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+        <button type="button" id="beanQuickLedger" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
     </div>
     <div class="row" style="justify-content:flex-start;gap:8px">
       <input id="beanSearch" class="txt" style="flex:1;min-width:120px" type="search" placeholder="Filter beans…" aria-label="Filter beans">
@@ -532,9 +536,11 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="make" aria-labelledby="h-drinks">
-    <div class="row" style="justify-content:flex-start;gap:8px">
-      <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+    <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-drinks" class="label" style="margin:0">Drinks</h2>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+      </div>
     </div>
     <div class="row" style="justify-content:flex-start">
       <p class="small muted" style="margin:0">Your own recipes sit alongside the standard menu.</p>
@@ -546,9 +552,11 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="rate" aria-labelledby="h-save">
-    <div class="row" style="justify-content:flex-start;gap:8px">
-      <button type="button" id="importSettings" class="iconbtn" title="Import settings" aria-label="Import settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+    <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-save" class="label" style="margin:0">Save and rate</h2>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" id="importSettings" class="iconbtn" title="Import settings" aria-label="Import settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+      </div>
     </div>
     <p id="saveNone" class="note">Connecting to your drink ledger&hellip;</p>
     <div id="saveForm" class="saveform" hidden>
@@ -585,15 +593,17 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="rate" aria-labelledby="h-log">
-    <div class="row" style="justify-content:flex-start;gap:8px">
-      <button type="button" id="importDrinks" class="iconbtn" title="Import a drink" aria-label="Import a drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+    <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-log" class="label" style="margin:0">Drink ledger</h2>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" id="importDrinks" class="iconbtn" title="Import a drink" aria-label="Import a drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+      </div>
     </div>
     <div class="row">
       <input id="logSearch" class="txt" style="flex:1;min-width:140px" type="search" placeholder="Filter drinks…" aria-label="Filter drinks">
-      <div class="seg" role="group" aria-label="Sort saved drinks" style="min-width:200px">
-        <button type="button" data-sort="new">Newest</button>
-        <button type="button" data-sort="top">Top rated</button>
+      <div class="seg" role="group" aria-label="Sort saved drinks">
+        <button type="button" data-sort="new" title="Newest first" aria-label="Newest first"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+        <button type="button" data-sort="top" title="Top rated first" aria-label="Top rated first"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.7 6.2.8-4.6 4.2 1.2 6.1L12 16.8 6.6 19.8l1.2-6.1L3.2 9.5l6.2-.8z"/></svg></button>
       </div>
     </div>
     <p id="logStatus" class="note" hidden aria-live="polite"></p>
@@ -2273,14 +2283,21 @@ function recipeCopy(){
 function stopScan(){
   if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
   if(scanControls){
-    try{if(scanControls.stop)scanControls.stop();else if(scanControls.then)scanControls.then(function(c){try{c.stop();}catch(e){}});}catch(e){}
+    try{if(typeof scanControls.stop==='function')scanControls.stop();else if(scanControls.then)scanControls.then(function(c){try{c.stop();}catch(e){}});}catch(e){}
     scanControls=null;
   }
+  if(scanReader){try{if(typeof scanReader.reset==='function')scanReader.reset();}catch(e){}scanReader=null;}
+  var v=$('scanVideo');
+  if(v){
+    try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});}catch(e){}
+    try{v.pause();}catch(e){}
+    v.srcObject=null;
+    try{v.removeAttribute('src');v.load();}catch(e){}
+  }
   if(scanStream){scanStream.getTracks().forEach(function(t){t.stop();});scanStream=null;}
-  var v=$('scanVideo');if(v)v.srcObject=null;
   var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
 }
-var scanMode='qr', scanControls=null, scanDone=false;
+var scanMode='qr', scanControls=null, scanDone=false, scanReader=null;
 function localBarcodeFallback(code){
   var b=beanEntries.filter(function(x){return x.barcode&&x.barcode===code;})[0];
   if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return false;}
@@ -2392,7 +2409,8 @@ function startScan(mode){
         hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,
           ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);
       }
-      var reader=new ZXing.BrowserMultiFormatReader(hints);
+      scanReader=new ZXing.BrowserMultiFormatReader(hints);
+      var reader=scanReader;
       var p=reader.decodeFromVideoDevice(undefined,v,function(result,err,controls){
         if(result&&!scanDone){try{controls.stop();}catch(e){}done(result.getText());}
       },{facingMode:'environment'});
