@@ -223,8 +223,11 @@ dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--sur
 dialog.scan video{width:100%;border-radius:6px;background:#000}
 .beanfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px}
 .beanfields input[type=date]{min-height:44px}
-.seg.five{flex-wrap:wrap}
-.seg.five button{flex:1 1 28%;min-width:88px}
+.seg.five{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden}
+.seg.five button{min-width:0;padding:0 6px;font-size:.9rem}
+.seg.five button+button{border-left:1px solid var(--line)}
+.seg.five button:nth-child(n+4){border-top:1px solid var(--line)}
+.seg.five button:nth-child(4){border-left:0}
 .byok{color:var(--ok)}.bysoon{color:var(--warn)}.bypast{color:var(--bad);font-weight:700}
 </style>
 </head>
@@ -267,12 +270,12 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     <div class="beanfields">
       <div class="field">
         <label for="beanBrand" class="small muted">Brand / roaster</label>
-        <input id="beanBrand" class="txt" list="brandList" maxlength="40" autocomplete="off" placeholder="e.g. Counter Culture">
+        <input id="beanBrand" class="txt" list="brandList" maxlength="40" autocomplete="off" placeholder="e.g. Starbucks">
         <datalist id="brandList"></datalist>
       </div>
       <div class="field">
         <label for="bean" class="small muted">Coffee name</label>
-        <input id="bean" class="txt" list="beanList" maxlength="60" autocomplete="off" placeholder="e.g. Hologram">
+        <input id="bean" class="txt" list="beanList" maxlength="60" autocomplete="off" placeholder="e.g. Pike Place Roast">
         <datalist id="beanList"></datalist>
       </div>
       <div class="field">
