@@ -2281,8 +2281,8 @@ function localBarcodeFallback(code){
   $('qBestBy').value=b.bestBy||'';
   setMsg('beanDlgMsg','Found in your bean ledger: '+b.name+'.','ok');
 }
-function lookupBarcode(){
-  var code=String($('qBarcode').value||'').replace(/[^0-9]/g,'').slice(0,30);
+function lookupBarcode(scanned){
+  var code=String(scanned||$('qBarcode').value||'').replace(/[^0-9]/g,'').slice(0,30);
   if(!code){setMsg('beanDlgMsg','Enter or scan a barcode first.','bad');return;}
   $('qBarcode').value=code;
   setMsg('beanDlgMsg','Looking up '+code+'\u2026','');
@@ -2319,8 +2319,11 @@ function startScan(mode){
   function done(raw){
     if(!raw)return;
     if(scanMode==='product'){
-      $('qBarcode').value=String(raw).replace(/[^0-9]/g,'');
-      stopScan();setMsg(msgId,'Barcode captured. Tap Look up.','ok');
+      var digits=String(raw).replace(/[^0-9]/g,'').slice(0,30);
+      $('qBarcode').value=digits;
+      stopScan();
+      if(digits)lookupBarcode(digits);
+      else setMsg(msgId,'That code had no barcode numbers. Try again or type it.','bad');
     }else{
       $('qrIn').value=String(raw);
       stopScan();setMsg(msgId,'Code captured. Tap Import.','ok');
