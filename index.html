@@ -864,8 +864,9 @@ function saveGrinder(){
 }
 function renderGrind(){$('grindBox').innerHTML=grindAdvice();}
 
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function row(label,main,sub){
-  return '<div class="r"><span>'+label+'</span><span class="v"><b>'+main+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></div>';
+  return '<div class="r"><span>'+esc(label)+'</span><span class="v"><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>';
 }
 function dash(v){return v>0?g(v):'\u2013';}
 
