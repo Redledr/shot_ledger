@@ -166,7 +166,7 @@ tr.sel{background:var(--accent-soft)}
 .reset{align-self:flex-start;border:1px solid var(--frame);background:var(--raise);border-radius:6px;min-height:40px;padding:0 14px;font-size:.9rem}
 .foot{margin:0;color:var(--muted);font-size:.82rem}
 
-/* save, rate and drink log */
+/* save, rate and drink ledger */
 .saveform{display:flex;flex-direction:column;gap:14px}
 .txt{width:100%;border:1px solid var(--frame);border-radius:6px;background:var(--raise);padding:10px 12px;min-height:44px}
 textarea.txt{resize:vertical}
@@ -271,7 +271,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button type="button" data-tab="make" aria-pressed="true">Make</button>
     <button type="button" data-tab="setup" aria-pressed="false">Setup</button>
-    <button type="button" data-tab="rate" aria-pressed="false">Rate</button>
+    <button type="button" data-tab="rate" aria-pressed="false">Drinks</button>
     <button type="button" data-tab="share" aria-pressed="false">Share</button>
   </nav>
 
@@ -478,7 +478,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 
   <section class="panel" data-group="rate" aria-labelledby="h-save">
     <h2 id="h-save" class="label">Save and rate</h2>
-    <p id="saveNone" class="note">Connecting to your drink log&hellip;</p>
+    <p id="saveNone" class="note">Connecting to your drink ledger&hellip;</p>
     <div id="saveForm" class="saveform" hidden>
       <p id="editBanner" class="note" hidden></p>
       <p id="saveWhat" class="muted small" style="margin:0"></p>
@@ -505,7 +505,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
         <textarea id="saveNotes" class="txt" rows="3" maxlength="500" placeholder="Grind change, what to try next"></textarea>
       </div>
       <div class="row" style="justify-content:flex-start">
-        <button type="button" id="saveBtn" class="primary">Save to drink log</button>
+        <button type="button" id="saveBtn" class="primary">Save to drink ledger</button>
         <button type="button" id="cancelEdit" class="reset" hidden>Cancel edit</button>
       </div>
       <p id="saveMsg" class="msg" aria-live="polite"></p>
@@ -514,7 +514,10 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 
   <section class="panel" data-group="rate" aria-labelledby="h-log">
     <div class="row">
-      <h2 id="h-log" class="label">Drink log</h2>
+      <h2 id="h-log" class="label">Drink ledger</h2>
+    </div>
+    <p class="small muted" style="margin:0">Every drink you make and rate lives here, with the full reason it tasted that way. Beans and their settings live in the bean ledger under Setup.</p>
+    <div class="row">
       <div class="seg" role="group" aria-label="Sort saved drinks" style="min-width:200px">
         <button type="button" data-sort="new">Newest</button>
         <button type="button" data-sort="top">Top rated</button>
@@ -1182,14 +1185,14 @@ function renderSave(){
   else{
     none.hidden=false;
     none.textContent=readOnly?'You can see saved drinks here, but only people with Contributor access or higher can save them. The calculator still works.'
-      :(dbState==='none'?'Saving is not available in this view. The calculator still works.':'Connecting to your drink log\u2026');
+      :(dbState==='none'?'Saving is not available in this view. The calculator still works.':'Connecting to your drink ledger\u2026');
   }
   if(!ok)return;
   $('saveName').placeholder=defaultName();
   $('saveWhat').textContent=editId?'':('Saves the settings above: '+(s.mode==='iced'?'iced':'hot')+', '+nn(s.dose)+' g in, '+nn(s.yield)+' g out, grind '+nn(s.grind)+'.');
   $('editBanner').hidden=!editId;
   if(editId)$('editBanner').textContent='Editing the name, rating and notes of a saved drink. Its settings stay as saved.';
-  $('saveBtn').textContent=editId?'Update rating and notes':'Save to drink log';
+  $('saveBtn').textContent=editId?'Update rating and notes':'Save to drink ledger';
   $('saveBtn').disabled=busy;
   $('cancelEdit').hidden=!editId;
   var tb=document.querySelectorAll('#tagChips button');
@@ -1205,7 +1208,7 @@ function resetDraft(){
 
 function handleWriteErr(e,editing){
   var c=e&&e.code;
-  if(c==='quota_exceeded')setMsg('saveMsg','The drink log is full. Delete some saved drinks to make room.','bad');
+  if(c==='quota_exceeded')setMsg('saveMsg','The drink ledger is full. Delete some saved drinks to make room.','bad');
   else if(c==='resource_exhausted')setMsg('saveMsg','That was too fast. Wait a moment and try again.','bad');
   else if(c==='invalid_argument'&&editing)setMsg('saveMsg','Could not update. The drink may have been deleted, or you may not have permission.','bad');
   else if(c==='invalid_argument'){readOnly=true;}
@@ -1224,7 +1227,7 @@ function appendPullForDrink(data){
   if(!b)return;
   var hist=b.history.slice(), last=hist[hist.length-1];
   if(last&&Math.abs(Date.now()-(last.at||0))<60000&&last.dose===r1(s.dose)&&last.yield===r1(s.yield))return;
-  hist.push({dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now(),rating:data.rating,drink:data.name});
+  hist.push({dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()});
   if(hist.length>40)hist=hist.slice(-40);
   bcol.doc(b.id).update({history:hist,updatedAt:Date.now()}).then(function(){renderBeanList();}).catch(function(){});
 }
@@ -1242,7 +1245,7 @@ function saveDrink(){
   busy=true;setMsg('saveMsg','');renderSave();
   col.add(data).then(function(){
     appendPullForDrink(data);
-    busy=false;resetDraft();setMsg('saveMsg','Saved with all settings to your drink log.','ok');renderSave();renderLog();
+    busy=false;resetDraft();setMsg('saveMsg','Saved with all settings to your drink ledger.','ok');renderSave();renderLog();
   }).catch(function(e){busy=false;handleWriteErr(e,false);renderSave();renderLog();});
 }
 
@@ -1305,23 +1308,12 @@ function whyBox(e){
   ].forEach(function(t){d.appendChild(el('p','em',t));});
   return d;
 }
-function bestDrinkFor(b){
-  var best=null;
-  entries.forEach(function(e){
-    var st=e.settings||{};
-    if(!e.rating)return;
-    var match=(st.beanId&&st.beanId===b.id)||(st.bean&&(st.bean===b.coffee||st.bean===b.name));
-    if(!match)return;
-    if(!best||e.rating>best.rating)best=e;
-  });
-  return best;
-}
 function renderLog(){
   var box=$('logList'), st=$('logStatus'), msg='';
   renderBkInfo();
-  if(!col)msg=dbState==='none'?'Saved drinks are not available in this view.':'Connecting to your drink log\u2026';
+  if(!col)msg=dbState==='none'?'Saved drinks are not available in this view.':'Connecting to your drink ledger\u2026';
   else if(dbState==='error')msg='Could not load saved drinks'+(dbErr?' ('+dbErr+')':'')+'.';
-  else if(dbState==='pending')msg='Loading your drink log\u2026';
+  else if(dbState==='pending')msg='Loading your drink ledger\u2026';
   else if(memOnly)msg='Your browser is blocking storage, so saved drinks will be lost when you close this page.';
   else if(dbState==='slow')msg='Saved drinks cannot be reached yet. The list may be out of date.';
   st.textContent=msg;st.hidden=!msg;
@@ -1512,7 +1504,7 @@ function cleanBean(snap){
     var h=o.history[i];if(!h||typeof h!=='object')continue;
     var hd=+h.dose,hy=+h.yield,ht=+h.time;
     if(!(hd>0&&hy>0))continue;
-    hist.push({dose:hd,yield:hy,time:(ht>0?ht:null),grind:(typeof h.grind==='number'&&isFinite(h.grind)&&h.grind>0?h.grind:null),at:+h.at||0,rating:(+h.rating>0?Math.round(+h.rating):0),drink:String(h.drink||'').slice(0,80)});
+    hist.push({dose:hd,yield:hy,time:(ht>0?ht:null),grind:(typeof h.grind==='number'&&isFinite(h.grind)&&h.grind>0?h.grind:null),at:+h.at||0});
   }
   return {
     id:snap.id,
@@ -1643,7 +1635,7 @@ function historyBox(b){
   b.history.slice().reverse().forEach(function(h){
     var li=el('li');
     li.appendChild(el('span',null,f1(h.dose)+'g in / '+f1(h.yield)+'g out · 1 : '+(h.yield/h.dose).toFixed(2)));
-    li.appendChild(el('span',null,'\u00B7 '+(h.time?nn(h.time)+' s':'no time')+(h.grind!==null?' \u00B7 grind '+nn(h.grind):'')+(h.rating?' \u00B7 '+h.rating+'/10':'')));
+    li.appendChild(el('span',null,'\u00B7 '+(h.time?nn(h.time)+' s':'no time')+(h.grind!==null?' \u00B7 grind '+nn(h.grind):'')));
     ul.appendChild(li);
   });
   d.appendChild(ul);d.appendChild(sparkline(b.history));
@@ -1707,10 +1699,6 @@ function renderBeanList(){
     li.appendChild(el('p','em',beanMeta(b)));
     var by=bestByText(b.bestBy);
     if(by)li.appendChild(el('p','em '+bestByClass(b.bestBy),by));
-    var best=bestDrinkFor(b);
-    if(best){var bs=best.settings||{}, bsm=best.summary||{};
-      li.appendChild(el('p','em','Best drink: '+best.rating+'/10 · '+best.name+(bsm.time?' · '+nn(bsm.time)+' s':'')+(isFinite(+bs.grind)?' · grind '+nn(+bs.grind):'')));
-    }
     if(b.history.length)li.appendChild(historyBox(b));
     var acts=el('div','acts');
     function btn(label,act,cls){var x=el('button',cls||'mini',label);x.type='button';x.dataset.bact=act;x.dataset.id=b.id;x.dataset.key=b.id+':'+act;x.disabled=bBusy;return x;}
@@ -1908,7 +1896,7 @@ function importQr(){
     return;
   }
   if(o.kind==='drink'&&o.settings&&typeof o.settings==='object'){
-    if(!col||readOnly){setMsg('qrMsg','Drink log is not available.','bad');return;}
+    if(!col||readOnly){setMsg('qrMsg','Drink ledger is not available.','bad');return;}
     var d2={name:String(o.name||'Shared drink').slice(0,80),rating:0,tags:[],notes:'',savedAt:Date.now(),settings:o.settings,summary:(o.summary&&typeof o.summary==='object')?o.summary:{},drink:(typeof o.drink==='string'?o.drink:''),drinkName:''};
     col.add(d2).then(function(){setMsg('qrMsg','Added the drink to your log.','ok');renderLog();}).catch(function(){setMsg('qrMsg','Could not save the drink.','bad');});
     return;
