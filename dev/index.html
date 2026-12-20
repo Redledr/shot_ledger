@@ -237,8 +237,13 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 .seg.five button:nth-child(4){border-bottom-left-radius:5px}
 .seg.five button:last-child{border-bottom-right-radius:5px}
 .customrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;align-items:center;margin-bottom:6px}
-.tourtip{position:fixed;left:16px;right:16px;bottom:16px;z-index:10002;max-width:680px;margin:0 auto;background:var(--raise);border:1px solid var(--frame);border-radius:8px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.tour-hi{position:relative!important;z-index:10001;box-shadow:0 0 0 3px var(--accent),0 0 0 9px rgba(0,0,0,.28);border-radius:6px}
+.tourtip{position:fixed;left:16px;right:16px;bottom:16px;z-index:10002;max-width:680px;margin:0 auto;background:var(--raise);border:1px solid var(--frame);border-radius:8px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .28s ease,transform .28s ease,visibility .28s}
+.tourtip.show{opacity:1;visibility:visible;transform:translateY(0)}
+.tour-hi{position:relative!important;z-index:10001;border-radius:6px;animation:tourPulse 1.7s ease-in-out infinite}
+@keyframes tourPulse{0%,100%{box-shadow:0 0 0 3px var(--accent),0 0 0 9px rgba(0,0,0,.24)}50%{box-shadow:0 0 0 5px var(--accent),0 0 0 17px rgba(0,0,0,.10)}}
+#tourText.tour-text-in{animation:tourFade .35s ease both}
+@keyframes tourFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tourtip,.tourtip.show{transition:none;transform:none}.tour-hi,#tourText.tour-text-in{animation:none}}
 .entrytitle{border:0;background:transparent;padding:0;font:700 1.3rem/1.15 var(--display);color:inherit;text-align:left;overflow-wrap:anywhere}
 .byok{color:var(--ok)}.bysoon{color:var(--warn)}.bypast{color:var(--bad);font-weight:700}
 .why{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
@@ -643,7 +648,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
     <p id="beanDlgMsg" class="msg" aria-live="polite"></p>
   </dialog>
 
-  <div id="tourTip" class="tourtip" role="dialog" aria-live="polite" hidden>
+  <div id="tourTip" class="tourtip" role="dialog" aria-live="polite">
     <p id="tourText" class="small" style="margin:0"></p>
     <div class="row" style="justify-content:flex-start">
       <span id="tourCount" class="small muted"></span>
@@ -1974,20 +1979,27 @@ var TOUR=[
   {tab:'setup',el:'h-beans',text:'Beans and the grinder live in Setup. Tap a bag any time to edit it.'},
   {tab:'rate',el:'h-log',text:'When you taste the drink, rate it here. The full reason it tasted that way is saved with it.'}
 ];
+var tourTimer=null;
 function tourClear(){
+  if(tourTimer){clearTimeout(tourTimer);tourTimer=null;}
   if(TOUR_STEP>=0&&TOUR[TOUR_STEP]){var el=$(TOUR[TOUR_STEP].el);if(el)el.classList.remove('tour-hi');}
-  TOUR_STEP=-1;$('tourTip').hidden=true;
+  TOUR_STEP=-1;$('tourTip').classList.remove('show');
 }
 function tourShow(i){
   tourClear();TOUR_STEP=i;
   var st=TOUR[i];setTab(st.tab);
   var el=$(st.el);if(!el){tourNext();return;}
-  el.scrollIntoView({block:'center'});
-  el.classList.add('tour-hi');
-  $('tourText').textContent=st.text;
-  $('tourCount').textContent=(i+1)+' / '+TOUR.length;
-  $('tourNext').textContent=(i===TOUR.length-1?'Done':'Next');
-  $('tourTip').hidden=false;
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'});
+  tourTimer=setTimeout(function(){
+    el.classList.add('tour-hi');
+    var tx=$('tourText');tx.textContent=st.text;
+    tx.classList.remove('tour-text-in');void tx.offsetWidth;tx.classList.add('tour-text-in');
+    $('tourCount').textContent=(i+1)+' / '+TOUR.length;
+    $('tourNext').textContent=(i===TOUR.length-1?'Done':'Next');
+    $('tourTip').classList.add('show');
+    tourTimer=null;
+  },reduced?0:150);
 }
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
@@ -2098,7 +2110,7 @@ update();
 setTab('make');
 renderLog();
 initDb();
-try{if(!localStorage.getItem(TOUR_KEY))setTimeout(function(){if($('tourTip').hidden)tourShow(0);},800);}catch(e){}
+try{if(!localStorage.getItem(TOUR_KEY))setTimeout(function(){if(!$('tourTip').classList.contains('show'))tourShow(0);},800);}catch(e){}
 $('bkFile').addEventListener('change',function(){
   var f=this.files&&this.files[0], inp=this;
   if(!f)return;
