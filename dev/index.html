@@ -265,15 +265,15 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
 
   <div class="devbar"><b>DEV BUILD</b><span>Testing ground — saved drinks and beans here are separate from the stable page.</span><a href="../">Open stable page</a></div>
   <nav class="tabs" role="tablist" aria-label="Sections">
-    <button type="button" data-tab="dial" aria-pressed="true">Dial in</button>
-    <button type="button" data-tab="build" aria-pressed="false">Build</button>
-    <button type="button" data-tab="log" aria-pressed="false">Log</button>
+    <button type="button" data-tab="make" aria-pressed="true">Make</button>
+    <button type="button" data-tab="setup" aria-pressed="false">Setup</button>
+    <button type="button" data-tab="rate" aria-pressed="false">Rate</button>
     <button type="button" data-tab="share" aria-pressed="false">Share</button>
   </nav>
 
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
 
-  <section class="panel" data-group="dial" aria-labelledby="h-beans">
+  <section class="panel" data-group="setup" aria-labelledby="h-beans">
     <h2 id="h-beans" class="label">Bean ledger</h2>
     <p class="small muted" style="margin:0">Save each bag once — brand, coffee, best-by, type and roast, plus its grind setting, grinder time and dose. Type a saved coffee name and the rest fills in.</p>
     <div class="beanfields">
@@ -328,7 +328,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     <ul id="beanLog" class="log"></ul>
   </section>
 
-  <section class="panel" data-group="dial" aria-labelledby="h-shot">
+  <section class="panel" data-group="make" aria-labelledby="h-shot">
     <h2 id="h-shot" class="label">One pull of your basket</h2>
     <div class="lcds">
       <div class="lcd">
@@ -373,7 +373,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     <p class="foot">Ratio ranges assume a standard basket. A pressurized basket tends to run longer, so let taste decide.</p>
   </section>
 
-  <section class="panel" data-group="dial" aria-labelledby="h-grind">
+  <section class="panel" data-group="setup" aria-labelledby="h-grind">
     <h2 id="h-grind" class="label">Grind dial-in</h2>
     <div id="gSetup" class="gsetup" hidden>
       <p class="note">Set up your grinder once. Look at its dial for the lowest and highest number, and how far one click or notch moves it. Your settings stay in this browser.</p>
@@ -444,7 +444,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     </div>
   </section>
 
-  <section class="panel" data-group="build" aria-labelledby="h-build">
+  <section class="panel" data-group="make" aria-labelledby="h-build">
     <h2 id="h-build" class="label">Build the drink</h2>
     <div class="field">
       <span class="small muted">Size</span>
@@ -505,13 +505,13 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     </div>
   </section>
 
-  <section class="panel" data-group="build" aria-labelledby="h-drinks">
+  <section class="panel" data-group="make" aria-labelledby="h-drinks">
     <h2 id="h-drinks" class="label">Drinks</h2>
     <div id="drinkChips" class="chips scroll" role="group" aria-label="Choose a drink"></div>
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
 
-  <section class="panel" data-group="log" aria-labelledby="h-save">
+  <section class="panel" data-group="rate" aria-labelledby="h-save">
     <h2 id="h-save" class="label">Save and rate</h2>
     <p id="saveNone" class="note">Connecting to your drink log&hellip;</p>
     <div id="saveForm" class="saveform" hidden>
@@ -547,7 +547,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     </div>
   </section>
 
-  <section class="panel" data-group="log" aria-labelledby="h-log">
+  <section class="panel" data-group="rate" aria-labelledby="h-log">
     <div class="row">
       <h2 id="h-log" class="label">Drink log</h2>
       <div class="seg" role="group" aria-label="Sort saved drinks" style="min-width:200px">
@@ -577,7 +577,7 @@ dialog.scan video{width:100%;border-radius:6px;background:#000}
     </details>
   </section>
 
-  <section class="panel" data-group="build" aria-labelledby="h-all">
+  <section class="panel" data-group="make" aria-labelledby="h-all">
     <h2 id="h-all" class="label">All drinks at this size</h2>
     <div id="allTable" class="tablewrap"></div>
     <p class="foot">Shot counts and syrup pumps follow standard U.S. Starbucks sizes. Flat white counts were not confirmed in every source. Flavor syrup uses Starbucks pump counts (2, 3, 4, 5 for a hot Venti, 6 for an iced Venti), treats a pump as about half a tablespoon, and is left out of plain espresso and macchiato. Sugar-free syrup would have fewer calories than shown. Calories are estimates. Italian Sweet Cream uses its label (35 kcal per tablespoon, about 15 g). Heavy cream and half and half use typical values, so check your carton. One gram of espresso is treated as one milliliter.</p>
@@ -1292,7 +1292,7 @@ function loadEntry(id){
   applyObj(o);
   s.touched=true;
   setAllInputs();save();update();
-  setTab('build');
+  setTab('make');
   var t=$('h-drinks'); if(t&&t.scrollIntoView)t.scrollIntoView();
 }
 
@@ -1301,7 +1301,7 @@ function startEdit(id){
   editId=id;draftTags=e.tags.filter(function(t){return TAGS.indexOf(t)>=0;});
   $('saveName').value=e.name;$('saveRate').value=String(e.rating||7);$('saveNotes').value=e.notes;
   setMsg('saveMsg','');renderSave();
-  setTab('log');
+  setTab('rate');
   var t=$('h-save'); if(t&&t.scrollIntoView)t.scrollIntoView();
   $('saveName').focus();
 }
@@ -1800,7 +1800,7 @@ document.addEventListener('click',function(e){
 });
 $('saveRate').addEventListener('input',showRate);
 
-var curTab='dial', shareKind='bean', scanStream=null, scanTimer=null;
+var curTab='make', shareKind='bean', scanStream=null, scanTimer=null;
 function setTab(name){
   curTab=name;
   var secs=document.querySelectorAll('section[data-group]');
@@ -1905,7 +1905,7 @@ $('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+
 $('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
 setAllInputs();
 update();
-setTab('dial');
+setTab('make');
 renderLog();
 initDb();
 $('bkFile').addEventListener('change',function(){
