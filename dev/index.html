@@ -330,26 +330,16 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button type="button" data-tab="make" aria-pressed="true">Make</button>
     <button type="button" data-tab="rate" aria-pressed="false">Drinks</button>
-    <button type="button" data-tab="share" aria-pressed="false">Share</button>
     <button type="button" data-tab="setup" aria-pressed="false">Beans</button>
   </nav>
 
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
 
   <section class="panel" data-group="setup" aria-labelledby="h-beans">
-    <h2 id="h-beans" class="label">Bean ledger</h2>
-    <div class="row">
-      <p class="small muted" style="margin:0">Your saved bags. Tap one to edit it.</p>
-      <button type="button" id="beanQuickLedger" class="mini">+ New bean</button>
-    </div>
     <div class="row" style="justify-content:flex-start;gap:8px">
-      <span class="small muted">New bean opens at</span>
-      <select id="beanFocus" style="width:auto;min-width:120px" aria-label="Where to start when adding a bean">
-        <option value="none">Nothing (no keyboard)</option>
-        <option value="coffee">Coffee name</option>
-        <option value="brand">Brand</option>
-        <option value="barcode">Barcode</option>
-      </select>
+      <button type="button" id="importBeans" class="iconbtn" title="Import beans" aria-label="Import beans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+      <button type="button" id="beanQuickLedger" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <h2 id="h-beans" class="label" style="margin:0">Bean ledger</h2>
     </div>
     <div class="row" style="justify-content:flex-start;gap:8px">
       <input id="beanSearch" class="txt" style="flex:1;min-width:120px" type="search" placeholder="Filter beans…" aria-label="Filter beans">
@@ -542,7 +532,10 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="make" aria-labelledby="h-drinks">
-    <h2 id="h-drinks" class="label">Drinks</h2>
+    <div class="row" style="justify-content:flex-start;gap:8px">
+      <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+      <h2 id="h-drinks" class="label" style="margin:0">Drinks</h2>
+    </div>
     <div class="row" style="justify-content:flex-start">
       <p class="small muted" style="margin:0">Your own recipes sit alongside the standard menu.</p>
       <button type="button" id="customNew" class="mini">+ Custom drink</button>
@@ -553,7 +546,10 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="rate" aria-labelledby="h-save">
-    <h2 id="h-save" class="label">Save and rate</h2>
+    <div class="row" style="justify-content:flex-start;gap:8px">
+      <button type="button" id="importSettings" class="iconbtn" title="Import settings" aria-label="Import settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+      <h2 id="h-save" class="label" style="margin:0">Save and rate</h2>
+    </div>
     <p id="saveNone" class="note">Connecting to your drink ledger&hellip;</p>
     <div id="saveForm" class="saveform" hidden>
       <p id="editBanner" class="note" hidden></p>
@@ -589,10 +585,10 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="rate" aria-labelledby="h-log">
-    <div class="row">
-      <h2 id="h-log" class="label">Drink ledger</h2>
+    <div class="row" style="justify-content:flex-start;gap:8px">
+      <button type="button" id="importDrinks" class="iconbtn" title="Import a drink" aria-label="Import a drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+      <h2 id="h-log" class="label" style="margin:0">Drink ledger</h2>
     </div>
-    <p class="small muted" style="margin:0">Every drink you make and rate lives here, with the full reason it tasted that way. Beans and their settings live in the bean ledger under Setup.</p>
     <div class="row">
       <input id="logSearch" class="txt" style="flex:1;min-width:140px" type="search" placeholder="Filter drinks…" aria-label="Filter drinks">
       <div class="seg" role="group" aria-label="Sort saved drinks" style="min-width:200px">
@@ -628,36 +624,17 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <p class="foot">Shot counts and syrup pumps follow standard U.S. Starbucks sizes. Flat white counts were not confirmed in every source. Flavor syrup uses Starbucks pump counts (2, 3, 4, 5 for a hot Venti, 6 for an iced Venti), treats a pump as about half a tablespoon, and is left out of plain espresso and macchiato. Sugar-free syrup would have fewer calories than shown. Calories are estimates. Italian Sweet Cream uses its label (35 kcal per tablespoon, about 15 g). Heavy cream and half and half use typical values, so check your carton. One gram of espresso is treated as one milliliter.</p>
   </section>
 
-  <section class="panel" data-group="share" aria-labelledby="h-share" hidden>
-    <h2 id="h-share" class="label">Share and move</h2>
-    <p class="small muted" style="margin:0">Send a bean, a drink or your current settings to another device. The code is just text — no account, no server, nothing uploaded.</p>
-    <div class="share-grid">
-      <div class="field">
-        <span class="small muted" id="shKindLabel">What to send</span>
-        <div class="seg" role="group" aria-labelledby="shKindLabel">
-          <button type="button" data-share="bean" aria-pressed="true">Bean</button>
-          <button type="button" data-share="drink" aria-pressed="false">Drink</button>
-          <button type="button" data-share="settings" aria-pressed="false">Settings</button>
-        </div>
-        <div class="row" style="justify-content:flex-start">
-          <button type="button" id="qrMake" class="mini main">Make a code</button>
-          <button type="button" id="recipeCopy" class="mini">Copy recipe as text</button>
-        </div>
-        <div id="qrOut" class="qrbox" aria-live="polite"></div>
-        <p id="qrText" class="small muted qrtext"></p>
-      </div>
-      <div class="field">
-        <label for="qrIn" class="small muted">Receive a code</label>
-        <textarea id="qrIn" class="txt" rows="4" aria-label="Code text" placeholder="Paste the code text from the other device"></textarea>
-        <div class="row" style="justify-content:flex-start">
-          <button type="button" id="qrImport" class="mini main">Import</button>
-          <button type="button" id="qrCamera" class="mini">Scan with camera</button>
-        </div>
-        <p id="qrMsg" class="msg" aria-live="polite"></p>
-      </div>
+  <dialog id="importDlg" class="scan">
+    <h2 class="label" id="importTitle" style="margin:0 0 12px">Import</h2>
+    <p class="small muted" id="importHint" style="margin:0">Paste a code, or scan one with the camera.</p>
+    <textarea id="importText" class="txt" rows="3" aria-label="Code text" placeholder="Paste the code text here"></textarea>
+    <div class="row" style="justify-content:flex-start">
+      <button type="button" id="importScan" class="mini">Scan</button>
+      <button type="button" id="importGo" class="mini main">Import</button>
+      <button type="button" id="importClose" class="mini">Close</button>
     </div>
-    <p class="foot">Camera scanning works where the browser supports BarcodeDetector (Chrome and Android). Pasting the text works everywhere, including iPhone. Codes carry whatever is in them — only share with people you trust.</p>
-  </section>
+    <p id="importMsg" class="msg" aria-live="polite"></p>
+  </dialog>
 
   <dialog id="scanDlg" class="scan">
     <p class="small muted" style="margin-top:0">Point the camera at a code.</p>
@@ -1227,7 +1204,6 @@ function syncControls(){
   $('sizeVenti').textContent='Venti '+(iced?24:20)+' oz';
   $('exNote').hidden=!!s.touched;
   $('milk').value=s.milk;
-  $('beanFocus').value=s.beanFocus||'none';
   var cx=CREAMERS[s.creamerType], tw=cx.d*TBSP;
   $('creamerInfo').textContent='1 tbsp of '+cx.n+' weighs about '+f1(tw)+' g and has about '+Math.round(tw*cx.k)+' kcal.';
 }
@@ -2017,11 +1993,13 @@ document.addEventListener('click',function(e){
   if(b.id==='tourNext'){tourNext();return;}
   if(b.id==='tourSkip'){tourEnd();return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
-  if(b.dataset.share){shareKind=b.dataset.share;var sk=document.querySelectorAll('button[data-share]');for(var z=0;z<sk.length;z++)sk[z].setAttribute('aria-pressed',sk[z].dataset.share===shareKind?'true':'false');return;}
-  if(b.id==='qrMake'){makeQr();}
-  else if(b.id==='qrImport'){importQr();}
-  else if(b.id==='qrCamera'){startScan();}
-  else if(b.id==='scanStop'){stopScan();}
+  if(b.id==='importBeans'){openImport('bean');return;}
+  if(b.id==='importDrinks'){openImport('drink');return;}
+  if(b.id==='importSettings'){openImport('settings');return;}
+  if(b.id==='importScan'){startScan('qr');return;}
+  if(b.id==='importGo'){doImport();return;}
+  if(b.id==='importClose'){hideModalDlg('importDlg');return;}
+  if(b.id==='scanStop'){stopScan();}
   else if(b.id==='recipeCopy'){recipeCopy();}
   else if(b.id==='pullLog'){logPull();}
   else if(b.dataset.tag){
@@ -2066,12 +2044,11 @@ document.addEventListener('click',function(e){
 $('saveRate').addEventListener('input',showRate);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
-$('beanFocus').addEventListener('change',function(){s.beanFocus=this.value;s.touched=true;save();update();});
 $('logSearch').addEventListener('input',renderLog);
-['beanDlg','scanDlg','customDlg','shareItemDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 
 function syncModalClass(){
-  var any=['beanDlg','scanDlg','customDlg','shareItemDlg'].some(function(id){var d=$(id);return d&&d.open;});
+  var any=['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg'].some(function(id){var d=$(id);return d&&d.open;});
   if(any)document.body.classList.add('modal');else document.body.classList.remove('modal');
 }
 function showModalDlg(id){
@@ -2106,10 +2083,6 @@ function openBeanDlg(mode,id){
   $('qDose').value=b?(b.dose>0?f1(b.dose):''):(s.dose>0?f1(s.dose):'');
   setMsg('beanDlgMsg','');
   showModalDlg('beanDlg');
-  var focusMode=s.beanFocus||'none';
-  if(focusMode==='coffee')$('qCoffee').focus();
-  else if(focusMode==='brand')$('qBrand').focus();
-  else if(focusMode==='barcode')$('qBarcode').focus();
 }
 function saveBeanDialog(){
   if(!bcol||busy||readOnly)return;
@@ -2236,7 +2209,7 @@ function tourShow(i){
 }
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
-var curTab='make', shareKind='bean', scanStream=null, scanTimer=null;
+var curTab='make', scanStream=null, scanTimer=null;
 function setTab(name){
   curTab=name;
   var secs=document.querySelectorAll('section[data-group]');
@@ -2254,61 +2227,48 @@ function copyText(txt,msgId,okMsg){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){setMsg(msgId,okMsg,'ok');},fallback);
   else fallback();
 }
-function shareText(){
-  if(shareKind==='bean'){
-    var b=findBean((s.bean||'').trim());
-    if(!b)return null;
-    return JSON.stringify({app:'shot-ledger-share',v:1,kind:'bean',name:b.name,barcode:b.barcode,brand:b.brand,coffee:b.coffee,bestBy:b.bestBy,beanType:b.beanType,roast:b.roast,caf:b.caf,grind:b.grind,gAmt:b.gAmt,gUnit:b.gUnit,dose:b.dose});
-  }
-  if(shareKind==='settings')return JSON.stringify({app:'shot-ledger-share',v:1,kind:'settings',settings:snapshotSettings()});
-  var d=curDrink();
-  return JSON.stringify({app:'shot-ledger-share',v:1,kind:'drink',name:defaultName(),drink:d.id,settings:snapshotSettings(),summary:snapshotSummary()});
+var importKind='bean';
+function openImport(kind){
+  importKind=kind||'bean';
+  var titles={bean:'Import beans',drink:'Import a drink',settings:'Import settings'};
+  $('importTitle').textContent=titles[importKind]||'Import';
+  $('importHint').textContent='Paste a code from another device, or scan it with the camera.';
+  $('importText').value='';setMsg('importMsg','');
+  showModalDlg('importDlg');
+  $('importText').focus();
 }
-function makeQr(){
-  var txt=shareText();
-  if(!txt){setMsg('qrMsg','Save these beans first, or choose Drink or Settings.','bad');return;}
-  $('qrText').textContent=txt;
-  try{
-    var q=qrcode(0,'M');q.addData(txt);q.make();
-    $('qrOut').innerHTML=q.createSvgTag({cellSize:3,margin:2});
-    setMsg('qrMsg','Code ready. Scan it on another device, or paste the text below.','ok');
-  }catch(e){
-    $('qrOut').textContent='';
-    setMsg('qrMsg','That is too much for a code. Copy the text below instead.','bad');
-  }
-}
-function importQr(){
-  var raw=($('qrIn').value||'').trim(),o;
-  try{o=JSON.parse(raw);}catch(e){setMsg('qrMsg','That is not a code. Paste the whole code text.','bad');return;}
-  if(!o||o.app!=='shot-ledger-share'||o.v!==1){setMsg('qrMsg','That code is from something else.','bad');return;}
+function doImport(){
+  var raw=($('importText').value||'').trim(),o;
+  try{o=JSON.parse(raw);}catch(e){setMsg('importMsg','That is not a code. Paste the whole code text.','bad');return;}
+  if(!o||o.app!=='shot-ledger-share'||o.v!==1){setMsg('importMsg','That code is from something else.','bad');return;}
   if(o.kind==='settings'&&o.settings&&typeof o.settings==='object'){
     applyObj(o.settings);s.touched=true;setAllInputs();save();update();
-    setMsg('qrMsg','Settings imported.','ok');return;
+    setMsg('importMsg','Settings imported.','ok');return;
   }
   if(o.kind==='bean'&&typeof o.name==='string'){
-    if(!bcol||readOnly){setMsg('qrMsg','Bean ledger is not available.','bad');return;}
+    if(!bcol||readOnly){setMsg('importMsg','Bean ledger is not available.','bad');return;}
     var nm=o.name.slice(0,60);
-    if(findBean(nm)){setMsg('qrMsg','You already have beans by that name.','bad');return;}
+    if(findBean(nm)){setMsg('importMsg','You already have beans by that name.','bad');return;}
     var brand=String(o.brand||'').slice(0,40);
     var coffee=(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):nm;
     var full=((brand?brand+' \u00B7 ':'')+coffee).slice(0,100);
     var data={name:full,barcode:String(o.barcode||'').slice(0,30),brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
-    bcol.add(data).then(function(){setMsg('qrMsg','Added '+nm+' to your bean ledger.','ok');renderBeanList();}).catch(function(){setMsg('qrMsg','Could not save these beans.','bad');});
+    bcol.add(data).then(function(){setMsg('importMsg','Added '+nm+' to your bean ledger.','ok');renderBeanList();}).catch(function(){setMsg('importMsg','Could not save these beans.','bad');});
     return;
   }
   if(o.kind==='drink'&&o.settings&&typeof o.settings==='object'){
-    if(!col||readOnly){setMsg('qrMsg','Drink ledger is not available.','bad');return;}
+    if(!col||readOnly){setMsg('importMsg','Drink ledger is not available.','bad');return;}
     var d2={name:String(o.name||'Shared drink').slice(0,80),rating:0,tags:[],notes:'',savedAt:Date.now(),settings:o.settings,summary:(o.summary&&typeof o.summary==='object')?o.summary:{},drink:(typeof o.drink==='string'?o.drink:''),drinkName:''};
-    col.add(d2).then(function(){setMsg('qrMsg','Added the drink to your log.','ok');renderLog();}).catch(function(){setMsg('qrMsg','Could not save the drink.','bad');});
+    col.add(d2).then(function(){setMsg('importMsg','Added the drink to your log.','ok');renderLog();}).catch(function(){setMsg('importMsg','Could not save the drink.','bad');});
     return;
   }
-  setMsg('qrMsg','That code is missing something.','bad');
+  setMsg('importMsg','That code is missing something.','bad');
 }
 function recipeCopy(){
   var d=curDrink(),b=build(d),st=steps(d,b);
   var txt=SIZE_LABEL[s.size]+' '+d.name+'\n'+f1(s.dose)+' g in, '+f1(b.E)+' g out, '+(s.time>0?nn(s.time)+' s':'time not set')+'\n'+
     (beanLine()?beanLine()+'\n':'')+st.map(function(x,i){return (i+1)+'. '+x;}).join('\n')+'\nAbout '+(Math.round(b.kcal/5)*5)+' kcal.';
-  copyText(txt,'qrMsg','Recipe copied.');
+  showToast('Recipe copied.');
 }
 function stopScan(){
   if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
@@ -2407,7 +2367,7 @@ function lookupBarcode(scanned){
 }
 function startScan(mode){
   scanMode=mode||'qr';
-  var msgId=(scanMode==='product')?'beanDlgMsg':'qrMsg';
+  var msgId=(scanMode==='product')?'beanDlgMsg':'importMsg';
   var v=$('scanVideo');
   scanDone=false;
   showModalDlg('scanDlg');
@@ -2421,8 +2381,7 @@ function startScan(mode){
       if(digits)lookupBarcode(digits);
       else setMsg(msgId,'That code had no barcode numbers. Try again or type it.','bad');
     }else{
-      $('qrIn').value=String(raw);
-      stopScan();setMsg(msgId,'Code captured. Tap Import.','ok');
+      $('importText').value=String(raw);stopScan();setMsg('importMsg','Code captured. Tap Import.','ok');
     }
   }
   function useZxing(){
