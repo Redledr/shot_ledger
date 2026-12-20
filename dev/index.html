@@ -67,7 +67,8 @@ button:disabled{opacity:.55;cursor:default}
 /* awning and header */
 .awning{height:16px;border-radius:0 0 10px 10px;border:2px solid var(--ink);border-top:0;
   background:repeating-linear-gradient(90deg,var(--accent) 0 26px,var(--raise) 26px 52px)}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+@media (min-width:700px){.top{display:grid;grid-template-columns:1fr auto 1fr}.top>.row:first-child{justify-self:start}.brand{grid-column:2}}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .logo{flex:none}
 .logo path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -134,7 +135,7 @@ h2{margin:0}
 .lcd .auto button:focus-visible{outline-color:var(--lcd-fg)}
 
 /* calculated blocks */
-.ratio-main{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ratio-main{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
 .big{font:700 2.1rem/1 var(--mono);color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .ratio p,.advice p{margin:6px 0 0}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font:600 .78rem/1.5 var(--body);border:1px solid currentColor}
@@ -308,6 +309,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
       </button>
     </div>
+    </div>
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
         <path class="steam" d="M22 10c-3 4 3 6 0 10M32 8c-3 4 3 6 0 12M42 10c-3 4 3 6 0 10"/>
@@ -319,7 +321,6 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
         <h1>Shot ledger</h1>
         <p class="lede">Weigh the shot in and out. The menu follows.</p>
       </div>
-    </div>
     </div>
   </header>
 
