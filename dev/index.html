@@ -6,6 +6,9 @@
 <title>Shot Ledger (Dev)</title>
 <meta name="description" content="Espresso ratio and Starbucks-style drink calculator. Saves your drinks, ratings and bean ledger in your browser.">
 <script>try{var t=localStorage.getItem('shotLedger.dev.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<meta name="theme-color" content="#1E1511">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Courier+Prime:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -247,6 +250,16 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 .seg.five button:nth-child(4){border-bottom-left-radius:5px}
 .seg.five button:last-child{border-bottom-right-radius:5px}
 .customrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;align-items:center;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,12px);z-index:10004;background:var(--raise);border:1px solid var(--frame);border-radius:8px;padding:10px 12px;box-shadow:0 8px 26px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s ease,transform .2s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast span{flex:1;font-size:.9rem}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section[data-group]:not([hidden]){animation:panelIn .22s ease both}
+@keyframes ticketIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.recipe.ticket-in .ticket{animation:ticketIn .3s ease both}
+.mini:active,.primary:active,.step:active,.tabs button:active,.seg button:active{transform:scale(.97)}
+.mini,.primary,.step,.tabs button,.seg button{transition:transform .1s ease,background-color .12s}
+@media (prefers-reduced-motion:reduce){section[data-group]:not([hidden]),.recipe.ticket-in .ticket{animation:none}.mini,.primary,.step,.tabs button,.seg button,.toast{transition:none}}
 .tourtip{position:fixed;left:16px;right:16px;bottom:16px;z-index:10002;max-width:680px;margin:0 auto;background:var(--raise);border:1px solid var(--frame);border-radius:8px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .28s ease,transform .28s ease,visibility .28s}
 .tourtip.show{opacity:1;visibility:visible;transform:translateY(0)}
 .tour-hi{position:relative!important;z-index:10001;border-radius:6px;animation:tourPulse 1.7s ease-in-out infinite}
@@ -314,6 +327,14 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
     <div class="row">
       <p class="small muted" style="margin:0">Your saved bags. Tap one to edit it.</p>
       <button type="button" id="beanQuickLedger" class="mini">+ New bean</button>
+    </div>
+    <div class="row" style="justify-content:flex-start;gap:8px">
+      <input id="beanSearch" class="txt" style="flex:1;min-width:120px" type="search" placeholder="Filter beans…" aria-label="Filter beans">
+      <select id="beanSort" style="width:auto;min-width:130px" aria-label="Sort beans">
+        <option value="name">By name</option>
+        <option value="bestBy">Best by soonest</option>
+        <option value="new">Newest</option>
+      </select>
     </div>
     <p id="beanMsg" class="msg" aria-live="polite" hidden></p>
     <p id="beanStatus" class="note" hidden aria-live="polite"></p>
@@ -555,6 +576,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
     </div>
     <p class="small muted" style="margin:0">Every drink you make and rate lives here, with the full reason it tasted that way. Beans and their settings live in the bean ledger under Setup.</p>
     <div class="row">
+      <input id="logSearch" class="txt" style="flex:1;min-width:140px" type="search" placeholder="Filter drinks…" aria-label="Filter drinks">
       <div class="seg" role="group" aria-label="Sort saved drinks" style="min-width:200px">
         <button type="button" data-sort="new">Newest</button>
         <button type="button" data-sort="top">Top rated</button>
@@ -669,6 +691,12 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
     <p id="beanDlgMsg" class="msg" aria-live="polite"></p>
   </dialog>
 
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastUndo" class="mini" hidden>Undo</button>
+    <button type="button" id="toastClose" class="mini" aria-label="Dismiss">&times;</button>
+  </div>
+
   <div id="tourTip" class="tourtip" role="dialog" aria-live="polite">
     <p id="tourText" class="small" style="margin:0"></p>
     <div class="row" style="justify-content:flex-start">
@@ -765,6 +793,23 @@ var s={};
 function $(id){return document.getElementById(id);}
 var HAP={tap:8,step:6,flip:[10,25,10],ok:[12,35,18],bad:[30,50,30]};
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+var toastTimer=null, toastUndo=null;
+function hideToast(){
+  var t=$('toast');if(!t)return;
+  t.classList.remove('show');
+  if(toastTimer){clearTimeout(toastTimer);toastTimer=null;}
+  toastUndo=null;
+  setTimeout(function(){if(!t.classList.contains('show'))t.hidden=true;},220);
+}
+function showToast(msg,undo,dur){
+  var t=$('toast');if(!t)return;
+  if(toastTimer)clearTimeout(toastTimer);
+  $('toastText').textContent=msg;
+  toastUndo=(typeof undo==='function')?undo:null;
+  $('toastUndo').hidden=!toastUndo;
+  t.hidden=false;t.classList.add('show');
+  toastTimer=setTimeout(hideToast,dur||6000);
+}
 function f1(x){return (Math.round(x*10)/10).toFixed(1);}
 function nn(x){return String(Math.round(x*10)/10);}
 function g(x){return x>=10?String(Math.round(x)):f1(x);}
@@ -1065,6 +1110,7 @@ function row(label,main,sub){
 }
 function dash(v){return v>0?g(v):'\u2013';}
 
+var lastDrinkId='';
 function renderDrinks(){
   var L=list(), iced=s.mode==='iced';
   if(!L.some(function(d){return d.id===s.drink;}))s.drink=L[0].id;
@@ -1107,6 +1153,7 @@ function renderDrinks(){
   if(b.milkG>0&&!iced&&d.kind==='fill')html+='<p class="foot">Weigh the milk cold. Some stays in the pitcher, so measure about 10 g extra.</p>';
   html+='</div>';
   rec.innerHTML=html;
+  if(lastDrinkId!==s.drink){rec.classList.remove('ticket-in');void rec.offsetWidth;rec.classList.add('ticket-in');lastDrinkId=s.drink;}
 
   var t='<table><thead><tr><th>Drink</th><th>Shots</th><th>Milk g</th><th>Water g</th>'+(iced?'<th>Ice g</th>':'')+'<th>kcal</th></tr></thead><tbody>';
   L.forEach(function(x){
@@ -1230,8 +1277,10 @@ document.addEventListener('click',function(e){
   }else if(b.id==='yieldReset'){
     s.yieldAuto=true;autoYield();setInput('yield');save();update();
   }else if(b.id==='reset'){
+    var snap=JSON.parse(JSON.stringify(s));
     var gk=['gSet','gName','gMin','gMax','gStep','gUnit'],gv=gk.map(function(k){return s[k];});
     resetState();gk.forEach(function(k,i){s[k]=gv[i];});s.grind=Math.min(s.gMax,Math.max(s.gMin,DEFAULTS.grind));autoYield();setAllInputs();save();update();
+    showToast('Numbers reset to examples.',function(){applyObj(snap);setAllInputs();save();update();});
   }
 });
 
@@ -1387,10 +1436,13 @@ function saveDrink(){
   data.savedAt=Date.now();
   data.settings=snapshotSettings();
   data.summary=snapshotSummary();
+  var beforeKeys=Object.keys(readAll('drinks'));
   busy=true;setMsg('saveMsg','');renderSave();
   col.add(data).then(function(){
     appendPullForDrink(data);
+    var added=Object.keys(readAll('drinks')).filter(function(k){return beforeKeys.indexOf(k)<0;})[0];
     busy=false;resetDraft();buzz(HAP.ok);setMsg('saveMsg','Saved with all settings to your drink ledger.','ok');renderSave();renderLog();
+    if(added)showToast('Drink saved.',function(){var m=readAll('drinks');delete m[added];writeAll('drinks');emit('drinks');});
   }).catch(function(e){busy=false;buzz(HAP.bad);handleWriteErr(e,false);renderSave();renderLog();});
 }
 
@@ -1405,11 +1457,13 @@ function updateDrink(){
 
 function deleteEntry(id){
   if(!col||busy)return;
+  var old=readAll('drinks')[id];
   busy=true;confirmId=null;setMsg('logMsg','');renderLog();
   col.doc(id).delete().then(function(){
     busy=false;
     if(editId===id){resetDraft();renderSave();}
     setMsg('logMsg','Deleted.','ok');renderLog();
+    if(old)showToast('Drink deleted.',function(){readAll('drinks')[id]=old;writeAll('drinks');emit('drinks');});
   }).catch(function(e){
     busy=false;
     setMsg('logMsg',(e&&e.code==='invalid_argument')?'You do not have permission to delete saved drinks here.':'Could not delete. Try again in a moment.','bad');
@@ -1466,7 +1520,12 @@ function renderLog(){
   for(var i=0;i<sb.length;i++)sb[i].setAttribute('aria-pressed',sb[i].dataset.sort===sortBy?'true':'false');
 
   renderBeanNames();
-  var list_=entries.slice();
+  var q=($('logSearch').value||'').trim().toLowerCase();
+  var list_=entries.filter(function(e){
+    if(!q)return true;
+    var bits=[e.name,e.notes,(e.settings&&e.settings.bean)||'',(e.settings&&e.settings.brand)||''].concat(e.tags||[]);
+    return bits.some(function(x){return String(x||'').toLowerCase().indexOf(q)>=0;});
+  });
   if(sortBy==='top')list_.sort(function(a,b){return (b.rating-a.rating)||(b.savedAt-a.savedAt);});
   box.textContent='';
   if(!list_.length){
@@ -1750,9 +1809,11 @@ function bErrMsg(e){
 }
 function deleteBean(id){
   if(!bcol||bBusy)return;
+  var old=readAll('beans')[id];
   bBusy=true;confirmBean=null;setMsg('beanMsg','');renderBeanList();
   bcol.doc(id).delete().then(function(){
     bBusy=false;setMsg('beanMsg','Deleted.','ok');renderBeanSave();renderBeanList();
+    if(old)showToast('Bean deleted.',function(){readAll('beans')[id]=old;writeAll('beans');emit('beans');renderBeanPicker();});
   }).catch(function(){bBusy=false;setMsg('beanMsg','Could not delete. You may not have permission.','bad');renderBeanList();});
 }
 function sparkline(hist){
@@ -1831,7 +1892,18 @@ function renderBeanList(){
   else if(bErr)msg='Could not load the bean ledger ('+bErr+').';
   st.textContent=msg;st.hidden=!msg;
   box.textContent='';
-  var list_=beanEntries.slice().sort(function(a,b){return a.name.toLowerCase()<b.name.toLowerCase()?-1:1;});
+  var q=($('beanSearch').value||'').trim().toLowerCase();
+  var list_=beanEntries.filter(function(b){
+    if(!q)return true;
+    return [b.name,b.brand,b.coffee,ROAST_LABEL[b.roast],BEAN_TYPE_LABEL[b.beanType]].some(function(x){return String(x||'').toLowerCase().indexOf(q)>=0;});
+  });
+  var sortMode=($('beanSort')||{}).value||'name';
+  list_.sort(function(a,b){
+    if(sortMode==='bestBy')return String(a.bestBy||'9999').localeCompare(String(b.bestBy||'9999'));
+    if(sortMode==='new')return (b.savedAt||0)-(a.savedAt||0);
+    var x=(a.coffee||a.name||'').toLowerCase(), y=(b.coffee||b.name||'').toLowerCase();
+    return x<y?-1:x>y?1:0;
+  });
   if(!list_.length){
     if(bcol&&bLive){
       var em=el('li','empty');
@@ -1870,6 +1942,8 @@ function renderBeanList(){
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;
   if(!b)return;
+  if(b.id==='toastUndo'){var fn=toastUndo;hideToast();if(fn)fn();return;}
+  if(b.id==='toastClose'){hideToast();return;}
   if(b.id==='customNew'){openCustomDlg();return;}
   if(b.id==='customEdit'){openCustomDlg(b.dataset.customId);return;}
   if(b.id==='cuAddField'){$('cuFields').appendChild(cuFieldRow('',''));return;}
@@ -1924,6 +1998,9 @@ document.addEventListener('click',function(e){
   }
 });
 $('saveRate').addEventListener('input',showRate);
+$('beanSearch').addEventListener('input',renderBeanList);
+$('beanSort').addEventListener('change',renderBeanList);
+$('logSearch').addEventListener('input',renderLog);
 ['beanDlg','scanDlg','customDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',function(){document.body.classList.remove('modal');});});
 
 function showModalDlg(id){
@@ -2191,6 +2268,7 @@ update();
 setTab('make');
 renderLog();
 initDb();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
 try{if(!localStorage.getItem(TOUR_KEY))setTimeout(function(){if(!$('tourTip').classList.contains('show'))tourShow(0);},800);}catch(e){}
 $('bkFile').addEventListener('change',function(){
   var f=this.files&&this.files[0], inp=this;
