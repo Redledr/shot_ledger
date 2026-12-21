@@ -1225,12 +1225,15 @@ function renderAddins(){
           else if(dayDiff<=14)expiry.className='stock-pill low';
           wrap.appendChild(expiry);
         }
+        var stockMinus=el('button','chip-step','−');stockMinus.type='button';stockMinus.dataset.stockStep=a.id;stockMinus.dataset.d='-1';stockMinus.title='Use one serving';stockMinus.disabled=a.stock===null||a.stock<=0;wrap.appendChild(stockMinus);
+        var stockPlus=el('button','chip-step','+');stockPlus.type='button';stockPlus.dataset.stockStep=a.id;stockPlus.dataset.d='1';stockPlus.title='Add one serving to stock';wrap.appendChild(stockPlus);
+      }else{
+        if(n){
+          var minus=el('button','chip-step','−');minus.type='button';minus.dataset.addinStep=a.id;minus.dataset.d='-1';minus.title='One serving less';wrap.appendChild(minus);
+          wrap.appendChild(el('span','chip-count',String(n)));
+        }
+        var plus=el('button','chip-step','+');plus.type='button';plus.dataset.addinStep=a.id;plus.dataset.d='1';plus.title='One serving more';wrap.appendChild(plus);
       }
-      if(n){
-        var minus=el('button','chip-step','\u2212');minus.type='button';minus.dataset.addinStep=a.id;minus.dataset.d='-1';minus.title='One serving less';wrap.appendChild(minus);
-        wrap.appendChild(el('span','chip-count',String(n)));
-      }
-      var plus=el('button','chip-step','+');plus.type='button';plus.dataset.addinStep=a.id;plus.dataset.d='1';plus.title='One serving more';wrap.appendChild(plus);
       var edit=el('button','chip-edit','\u270E');edit.type='button';edit.dataset.aiEdit=a.id;edit.title='Edit this add-in';wrap.appendChild(edit);
       box.appendChild(wrap);
     });
@@ -1248,6 +1251,14 @@ function renderAddins(){
     ns.forEach(function(v){var o=document.createElement('option');o.value=v;nl.appendChild(o);});
   }
   renderOverview();
+}
+function stepStock(id,delta){
+  if(!acol){showToast('Pantry is not ready yet.');return;}
+  var a=findAddin(id);if(!a)return;
+  var current=a.stock===null?0:a.stock,next=Math.max(0,Math.min(999,current+delta));
+  acol.doc(id).update({stock:next,updatedAt:Date.now()}).then(function(){
+    showToast(addinLabel(a)+': '+nn(next)+' servings on hand.');
+  }).catch(function(){showToast('Could not update pantry stock.');});
 }
 function toggleAddin(id){
   var ex=s.addins.filter(function(x){return x.id===id;})[0];
@@ -2605,6 +2616,7 @@ document.addEventListener('click',function(e){
   if(b.id==='beanWrite'){saveSettingsToBean();return;}
   if(b.id==='beanAddInline'){openBeanDlg();return;}
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
+  if(b.dataset.stockStep){stepStock(b.dataset.stockStep,+b.dataset.d);return;}
   if(b.dataset.addinStep){stepAddin(b.dataset.addinStep,+b.dataset.d);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
   if(b.dataset.aicat){$('aiCategory').value=b.dataset.aicat;syncAiCatButtons();renderAiList();return;}
