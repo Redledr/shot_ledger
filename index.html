@@ -725,10 +725,11 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
 
   <dialog id="addinDlg" class="scan">
     <h2 class="label" id="aiTitle" style="margin:0 0 12px">Add an add-in</h2>
+    <datalist id="aiMfgList"></datalist><datalist id="aiNameList"></datalist>
     <div class="field"><label for="aiCategory" class="small muted">Category</label><select id="aiCategory"><option value="syrup">Syrup</option><option value="sauce">Sauce</option><option value="creamer">Creamer</option><option value="other">Other</option></select></div>
     <div class="field" id="aiListWrap"><span class="small muted" id="aiListLabel">Saved in this category</span><div id="aiList" class="chips"></div></div>
-    <div class="field"><label for="aiMfg" class="small muted">Manufacturer</label><input id="aiMfg" class="txt" maxlength="40" placeholder="e.g. Hershey's"></div>
-    <div class="field"><label for="aiName" class="small muted">Name</label><input id="aiName" class="txt" maxlength="60" placeholder="e.g. Caramel sauce"></div>
+    <div class="field"><label for="aiMfg" class="small muted">Manufacturer</label><input id="aiMfg" class="txt" list="aiMfgList" maxlength="40" placeholder="e.g. Hershey's"></div>
+    <div class="field"><label for="aiName" class="small muted">Name</label><input id="aiName" class="txt" list="aiNameList" maxlength="60" placeholder="e.g. Caramel sauce"></div>
     <div class="field"><label for="aiKcal" class="small muted">Calories per serving</label><input id="aiKcal" class="txt" inputmode="numeric" placeholder="e.g. 50"></div>
     <div class="field">
       <span class="small muted">Serving size</span>
@@ -1020,6 +1021,7 @@ var customDrinks=[], ccol=null;
 var addins=[], acol=null, aiEditId=null;
 var AI_UNITS={tsp:4.929,tbsp:14.787,floz:29.5735,ml:1,g:1};
 var AI_LABEL={tsp:'tsp',tbsp:'tbsp',floz:'fl oz',ml:'ml',g:'g'};
+function addinLabel(a){return (a.mfg?a.mfg+' \u00B7 ':'')+a.name;}
 function cleanAddin(snap){
   var o=snap.data()||{}, kcal=Math.round(+o.kcal), amt=+o.amount;
   return {id:snap.id,name:String(o.name||'Add-in').slice(0,60),mfg:String(o.mfg||'').slice(0,40),
@@ -1053,11 +1055,22 @@ function renderAddins(){
     addins.filter(function(a){return a.category===cat;}).forEach(function(a){
       var chosen=s.addins.filter(function(x){return x.id===a.id;})[0];
       var n=chosen?chosen.servings:0;
-      var b=el('button',null,a.name+(n?' \u00D7'+n:''));
+      var b=el('button',null,addinLabel(a)+(n?' \u00D7'+n:''));
       b.type='button';b.dataset.addin=a.id;b.setAttribute('aria-pressed',n?'true':'false');
       b.title=(a.mfg?a.mfg+' \u00B7 ':'')+a.kcal+' kcal / '+nn(a.amount)+' '+AI_LABEL[a.unit];
       box.appendChild(b);
     });
+  }
+  var ml=$('aiMfgList'), nl=$('aiNameList');
+  if(ml&&nl){
+    var seenM={},seenN={},ms=[],ns=[];
+    addins.forEach(function(a){
+      if(a.mfg&&!seenM[a.mfg.toLowerCase()]){seenM[a.mfg.toLowerCase()]=1;ms.push(a.mfg);}
+      if(a.name&&!seenN[a.name.toLowerCase()]){seenN[a.name.toLowerCase()]=1;ns.push(a.name);}
+    });
+    ml.textContent='';nl.textContent='';
+    ms.forEach(function(v){var o=document.createElement('option');o.value=v;ml.appendChild(o);});
+    ns.forEach(function(v){var o=document.createElement('option');o.value=v;nl.appendChild(o);});
   }
 }
 function toggleAddin(id){
@@ -1072,7 +1085,7 @@ function renderAiList(){
   var cat=$('aiCategory').value;
   $('aiListWrap').hidden=false;
   addins.filter(function(a){return a.category===cat;}).forEach(function(a){
-    var b=el('button',null,a.name+(a.mfg?' ('+a.mfg+')':''));
+    var b=el('button',null,addinLabel(a));
     b.type='button';b.dataset.aiEdit=a.id;b.title='Edit this add-in';box.appendChild(b);
   });
   $('aiListWrap').hidden=box.children.length===0;
@@ -1271,7 +1284,7 @@ function steps(d,b){
   if(b.creamerG>0)st.push('Stir in '+g(b.creamerG)+' g '+b.creamerName+' ('+spoon(b.creamerMl/TBSP)+').');
   for(var ax=0;ax<b.addins.length;ax++){
     var x=b.addins[ax];
-    st.push('Add '+servingText(x.a,x.servings)+' of '+x.a.name+(x.a.mfg?' ('+x.a.mfg+')':'')+' — '+(x.a.kcal*x.servings)+' kcal.');
+    st.push('Add '+servingText(x.a,x.servings)+' of '+addinLabel(x.a)+' \u2014 '+(x.a.kcal*x.servings)+' kcal.');
   }
   return st;
 }
@@ -1382,7 +1395,7 @@ function renderDrinks(){
   if(b.creamerG>0)html+=row(b.creamerName,g(b.creamerG)+' g',spoon(b.creamerMl/TBSP));
   for(var bx=0;bx<b.addins.length;bx++){
     var y=b.addins[bx];
-    html+=row(y.a.name,servingText(y.a,y.servings),(y.a.mfg?y.a.mfg+' · ':'')+(y.a.kcal*y.servings)+' kcal');
+    html+=row(addinLabel(y.a),servingText(y.a,y.servings),(y.a.kcal*y.servings)+' kcal');
   }
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
