@@ -865,6 +865,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <p id="beanStatus" class="note" hidden aria-live="polite"></p>
     <ul id="beanLog" class="log"></ul>
   </section>
+  </div>
   <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
     <section class="panel" aria-labelledby="h-analytics">
       <div class="label">Shot performance</div><h2 id="h-analytics" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Espresso analytics</h2>
@@ -889,7 +890,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     </section>
 
   </div>
-</div>
 <dialog id="settingsDlg" class="scan settings-dialog">
   <div class="settings-head row" style="justify-content:space-between;gap:12px">
     <div><div class="label">Preferences and data</div><h2 class="label" style="font-size:1.55rem;margin:4px 0 0">Settings</h2></div>
@@ -1214,7 +1214,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <div class="field"><label for="qBestBy" class="small muted">Best by (optional)</label><input id="qBestBy" class="txt" type="date"></div>
       <div class="field"><label for="qRoastDate" class="small muted">Roast date (if printed)</label><input id="qRoastDate" class="txt" type="date"></div>
       <div class="field"><label for="qOpened" class="small muted">Date opened (optional)</label><input id="qOpened" class="txt" type="date"></div>
-      <p class="small muted" style="grid-column:1/-1;margin:0">Leave dates blank if unknown. Freshness is estimated from the roast date and, when available, the date opened.</p>
       <div class="field"><label for="qCaf" class="small muted">Caffeine</label><select id="qCaf"><option value="regular">Regular</option><option value="decaf">Decaf</option></select></div>
       <div id="openedBagFields" style="display:contents" hidden>
         <div class="field"><label for="qStorage" class="small muted">Storage after opening</label><select id="qStorage"><option value="bag">Original bag, resealed</option><option value="airtight">Airtight container</option><option value="open">Open or loosely sealed</option><option value="vacuum">Vacuum-sealed container</option></select></div>
@@ -2551,7 +2550,7 @@ function localStore(n){
     onSnapshot:function(f){store_(n).subs.push(f);f(snapAll(n));return function(){};},
     add:function(d){
       var m=readAll(n), id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      m[id]=JSON.parse(JSON.stringify(d));writeAll(n);emit(n);return Promise.resolve();
+      m[id]=JSON.parse(JSON.stringify(d));writeAll(n);emit(n);return Promise.resolve({id:id});
     },
     doc:function(id){return {
       update:function(d){var m=readAll(n);if(!m[id])return Promise.reject({code:'invalid_argument'});
@@ -3086,6 +3085,7 @@ $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
 ['settingsDlg','beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+$('scanDlg').addEventListener('close',function(){if(!$('scanDlg').open)stopScan();});
 var ALL_DLGS=['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'];
 ALL_DLGS.forEach(function(id){
   var d=$(id);if(!d)return;
@@ -3155,10 +3155,10 @@ function openBeanDlg(mode,id){
   $('beanDlgTitle').textContent=b?'Edit bean':'Add a bean';
   $('qSave').textContent=b?'Update bean':'Save and use';
   $('beanDlgNote').textContent=b?'Changes are saved to this bean only.':'Uses the current grind and dose unless you change them.';
-  $('qPrice').value=b&&b.price!=null?nn(b.price):'';
-  $('qBagWeight').value=b&&b.bagWeight!=null?nn(b.bagWeight):'';
-  $('qRemaining').value=b&&b.remainingG!=null?nn(b.remainingG):'';
-  $('qRebuyAt').value=b&&b.rebuyAtG!=null?nn(b.rebuyAtG):'50';
+  $('qPrice').value=b&&b.price!=null?String(b.price):'';
+  $('qBagWeight').value=b&&b.bagWeight!=null?String(b.bagWeight):'';
+  $('qRemaining').value=b&&b.remainingG!=null?String(b.remainingG):'';
+  $('qRebuyAt').value=b&&b.rebuyAtG!=null?String(b.rebuyAtG):'50';
   beanAutofillLock=!!b;
   $('qBrand').value=b?(b.brand||''):'';
   $('qCoffee').value=b?(b.coffee||b.name||''):'';
@@ -3171,17 +3171,17 @@ function openBeanDlg(mode,id){
   syncOpenedBagFields();
   $('qStorage').value=b?(b.storage||'bag'):'bag';
   $('qCaf').value=b?(b.caf||'regular'):'regular';
-  $('qGrind').value=b?(b.grind!==null&&b.grind!==undefined?nn(b.grind):''):(isFinite(s.grind)?nn(s.grind):'');
-  $('qAmt').value=b?(b.gAmt>0?nn(b.gAmt):''):(s.gAmt>0?nn(s.gAmt):'');
+  $('qGrind').value=b?(b.grind!==null&&b.grind!==undefined?String(b.grind):''):(isFinite(s.grind)?String(s.grind):'');
+  $('qAmt').value=b?(b.gAmt>0?String(b.gAmt):''):(s.gAmt>0?String(s.gAmt):'');
   $('qUnit').value=b?(b.gUnit||'sec'):(s.gUnit||'sec');
-  $('qDose').value=b?(b.dose>0?f1(b.dose):''):(s.dose>0?f1(s.dose):'');
+  $('qDose').value=b?(b.dose>0?String(b.dose):''):(s.dose>0?String(s.dose):'');
   setMsg('beanDlgMsg','');
   showModalDlg('beanDlg');
 }
 function autofillBeanFromLedger(){
- if(beanAutofillLock)return;var nm=String($('qCoffee').value||'').trim().toLowerCase(),br=String($('qBrand').value||'').trim().toLowerCase();if(!nm)return;
+ if(beanAutofillLock||dlgMode!=='add')return;var nm=String($('qCoffee').value||'').trim().toLowerCase(),br=String($('qBrand').value||'').trim().toLowerCase();if(!nm)return;
  var b=beanEntries.filter(function(x){return String(x.coffee||'').trim().toLowerCase()===nm&&(!br||String(x.brand||'').trim().toLowerCase()===br);}).sort(function(x,y){return (y.updatedAt||y.savedAt||0)-(x.updatedAt||x.savedAt||0);})[0];if(!b)return;
- $('qBrand').value=b.brand||'';$('qType').value=b.beanType||'';$('qRoast').value=b.roast||'';$('qCaf').value=b.caf||'regular';$('qGrind').value=b.grind!=null?nn(b.grind):'';$('qAmt').value=b.gAmt>0?nn(b.gAmt):'';$('qUnit').value=b.gUnit||'sec';$('qDose').value=b.dose>0?f1(b.dose):'';
+ $('qBrand').value=b.brand||'';$('qType').value=b.beanType||'';$('qRoast').value=b.roast||'';$('qCaf').value=b.caf||'regular';$('qGrind').value=b.grind!=null?String(b.grind):'';$('qAmt').value=b.gAmt>0?String(b.gAmt):'';$('qUnit').value=b.gUnit||'sec';$('qDose').value=b.dose>0?String(b.dose):'';
  setMsg('beanDlgMsg','Matched local bean details. Best-by date and bag inventory are not copied.','ok');
 }
 $('qCoffee').addEventListener('input',function(){beanAutofillLock=false;autofillBeanFromLedger();});
@@ -3338,7 +3338,7 @@ function tourShow(i){
 }
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
-var curTab='overview',currentPage='overview',scanStream=null,scanTimer=null;
+var curTab='overview',navLock=false,navTimer=null,scanStream=null,scanTimer=null;
 var TAB_ORDER=['overview','make','rate','pantry','history','analytics','learn'];
 function pagesEl(){return document.querySelector('.pages');}
 function navTabFor(name){return name;}
@@ -3353,14 +3353,16 @@ function markTab(name){
     if(on&&window.matchMedia&&window.matchMedia('(min-width:621px)').matches&&tb[j].scrollIntoView)tb[j].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
   }
 }
+function releaseNav(){navLock=false;clearTimeout(navTimer);}
+function holdNav(){navLock=true;clearTimeout(navTimer);navTimer=setTimeout(releaseNav,250);}
 function setTab(name){
   var pg=$('page-'+name);if(!pg)return;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(!reduce&&name!==currentPage){
+  if(!reduce&&name!==curTab){
     pg.classList.remove('motion-enter');void pg.offsetWidth;pg.classList.add('motion-enter');
     pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
   }
-  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);
+  holdNav();markTab(name);pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
 }
 (function(){
   var nav=document.querySelector('.tabs');if(!nav)return;
@@ -3385,64 +3387,29 @@ function setTab(name){
   syncRail();
   var ticking=false;
   function updateScrollTab(){
-    if(ticking)return;ticking=true;
+    if(ticking||navLock)return;ticking=true;
     requestAnimationFrame(function(){
       ticking=false;
+      if(navLock||document.querySelector('dialog[open]'))return;
       var pages=document.querySelectorAll('.pages>.page');
       if(!pages.length)return;
-      var track=pagesEl();
-      var current=pages[0].dataset.page||'overview';
-      var layout=track&&window.getComputedStyle?window.getComputedStyle(track).flexDirection:'column';
-      var vertical=layout.indexOf('column')===0;
-      if(!vertical){
-        /* Horizontal page tracks: compare page centers in viewport coordinates. */
-        var trackRect=track.getBoundingClientRect();
-        var center=trackRect.left+track.clientWidth/2,best=Infinity;
-        for(var h=0;h<pages.length;h++){
-          var pageRect=pages[h].getBoundingClientRect();
-          var pageCenter=pageRect.left+pageRect.width/2;
-          var distance=Math.abs(pageCenter-center);
-          if(distance<best){best=distance;current=pages[h].dataset.page||current;}
-        }
-      }else{
-        /* Stacked layout: choose the page crossing a stable line in the viewport.
-           Do not infer layout direction from scrollWidth; child content can overflow
-           horizontally even when the pages themselves are stacked vertically. */
-        var root=document.documentElement;
-        var scrollTop=window.scrollY||root.scrollTop||document.body.scrollTop||0;
-        var viewport=root.clientHeight||window.innerHeight||700;
-        var documentHeight=Math.max(root.scrollHeight,document.body?document.body.scrollHeight:0);
-        var maxScroll=Math.max(0,documentHeight-viewport);
-        if(scrollTop>=maxScroll-3){
-          /* The last page may be shorter than the viewport, so it cannot
-             always move its heading to the tracking line. At document end,
-             the final page is unambiguously the active section. */
-          current=pages[pages.length-1].dataset.page||current;
-        }else{
-          var anchor=Math.min(240,Math.max(110,viewport*.32));
-          /* Pick the last page whose top has crossed the tracking line.
-             Nearest-edge logic incorrectly selects the previous page when
-             the line falls in the gap between two stacked pages. */
-          for(var i=0;i<pages.length;i++){
-            var top=pages[i].getBoundingClientRect().top;
-            if(top>anchor)break;
-            current=pages[i].dataset.page||current;
-          }
-        }
+      var root=document.documentElement;
+      var viewport=root.clientHeight||window.innerHeight;
+      var remaining=Math.max(0,root.scrollHeight-viewport-window.scrollY);
+      /* Tracking line near the top. Near the end of the document it slides
+         down, so short final sections still get their turn. */
+      var anchor=Math.max(Math.min(240,Math.max(110,viewport*.32)),viewport-remaining);
+      var current=pages[0].dataset.page;
+      for(var i=0;i<pages.length;i++){
+        if(pages[i].getBoundingClientRect().top>anchor)break;
+        current=pages[i].dataset.page;
       }
-      currentPage=current;
-      if(current&&current!==curTab)markTab(current);
+      if(current!==curTab)markTab(current);
     });
   }
-  window.addEventListener('scroll',updateScrollTab,{passive:true});
-  var pageTrack=pagesEl();
-  if(pageTrack){
-    pageTrack.addEventListener('scroll',updateScrollTab,{passive:true});
-    if('onscrollend' in pageTrack)pageTrack.addEventListener('scrollend',updateScrollTab,{passive:true});
-  }
-  document.addEventListener('scroll',updateScrollTab,{passive:true,capture:true});
+  window.addEventListener('scroll',function(){if(navLock)holdNav();else updateScrollTab();},{passive:true});
+  ['wheel','touchstart','pointerdown','keydown'].forEach(function(t){window.addEventListener(t,function(e){if(!nav.contains(e.target))releaseNav();},{passive:true});});
   window.addEventListener('resize',updateScrollTab,{passive:true});
-  updateScrollTab();
 })();
 function copyText(txt,msgId,okMsg){
   function fallback(){
@@ -3513,7 +3480,7 @@ function recipeCopy(){
 function stopScan(){
   if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
   if(scanControls){
-    try{if(typeof scanControls.stop==='function')scanControls.stop();else if(scanControls.then)scanControls.then(function(c){try{c.stop();}catch(e){}});}catch(e){}
+    try{if(typeof scanControls.stop==='function')scanControls.stop();else if(scanControls.then)scanControls.then(function(c){try{c.stop();}catch(e){}},function(){});}catch(e){}
     scanControls=null;
   }
   if(scanReader){try{if(typeof scanReader.reset==='function')scanReader.reset();}catch(e){}scanReader=null;}
@@ -3815,7 +3782,7 @@ $('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+
 $('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
 setAllInputs();
 update();
-setTab('overview');
+markTab('overview');
 renderLog();
 initDb();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
