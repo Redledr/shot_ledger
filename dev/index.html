@@ -2574,7 +2574,7 @@ function logPull(){
     var brand=(s.brand||'').trim().slice(0,40);
     var full=((brand?brand+' \u00B7 ':'')+nm).slice(0,100);
     var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
-    bBusy=true;bcol.add(data).then(function(ref){dlgBeanId=ref&&ref.id?ref.id:'';done();}).catch(fail);
+    bBusy=true;bcol.add(data).then(function(ref){dlgBeanId=ref&&ref.id?ref.id:'';rec.beanId=dlgBeanId;s.beanId=dlgBeanId;done();}).catch(fail);
   }
 }
 function allPulls(){
@@ -2945,7 +2945,7 @@ function saveBeanDialog(){
   }else{
     if(beanEntries.length>=200){busy=false;setMsg('beanDlgMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
     data.savedAt=Date.now();data.history=[];
-    bcol.add(data).then(done).catch(fail);
+    bcol.add(data).then(function(ref){dlgBeanId=ref&&ref.id?ref.id:'';done();}).catch(fail);
   }
   function done(){
     busy=false;
