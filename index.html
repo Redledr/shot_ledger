@@ -2161,7 +2161,6 @@ $('settingsDlg').addEventListener('click',function(e){
   else if(b.id==='mCancel'){machineEditing=false;editingMachineId=null;renderMachine();}
   else if(b.dataset.machineSel){selectMachine(b.dataset.machineSel);}
   else if(b.id==='mSave'){saveMachine();}
-  if(b.id==='gSave'||b.id==='mSave'||b.id==='gNew'||b.id==='mNew'||b.id==='gEdit'||b.id==='mEdit')buzz(HAP.tap);
 });
 
 document.addEventListener('click',function(e){
