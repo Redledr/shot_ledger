@@ -386,7 +386,13 @@ body{padding-left:96px;padding-right:24px}
  .devbar{font-size:.75rem}
 }
 @media(prefers-reduced-motion:reduce){.tabs .rail-toggle svg{transition:none}}
- .stock-pill{display:inline-flex;align-items:center;white-space:nowrap;font-size:.68rem;line-height:1.35;padding:3px 7px;border-radius:999px;background:var(--warm-soft);color:var(--muted);font-weight:650}.stock-pill.low{background:var(--accent-soft);color:var(--warn)}.stock-pill.expired{background:var(--accent-soft);color:var(--bad);font-weight:750}
+#drinkChips{display:grid;grid-template-columns:1fr;gap:7px}
+#drinkChips button{width:100%;min-height:44px;justify-content:flex-start;text-align:left;white-space:normal}
+#drinkChips.chips.scroll{flex-wrap:wrap;overflow:visible;padding-bottom:0}
+.addincats{grid-template-columns:1fr}
+.stock-pill{display:inline-flex;align-items:center;white-space:nowrap;font-size:.68rem;line-height:1.35;padding:3px 7px;border-radius:999px;background:var(--warm-soft);color:var(--muted);font-weight:650}
+.stock-pill.low{background:var(--accent-soft);color:var(--warn)}
+.stock-pill.expired{background:var(--accent-soft);color:var(--bad);font-weight:750}
 </style>
 </head>
 <body>
@@ -1157,7 +1163,7 @@ function cleanAddin(snap){
     stock:(stock!==null&&isFinite(stock)&&stock>=0)?Math.min(999,stock):null,
     lowAt:(isFinite(low)&&low>=0)?Math.min(999,low):2,
     density:(isFinite(density)&&density>0)?Math.min(5,density):null,
-    bestBy:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
+    bestBy:/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
     savedAt:+o.savedAt||0};
 }
 function findAddin(id){
