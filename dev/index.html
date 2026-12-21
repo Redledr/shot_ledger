@@ -978,7 +978,7 @@ body.nav-expanded{padding-left:250px}
       <div class="field"><label for="aiLowAt" class="small muted">Low stock alert at</label><input id="aiLowAt" class="txt" inputmode="decimal" value="2"></div>
       <div class="field"><label for="aiBestBy" class="small muted">Best by / expiry</label><input id="aiBestBy" class="txt" type="date"></div>
     </div>
-    <p class="foot">Stock is counted in the serving size above. Set density if you know the product’s weight per milliliter; otherwise the app uses a category estimate.</p>
+    <p class="foot">Stock is entered as servings of the size above and displayed in that unit. Choose grams and a 1 g serving to track weighed stock directly. Set density if you know the product’s weight per milliliter; otherwise the app uses a category estimate.</p>
     <div class="row" style="justify-content:flex-start">
       <button type="button" id="aiSave" class="mini main">Save add-in</button>
       <button type="button" id="aiDelete" class="mini danger" hidden>Delete</button>
@@ -1346,7 +1346,7 @@ function renderAddins(){
       name.title='Tap to '+(n?'clear':'add')+' \u00B7 '+a.kcal+' kcal / '+nn(a.amount)+' '+AI_LABEL[a.unit];
       wrap.appendChild(name);
       if(mi===1){
-        var stockText=a.stock===null?'Set stock':nn(a.stock)+' servings';
+        var stockText=a.stock===null?'Set stock':nn(a.stock*a.amount)+' '+AI_LABEL[a.unit];
         var stockBadge=el('span','stock-pill',stockText);
         if(a.stock!==null&&a.stock<=a.lowAt)stockBadge.className='stock-pill low';
         wrap.appendChild(stockBadge);
@@ -3063,7 +3063,7 @@ function tourShow(i){
 }
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
-var curTab='overview', scanStream=null, scanTimer=null;
+var curTab='overview',currentPage='overview',scanStream=null,scanTimer=null;
 var TAB_ORDER=['overview','make','rate','pantry','history','setup','more'];
 function pagesEl(){return document.querySelector('.pages');}
 function navTabFor(name){return (name==='analytics'||name==='learn')?'more':name;}
@@ -3081,11 +3081,11 @@ function markTab(name){
 function setTab(name){
   var pg=$('page-'+name);if(!pg)return;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(!reduce&&navTabFor(name)!==curTab){
+  if(!reduce&&name!==currentPage){
     pg.classList.remove('motion-enter');void pg.offsetWidth;pg.classList.add('motion-enter');
     pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
   }
-  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});markTab(name);
+  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);
 }
 (function(){
   var nav=document.querySelector('.tabs');if(!nav)return;
@@ -3108,6 +3108,7 @@ function setTab(name){
     requestAnimationFrame(function(){
       ticking=false;var current='overview';
       document.querySelectorAll('.pages>.page').forEach(function(pg){if(pg.getBoundingClientRect().top<=170)current=pg.dataset.page;});
+      currentPage=current;
       current=navTabFor(current);
       if(current&&current!==curTab)markTab(current);
     });
