@@ -352,7 +352,8 @@ html{scroll-behavior:smooth}
 
 /* Coffee studio pass: persistent vertical navigation, stacked sections and quieter spacing */
 body{padding-left:96px;padding-right:24px}
-.wrap{max-width:780px;margin:0 auto;gap:16px}
+.wrap{max-width:780px;margin:0 0 0 16px;gap:16px}
+body.nav-expanded{padding-left:250px}
 .tabs{position:fixed;z-index:100;left:14px;top:118px;bottom:18px;width:64px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;overflow-y:auto;overflow-x:hidden;padding:10px 7px;border:1px solid var(--frame);border-radius:8px;background:var(--surface);box-shadow:0 8px 24px rgba(20,10,4,.16);scrollbar-width:thin}
 .tabs.expanded{width:218px;padding:12px}
 .tabs button{flex:none;width:100%;min-height:46px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);font:600 .9rem var(--body);text-align:left}
@@ -380,7 +381,7 @@ body{padding-left:96px;padding-right:24px}
  body{padding-left:76px;padding-right:10px;padding-top:12px;padding-bottom:30px}
  .tabs{left:7px;top:94px;bottom:10px;width:56px;padding:7px 5px}
  .tabs.expanded{width:194px;padding:10px}
- .wrap{gap:12px}
+ .wrap{margin-left:10px;gap:12px}
  .tabs button{min-height:44px;padding:0 8px}
  #page-overview .opts,#page-analytics .opts{grid-template-columns:1fr 1fr}
  .devbar{font-size:.75rem}
@@ -2908,7 +2909,7 @@ function setTab(name){
   });
   var toggle=$('railToggle');
   try{if(localStorage.getItem('shotLedger.dev.rail')==='expanded')nav.classList.add('expanded');}catch(e){}
-  function syncRail(){var on=nav.classList.contains('expanded');toggle.setAttribute('aria-expanded',on?'true':'false');toggle.setAttribute('aria-label',on?'Collapse navigation':'Expand navigation');toggle.title=on?'Collapse navigation':'Expand navigation';var label=toggle.querySelector('.nav-label');if(label)label.textContent=on?'Collapse navigation':'Expand navigation';}
+  function syncRail(){var on=nav.classList.contains('expanded');document.body.classList.toggle('nav-expanded',on);toggle.setAttribute('aria-expanded',on?'true':'false');toggle.setAttribute('aria-label',on?'Collapse navigation':'Expand navigation');toggle.title=on?'Collapse navigation':'Expand navigation';var label=toggle.querySelector('.nav-label');if(label)label.textContent=on?'Collapse navigation':'Expand navigation';}
   toggle.addEventListener('click',function(){nav.classList.toggle('expanded');syncRail();try{localStorage.setItem('shotLedger.dev.rail',nav.classList.contains('expanded')?'expanded':'collapsed');}catch(e){}});
   syncRail();
   var ticking=false;
