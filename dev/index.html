@@ -500,7 +500,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 .page-heading{padding:4px 2px 2px}.page-heading .eyebrow,.eyebrow,.section-kicker{font-size:.68rem;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .page-heading h2,.page-title{margin:4px 0 0;font-size:1.85rem;line-height:1.12;letter-spacing:-.035em;font-weight:780;color:var(--ink)}
 .page-heading p{margin:7px 0 0;color:var(--muted);font-size:.92rem}.section-kicker{margin-bottom:-8px}
-#page-history .page-heading{margin-bottom:2px}#page-more .page-title{font-size:1.85rem}
+#page-history .page-heading{margin-bottom:2px}#page-learn .page-heading{margin-bottom:2px}
 .lcd{border:1px solid #CBD8CD;border-radius:12px;box-shadow:none}
 :root[data-theme="dark"] .lcd{border-color:#435B4A}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lcd{border-color:#435B4A}}
@@ -553,7 +553,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <button type="button" id="tab-pantry" data-tab="pantry" title="Pantry" aria-label="Pantry" aria-controls="page-pantry" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v13H4zM3 4h18v4H3zM9 12h6"/></svg><span class="nav-label">Pantry</span></button>
     <button type="button" id="tab-history" data-tab="history" title="Coffee library" aria-label="Coffee library" aria-controls="page-history" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v17H4zM8 8h8M8 12h8M8 16h5"/></svg><span class="nav-label">Library</span></button>
     <button type="button" id="tab-analytics" data-tab="analytics" title="Analytics" aria-label="Analytics" aria-controls="page-analytics" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg><span class="nav-label">Analytics</span></button>
-    <button type="button" id="tab-more" data-tab="more" title="More and data" aria-label="More and data" aria-controls="page-more" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="nav-label">More</span></button>
+    <button type="button" id="tab-learn" data-tab="learn" title="Learn" aria-label="Learn" aria-controls="page-learn" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 10 4 12 6v14c-2-2-5-2-8-.5zM20 5.5C17 4 14 4 12 6v14c2-2 5-2 8-.5z"/></svg><span class="nav-label">Learn</span></button>
     </nav>
 
   <p id="exNote" class="example" hidden>Example numbers are loaded. Change any value and they become yours.</p>
@@ -647,7 +647,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
         <button type="button" data-set="mode" data-val="iced" title="Iced" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"/></svg></button>
       </div>
       <div class="row" style="justify-content:flex-end;gap:8px">
-        <button type="button" id="rateOpen" class="iconbtn" title="Save and rate this drink" aria-label="Save and rate this drink"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+        <button type="button" id="rateOpen" class="mini main" title="Save and rate this drink">☆ Save &amp; rate</button>
         <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
         <button type="button" class="helpq" data-help="drinks" title="About drinks and recipes" aria-label="About drinks and recipes">?</button>
       </div>
@@ -790,13 +790,27 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     </div>
   </section>
   </div>
-  <div class="page" id="page-more" data-page="more" role="region" aria-labelledby="h-more">
-    <section class="panel" aria-labelledby="h-more">
-      <div class="eyebrow">Workspace</div><h2 id="h-more" class="page-title">More</h2>
-      <p class="small muted" style="margin:0">Your data, useful tools and coffee reference material.</p>
-      <div class="more-links">
-        <button type="button" class="more-link" data-go-page="learn"><span><strong>Learn</strong><small>Quick references for dialing in and measuring.</small></span><span aria-hidden="true">→</span></button>
+  <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
+    <section class="panel" aria-labelledby="h-analytics">
+      <div class="label">Shot performance</div><h2 id="h-analytics" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Espresso analytics</h2>
+      <p class="small muted" style="margin:0">Trends use your saved bean pull history. Graphs show the latest 30 pulls; totals include all retained history.</p>
+      <div class="opts">
+        <div class="entry"><span class="label">Total pulls</span><strong id="analyticsTotal" style="font:700 1.6rem var(--mono)">0</strong></div>
+        <div class="entry"><span class="label">Average time</span><strong id="analyticsAvgTime" style="font:700 1.6rem var(--mono)">—</strong></div>
+        <div class="entry"><span class="label">Average ratio</span><strong id="analyticsAvgRatio" style="font:700 1.6rem var(--mono)">—</strong></div>
       </div>
+    </section>
+    <section class="panel"><h2 class="label" style="margin:0">Shot time</h2><div id="analyticsTime" class="empty">No shot history yet.</div></section>
+    <section class="panel"><h2 class="label" style="margin:0">Brew ratio</h2><div id="analyticsRatio" class="empty">No shot history yet.</div></section>
+    <section class="panel"><h2 class="label" style="margin:0">Dose and yield</h2><div id="analyticsDose" class="empty">No shot history yet.</div><div id="analyticsYield" class="empty">No shot history yet.</div></section>
+  </div>
+  <div class="page" id="page-learn" data-page="learn" role="region" aria-labelledby="h-learn">
+    <div class="page-heading"><div class="eyebrow">Workspace</div><h2>Learn</h2><p>Coffee fundamentals, useful tools and data safety.</p></div>
+    <section class="panel"><div class="label">Coffee fundamentals</div><h2 id="h-learn" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Learn the basics</h2>
+      <div class="entry"><h3>Dose, yield and ratio</h3><p class="em">Ratio is beverage weight divided by dry coffee dose. An 18 g dose and 36 g yield is 1:2. Keep the dose steady while testing yield.</p></div>
+      <div class="entry"><h3>Grind and extraction</h3><p class="em">Finer grind usually slows flow; coarser grind usually speeds it up. Change one variable at a time and use taste alongside time.</p></div>
+      <div class="entry"><h3>Grams and volume</h3><p class="em">Grams are the repeatable measurement. Tablespoons and fluid ounces are estimates because density varies by ingredient and brand.</p></div>
+      <div class="entry"><h3>Sour versus bitter</h3><p class="em">Sharp, thin shots may need more extraction. Harsh or drying shots may need less. Roast, puck preparation and channeling also matter.</p></div>
     </section>
     <section class="panel" aria-labelledby="h-data">
       <div class="label">Data safety</div><h2 id="h-data" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none">Backup and restore</h2>
@@ -828,28 +842,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <p class="small muted" style="margin:0">If the released app is available in this same browser and site origin, import its local data directly. Otherwise, export a backup from the released app and restore it here.</p>
       <button type="button" id="importStableData" class="mini">Find data from the released app</button>
       <p id="migrationMsg" class="msg" aria-live="polite"></p>
-    </section>
-  </div>
-  <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
-    <section class="panel" aria-labelledby="h-analytics">
-      <div class="label">Shot performance</div><h2 id="h-analytics" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Espresso analytics</h2>
-      <p class="small muted" style="margin:0">Trends use your saved bean pull history. Graphs show the latest 30 pulls; totals include all retained history.</p>
-      <div class="opts">
-        <div class="entry"><span class="label">Total pulls</span><strong id="analyticsTotal" style="font:700 1.6rem var(--mono)">0</strong></div>
-        <div class="entry"><span class="label">Average time</span><strong id="analyticsAvgTime" style="font:700 1.6rem var(--mono)">—</strong></div>
-        <div class="entry"><span class="label">Average ratio</span><strong id="analyticsAvgRatio" style="font:700 1.6rem var(--mono)">—</strong></div>
-      </div>
-    </section>
-    <section class="panel"><h2 class="label" style="margin:0">Shot time</h2><div id="analyticsTime" class="empty">No shot history yet.</div></section>
-    <section class="panel"><h2 class="label" style="margin:0">Brew ratio</h2><div id="analyticsRatio" class="empty">No shot history yet.</div></section>
-    <section class="panel"><h2 class="label" style="margin:0">Dose and yield</h2><div id="analyticsDose" class="empty">No shot history yet.</div><div id="analyticsYield" class="empty">No shot history yet.</div></section>
-  </div>
-  <div class="page" id="page-learn" data-page="learn" role="region" aria-labelledby="h-learn">
-    <section class="panel"><div class="label">Coffee fundamentals</div><h2 id="h-learn" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Learn the basics</h2>
-      <div class="entry"><h3>Dose, yield and ratio</h3><p class="em">Ratio is beverage weight divided by dry coffee dose. An 18 g dose and 36 g yield is 1:2. Keep the dose steady while testing yield.</p></div>
-      <div class="entry"><h3>Grind and extraction</h3><p class="em">Finer grind usually slows flow; coarser grind usually speeds it up. Change one variable at a time and use taste alongside time.</p></div>
-      <div class="entry"><h3>Grams and volume</h3><p class="em">Grams are the repeatable measurement. Tablespoons and fluid ounces are estimates because density varies by ingredient and brand.</p></div>
-      <div class="entry"><h3>Sour versus bitter</h3><p class="em">Sharp, thin shots may need more extraction. Harsh or drying shots may need less. Roast, puck preparation and channeling also matter.</p></div>
     </section>
   </div>
 </div>
@@ -993,7 +985,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <datalist id="aiMfgList"></datalist><datalist id="aiNameList"></datalist>
     <div class="field">
       <span class="small muted">Category</span>
-      <select id="aiCategory" hidden><option value="syrup">Syrup</option><option value="sauce">Sauce</option><option value="creamer">Creamer</option><option value="other">Other</option></select>
+      <select id="aiCategory" hidden><option value="syrup">Syrup</option><option value="sauce">Sauce</option><option value="creamer">Creamer</option><option value="milk">Milk</option><option value="other">Other</option></select>
       <div class="seg" role="group" aria-label="Add-in category">
         <button type="button" data-aicat="syrup">Syrup</button><button type="button" data-aicat="sauce">Sauce</button><button type="button" data-aicat="creamer">Creamer</button><button type="button" data-aicat="milk">Milk</button><button type="button" data-aicat="other">Other</button>
       </div>
@@ -1547,7 +1539,7 @@ function openRecipeEditor(id){
   recipeEditId=id||'';var r=id?recipes.filter(function(x){return x.id===id;})[0]:null;
   $('recipeDlgTitle').textContent=r?'Edit recipe':'New recipe';$('recipeName').value=r?r.name:'';$('recipeSteps').value=r?r.steps.join('\n'):'';$('recipeNotes').value=r?r.notes:'';
   var rows=$('recipeIngredientRows');rows.textContent='';(r&&r.ingredients.length?r.ingredients:[{}]).forEach(function(x){rows.appendChild(recipeIngredientRow(x));});
-  $('recipeDlgMsg').textContent='';$('recipeDlg').showModal();$('recipeName').focus();
+  $('recipeDlgMsg').textContent='';showModalDlg('recipeDlg');$('recipeName').focus({preventScroll:true});
 }
 function saveRecipeEditor(){
   if(!rcol)return;var name=$('recipeName').value.trim().slice(0,80),ingredients=[];
@@ -2867,7 +2859,7 @@ $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
 ['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
-var ALL_DLGS=['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'];
+var ALL_DLGS=['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'];
 ALL_DLGS.forEach(function(id){
   var d=$(id);if(!d)return;
   d.addEventListener('click',function(ev){if(ev.target===d)hideModalDlg(id);});
@@ -2878,24 +2870,33 @@ ALL_DLGS.forEach(function(id){
 });
 
 var modalScrollY=0,modalScrollLocked=false;
+function restoreModalScroll(){
+  if(!modalScrollLocked)return;
+  document.body.classList.remove('modal');document.body.style.top='';
+  modalScrollLocked=false;
+  window.scrollTo({top:modalScrollY,left:0,behavior:'instant'});
+}
 function syncModalClass(){
   var any=!!document.querySelector('dialog[open]');
   if(any&&!modalScrollLocked){
     modalScrollY=window.scrollY||window.pageYOffset||0;
     document.body.style.top='-'+modalScrollY+'px';
     document.body.classList.add('modal');modalScrollLocked=true;
-  }else if(!any&&modalScrollLocked){
-    document.body.classList.remove('modal');document.body.style.top='';
-    modalScrollLocked=false;window.scrollTo(0,modalScrollY);
-  }
+  }else if(!any&&modalScrollLocked){restoreModalScroll();}
 }
 function showModalDlg(id){
-  var d=$(id);if(!d)return;
-  if(d.showModal)d.showModal();else d.setAttribute('open','');
+  var d=$(id);if(!d||d.open)return;
+  if(!modalScrollLocked){
+    modalScrollY=window.scrollY||window.pageYOffset||0;
+    document.body.style.top='-'+modalScrollY+'px';
+    document.body.classList.add('modal');modalScrollLocked=true;
+  }
+  try{if(d.showModal)d.showModal();else d.setAttribute('open','');}
+  catch(err){if(!document.querySelector('dialog[open]'))restoreModalScroll();throw err;}
   syncModalClass();
 }
 function hideModalDlg(id){
-  var d=$(id);if(!d)return;
+  var d=$(id);if(!d||!d.open)return;
   if(d.close)d.close();else d.removeAttribute('open');
   syncModalClass();
 }
@@ -3041,7 +3042,7 @@ var TOUR=[
   {tab:'pantry',el:'h-pantry',text:'Keep the ingredients you own here. Set a serving unit to grams and use a 1 g serving to track weighed stock.'},
   {tab:'history',el:'h-log',text:'Your Library keeps saved drinks, bean records and grinder profiles together.'},
   {tab:'analytics',el:'h-analytics',text:'Analytics shows your saved shot trends, ratios and consistency.'},
-  {tab:'more',el:'h-data',text:'Download full backups and store them outside your browser. You can also import data from the released app on the same site origin.'}
+  {tab:'learn',el:'h-learn',text:'Learn coffee fundamentals and protect your Shot Ledger data with regular backups.'}
 ];
 var tourTimer=null;
 function tourClear(){
@@ -3068,9 +3069,9 @@ function tourShow(i){
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
 var curTab='overview',currentPage='overview',scanStream=null,scanTimer=null;
-var TAB_ORDER=['overview','make','rate','pantry','history','analytics','more'];
+var TAB_ORDER=['overview','make','rate','pantry','history','analytics','learn'];
 function pagesEl(){return document.querySelector('.pages');}
-function navTabFor(name){return name==='learn'?'more':name;}
+function navTabFor(name){return name;}
 function markTab(name){
   var active=navTabFor(name);curTab=active;
   var tb=document.querySelectorAll('button[data-tab]');
