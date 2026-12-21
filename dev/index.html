@@ -2122,8 +2122,8 @@ function appendPullForDrink(data){
   var id=s.beanId||'', b=id?beanEntries.filter(function(x){return x.id===id;})[0]:null;
   if(!b)b=findBean((s.bean||'').trim());
   if(!b)return;
-  var hist=b.history||[], last=hist[hist.length-1];
-  if(last&&Math.abs(Date.now()-(last.at||0))<60000&&last.dose===r1(s.dose)&&last.yield===r1(s.yield))return;
+  var logged=s.lastLoggedShot;
+  if(logged&&logged.beanId===b.id&&Math.abs(Date.now()-(logged.at||0))<300000&&logged.dose===r1(s.dose)&&logged.yield===r1(s.yield)){s.lastLoggedShot=null;return;}
   applyBeanDose(b,{dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()}).then(function(){renderBeanList();}).catch(function(){});
 }
 function saveDrink(){
@@ -2564,8 +2564,8 @@ function logPull(){
   if(!nm){setMsg('shotMsg','Pick beans above first, then log the shot.','bad');return;}
   var b=s.beanId?beanEntries.filter(function(x){return x.id===s.beanId;})[0]:null;
   if(!b)b=findBean(nm);
-  var rec={dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()};
-  function done(){bBusy=false;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
+  var rec={dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),beanId:b?b.id:'',at:Date.now()};
+  function done(){bBusy=false;s.lastLoggedShot=rec;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
   function fail(){bBusy=false;setMsg('shotMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
   if(b){
     bBusy=true;applyBeanDose(b,rec).then(done).catch(fail);
