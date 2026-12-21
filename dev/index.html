@@ -631,7 +631,7 @@ body.nav-expanded{padding-left:250px}
   <section class="panel" aria-labelledby="h-saved-recipes">
     <div class="row" style="justify-content:space-between;gap:8px">
       <div><div class="label">Your own recipes</div><h2 id="h-saved-recipes" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none;margin-top:4px">Saved recipes</h2></div>
-      <button type="button" id="recipeAdd" class="mini main">＋ New recipe</button>
+      <div class="row" style="justify-content:flex-end;gap:6px"><button type="button" id="importRecipes" class="mini">Import</button><button type="button" id="recipeAdd" class="mini main">＋ New recipe</button></div>
     </div>
     <p class="small muted" style="margin:0">Build recipes from what you have. Grams are the primary measurement; volume equivalents are shown alongside them when you enter one.</p>
     <div id="savedRecipes" class="saved-recipes"><div class="empty">Your saved recipes will appear here.</div></div>
@@ -2296,10 +2296,10 @@ function getLast(){try{return +localStorage.getItem('shotLedger.dev.lastBackup')
 function setLast(){try{localStorage.setItem('shotLedger.dev.lastBackup',String(Date.now()));}catch(e){}renderBkInfo();}
 function renderBkInfo(){
   var b=$('bkInfo'); if(!b)return;
-  var last=getLast(), n=entries.length+beanEntries.length+addins.length+recipes.length, fresh=entries.filter(function(e){return e.savedAt>last;}).length, txt, warn=false;
+  var last=getLast(), n=entries.length+beanEntries.length+addins.length+recipes.length+customDrinks.length, txt, warn=false;
   if(!n)txt='Nothing to back up yet.';
   else if(!last){txt='Not backed up yet. Download a backup file so you can restore it later.';warn=true;}
-  else{txt='Last backup: '+entryDate(last)+'. '+(fresh?fresh+' new drink'+(fresh>1?'s':'')+' since.':'Drinks are backed up.');warn=fresh>=5;}
+  else{txt='Last backup: '+entryDate(last)+'. Export again after making meaningful changes.';warn=false;}
   b.textContent=txt;b.className='bkinfo'+(warn?' warn':'');
 }
 function snapAll(n){
@@ -3352,6 +3352,7 @@ function startScan(mode){
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
   if(b.id==='recipeAdd'){openRecipeEditor('');return;}
+  if(b.id==='importRecipes'){openImport('recipe');return;}
   if(b.id==='recipeIngredientAdd'){$('recipeIngredientRows').appendChild(recipeIngredientRow({}));return;}
   if(b.classList.contains('recipe-remove')){var row=b.closest('.recipe-edit-row');if(row)row.remove();return;}
   if(b.id==='recipeSave'){try{saveRecipeEditor();}catch(err){$('recipeDlgMsg').textContent=err.message||'Check the ingredient amounts.';}return;}
@@ -3455,8 +3456,8 @@ document.addEventListener('click',function(e){
 });
 
 /* ---------- start ---------- */
-var hadSettings=false,had={drinks:false,beans:false};
-try{hadSettings=localStorage.getItem(KEY)!==null;had.drinks=localStorage.getItem(LKEYS.drinks)!==null;had.beans=localStorage.getItem(LKEYS.beans)!==null;}catch(e){}
+var hadSettings=false,had={drinks:false,beans:false,customdrinks:false,addins:false,recipes:false};
+try{hadSettings=localStorage.getItem(KEY)!==null;Object.keys(LKEYS).forEach(function(k){had[k]=localStorage.getItem(LKEYS[k])!==null;});}catch(e){}
 resetState();load();autoYield();
 $('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+k+'">'+MILKS[k].n+'</option>';}).join('');
 $('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
