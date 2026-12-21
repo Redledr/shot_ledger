@@ -919,7 +919,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
             <button type="button" data-set="dir" data-val="finer">Finer</button>
           </div>
         </div>
-      </div>
       <div class="field">
         <span class="small muted" id="guLabel">My grinder doses by</span>
         <div class="seg" role="group" aria-labelledby="guLabel">
@@ -2154,8 +2153,10 @@ document.addEventListener('pointerdown',function(e){
 },{passive:true});
 $('settingsOpen').addEventListener('click',function(){showModalDlg('settingsDlg');});
 $('settingsClose').addEventListener('click',function(){hideModalDlg('settingsDlg');});
-$('settingsDlg').addEventListener('click',function(e){
-  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  var dlg=$('settingsDlg');
+  if(!b||!dlg||!dlg.contains(b))return;
   if(b.id==='gEdit'){e.preventDefault();openSetup(s.grinderId);}
   else if(b.id==='gNew'){e.preventDefault();openSetup();}
   else if(b.id==='gDelete'){e.preventDefault();deleteGrinder();}
@@ -3332,6 +3333,12 @@ function setTab(name){
 }
 (function(){
   var nav=document.querySelector('.tabs');if(!nav)return;
+  nav.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-tab]'):null;
+    if(!b||!nav.contains(b))return;
+    e.preventDefault();
+    setTab(b.dataset.tab);
+  });
   nav.addEventListener('keydown',function(e){
     var k=e.key,i=TAB_ORDER.indexOf(curTab),n=TAB_ORDER.length,t=-1;
     if(k==='ArrowDown'||k==='ArrowRight')t=(i+1)%n;
@@ -3352,12 +3359,16 @@ function setTab(name){
       ticking=false;
       var pages=document.querySelectorAll('.pages>.page');
       if(!pages.length)return;
-      var anchor=Math.max(100,Math.min((window.innerHeight||700)*0.38,260));
-      var current=pages[0].dataset.page||'overview',best=-Infinity;
+      var anchor=Math.max(110,Math.min((window.innerHeight||700)*0.42,320));
+      var current=pages[0].dataset.page||'overview',bestDistance=Infinity;
       for(var i=0;i<pages.length;i++){
         var r=pages[i].getBoundingClientRect();
-        if(r.top<=anchor&&r.bottom>anchor){current=pages[i].dataset.page;best=Infinity;break;}
-        if(r.top<=anchor&&r.top>best){best=r.top;current=pages[i].dataset.page;}
+        var distance=(r.top<=anchor&&r.bottom>=anchor)?0:
+          (anchor<r.top?r.top-anchor:anchor-r.bottom);
+        if(distance<bestDistance){
+          bestDistance=distance;
+          current=pages[i].dataset.page||current;
+        }
       }
       currentPage=current;
       if(current&&current!==curTab)markTab(current);
