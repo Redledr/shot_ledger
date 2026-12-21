@@ -1018,14 +1018,10 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <div class="beanfields">
       <div class="field"><label for="qBrand" class="small muted">Brand / roaster</label><input id="qBrand" class="txt" list="brandList" maxlength="40" placeholder="e.g. Starbucks"></div>
       <div class="field"><label for="qCoffee" class="small muted">Coffee name</label><input id="qCoffee" class="txt" list="beanList" maxlength="60" placeholder="e.g. Pike Place Roast"></div>
-      <div class="field">
-        <label for="qBarcode" class="small muted">Barcode (optional)</label>
-        <div class="row" style="justify-content:flex-start;gap:6px">
-          <input id="qBarcode" class="txt" style="flex:1;min-width:100px" inputmode="numeric" maxlength="30" placeholder="EAN / UPC on the bag">
-          <button type="button" id="qScan" class="mini">Scan</button>
-          <button type="button" id="qLookup" class="mini">Look up</button>
-        </div>
-      </div>
+      <div class="field"><label for="qPrice" class="small muted">Bag price ($)</label><input id="qPrice" class="txt" inputmode="decimal"></div>
+      <div class="field"><label for="qBagWeight" class="small muted">Bag weight (g)</label><input id="qBagWeight" class="txt" inputmode="decimal"></div>
+      <div class="field"><label for="qRemaining" class="small muted">Current weight remaining (g)</label><input id="qRemaining" class="txt" inputmode="decimal" placeholder="Defaults to full bag weight"></div>
+      <div class="field"><label for="qRebuyAt" class="small muted">Rebuy reminder at (g)</label><input id="qRebuyAt" class="txt" inputmode="decimal" value="50"></div>
       <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="">Choose…</option><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
       <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="">Choose…</option><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
       <div class="field"><label for="qBestBy" class="small muted">Best by</label><input id="qBestBy" class="txt" type="date"></div>
@@ -2126,11 +2122,9 @@ function appendPullForDrink(data){
   var id=s.beanId||'', b=id?beanEntries.filter(function(x){return x.id===id;})[0]:null;
   if(!b)b=findBean((s.bean||'').trim());
   if(!b)return;
-  var hist=b.history.slice(), last=hist[hist.length-1];
+  var hist=b.history||[], last=hist[hist.length-1];
   if(last&&Math.abs(Date.now()-(last.at||0))<60000&&last.dose===r1(s.dose)&&last.yield===r1(s.yield))return;
-  hist.push({dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()});
-  if(hist.length>40)hist=hist.slice(-40);
-  bcol.doc(b.id).update({history:hist,updatedAt:Date.now()}).then(function(){renderBeanList();}).catch(function(){});
+  applyBeanDose(b,{dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()}).then(function(){renderBeanList();}).catch(function(){});
 }
 function saveDrink(){
   if(!col||busy||readOnly)return;
@@ -2562,6 +2556,7 @@ function historyBox(b){
   clear.setAttribute('aria-label','Clear pull history for '+b.name);clear.style.marginTop='6px';wrap.appendChild(clear);
   return wrap;
 }
+function applyBeanDose(b,rec){var h=(b.history||[]).slice();h.push(rec);if(h.length>40)h=h.slice(-40);var p={history:h,updatedAt:Date.now()};if(b.remainingG!=null&&isFinite(+b.remainingG))p.remainingG=Math.max(0,Math.round((+b.remainingG-(+rec.dose||0))*10)/10);return bcol.doc(b.id).update(p);}
 function logPull(){
   if(!bcol||bBusy||readOnly){setMsg('shotMsg','The bean ledger is not ready yet.','bad');return;}
   if(!valid()){setMsg('shotMsg','Enter a dose and a yield first.','bad');return;}
@@ -2572,8 +2567,7 @@ function logPull(){
   function done(){bBusy=false;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
   function fail(){bBusy=false;setMsg('shotMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
   if(b){
-    var hist=b.history.slice();hist.push(rec);if(hist.length>40)hist=hist.slice(-40);
-    bBusy=true;bcol.doc(b.id).update({history:hist,updatedAt:Date.now()}).then(done).catch(fail);
+    bBusy=true;applyBeanDose(b,rec).then(done).catch(fail);
   }else{
     if(beanEntries.length>=200){setMsg('shotMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
     var brand=(s.brand||'').trim().slice(0,40);
@@ -2723,6 +2717,790 @@ function renderBeanList(){
     det.appendChild(sum);
     var body=el('div','entrybody');
     body.appendChild(el('p','em',beanMeta(b)));
+    if(b.remainingG!=null){body.appendChild(el('p','em',nn(b.remainingG)+' g remaining'+(b.bagWeight?' of '+nn(b.bagWeight)+' g':'')+(b.price!=null?' · 
+    var by=bestByText(b.bestBy);
+    if(by)body.appendChild(el('p','em '+bestByClass(b.bestBy),by));
+    if(b.history.length)body.appendChild(historyBox(b));
+    var acts=el('div','acts');
+    function btn(label,act,cls){var x=el('button',cls||'mini',label);x.type='button';x.dataset.bact=act;x.dataset.id=b.id;x.dataset.key=b.id+':'+act;x.disabled=bBusy;return x;}
+    if(confirmBean===b.id){
+      acts.appendChild(el('span','small muted','Delete these beans?'));
+      acts.appendChild(btn('Yes, delete','delete','mini danger'));
+      acts.appendChild(btn('Keep them','cancel'));
+    }else{
+      acts.appendChild(iconBtn('bact','use',b.id,b.id+':use','Use these beans','use'));
+      acts.appendChild(iconBtn('bact','sharebean',b.id,b.id+':sharebean','Share these beans','share'));
+      if(!readOnly)acts.appendChild(iconBtn('bact','edit',b.id,b.id+':edit','Edit these beans','edit'));
+      if(!readOnly)acts.appendChild(iconBtn('bact','ask',b.id,b.id+':ask','Delete these beans','trash'));
+    }
+    body.appendChild(acts);det.appendChild(body);li.appendChild(det);frag.appendChild(li);
+  });
+  box.appendChild(frag);
+  if(bFocus){var f=box.querySelector('[data-key="'+bFocus+'"]');if(f)f.focus();bFocus=null;}
+}
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;
+  if(!b)return;
+  if(b.id==='shareItemCopy'){copyText($('shareItemText').textContent,'shareItemMsg','Code copied.');return;}
+  if(b.id==='shareItemClose'){hideModalDlg('shareItemDlg');return;}
+  if(b.id==='shareItemNative'){
+    if(navigator.share&&activeSharePayload)navigator.share({title:activeShareTitle,text:JSON.stringify(activeSharePayload)}).catch(function(){});
+    else copyText($('shareItemText').textContent,'shareItemMsg','Share data copied.');
+    return;
+  }
+  if(b.id==='toastUndo'){var fn=toastUndo;hideToast();if(fn)fn();return;}
+  if(b.id==='toastClose'){hideToast();return;}
+  if(b.dataset.goPage){setTab(b.dataset.goPage);return;}
+  if(b.id==='pantryAdd'){openAddinDlg('other');return;}
+  if(b.id==='buildOpen'){showModalDlg('buildDlg');return;}
+  if(b.id==='rateOpen'){showModalDlg('rateDlg');return;}
+  if(b.id==='rateDone'){hideModalDlg('rateDlg');return;}
+  if(b.id==='buildClose'){hideModalDlg('buildDlg');return;}
+  if(b.id==='cuAddField'){$('cuFields').appendChild(cuFieldRow('',''));return;}
+  if(b.classList.contains('cuRemove')){b.parentNode.remove();return;}
+  if(b.id==='cuSave'){saveCustomDlg();return;}
+  if(b.id==='aiSave'){saveAddinDlg();return;}
+  if(b.id==='aiDelete'){deleteAddin();return;}
+  if(b.id==='aiCancel'){hideModalDlg('addinDlg');return;}
+  if(b.id==='cuUseBuild'){cuBuildSnapshot=currentBuildConfig();$('cuBuildSummary').textContent=buildSummaryText(cuBuildSnapshot);return;}
+  if(b.id==='cuCancel'){hideModalDlg('customDlg');return;}
+  if(b.id==='cuDelete'){deleteCustom();return;}
+  if(b.id==='tourNext'){tourNext();return;}
+  if(b.id==='tourSkip'){tourEnd();return;}
+  if(b.dataset.closeDlg){hideModalDlg(b.dataset.closeDlg);return;}
+  if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
+  if(b.id==='logShotBottom'){logPull();return;}
+  if(b.dataset.histDel){deleteHistoryPull(b.dataset.bid,parseInt(b.dataset.histDel,10));return;}
+  if(b.dataset.histClear){clearHistory(b.dataset.histClear);return;}
+  if(b.id==='beanWrite'){saveSettingsToBean();return;}
+  if(b.id==='beanAddInline'){openBeanDlg();return;}
+  if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
+  if(b.dataset.stockStep){stepStock(b.dataset.stockStep,+b.dataset.d);return;}
+  if(b.dataset.addinStep){stepAddin(b.dataset.addinStep,+b.dataset.d);return;}
+  if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
+  if(b.dataset.aicat){$('aiCategory').value=b.dataset.aicat;syncAiCatButtons();renderAiList();return;}
+  if(b.dataset.aiEdit){var ae=findAddin(b.dataset.aiEdit);if(ae)openAddinDlg(ae.category,ae.id);return;}
+  if(b.dataset.help){openHelp(b.dataset.help);return;}
+  if(b.id==='helpClose'){hideModalDlg('helpDlg');return;}
+  if(b.id==='beanPickBtn'){renderBeanPickList();showModalDlg('beanPickDlg');return;}
+  if(b.id==='beanPickClose'){hideModalDlg('beanPickDlg');return;}
+  if(b.dataset.beanpick!==undefined){var bp=$('beanPick');bp.value=b.dataset.beanpick;bp.dispatchEvent(new Event('change'));hideModalDlg('beanPickDlg');return;}
+  if(b.id==='ratioHelp'){showModalDlg('ratioHelpDlg');return;}
+  if(b.id==='ratioHelpClose'){hideModalDlg('ratioHelpDlg');return;}
+  if(b.dataset.impmode){setImportMode(b.dataset.impmode);return;}
+  if(b.id==='importBeans'){openImport('bean');return;}
+  if(b.id==='importDrinks'){openImport('drink');return;}
+  if(b.id==='importSettings'){openImport('settings');return;}
+  if(b.id==='importScan'){startScan('qr');return;}
+  if(b.id==='importGo'){doImport();return;}
+  if(b.id==='importClose'){hideModalDlg('importDlg');return;}
+  if(b.id==='scanStop'){stopScan();}
+  else if(b.id==='recipeCopy'){recipeCopy();}
+  else if(b.dataset.tag){
+    var i=draftTags.indexOf(b.dataset.tag);
+    if(i>=0)draftTags.splice(i,1);else draftTags.push(b.dataset.tag);
+    renderSave();
+  }else if(b.dataset.sort){
+    sortBy=b.dataset.sort;renderLog();
+  }else if(b.dataset.act){
+    var a=b.dataset.act, id=b.dataset.id;
+    if(a==='load')loadEntry(id);
+    else if(a==='edit')startEdit(id);
+    else if(a==='sharedrink')shareDrinkEntry(id);
+    else if(a==='ask'){confirmId=id;focusKey=id+':delete';renderLog();}
+    else if(a==='cancel'){confirmId=null;focusKey=id+':ask';renderLog();}
+    else if(a==='delete')deleteEntry(id);
+  }else if(b.dataset.bact){
+    var ba=b.dataset.bact, bid=b.dataset.id;
+    if(ba==='use'){var be=beanEntries.filter(function(x){return x.id===bid;})[0];if(be){lastBean='';applyBean(be,true);}}
+    else if(ba==='edit'){editBean(bid);}
+    else if(ba==='sharebean'){shareBeanEntry(bid);}
+    else if(ba==='ask'){confirmBean=bid;bFocus=bid+':delete';renderBeanList();}
+    else if(ba==='cancel'){confirmBean=null;bFocus=bid+':ask';renderBeanList();}
+    else if(ba==='delete')deleteBean(bid);
+  }else if(b.id==='beanQuick'||b.id==='beanQuickLedger'){openBeanDlg('add');
+  }else if(b.id==='qSave'){saveBeanDialog();
+  }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
+  }else if(b.id==='gEdit'){openSetup(s.grinderId);
+  }else if(b.id==='gNew'){openSetup();
+  }else if(b.id==='gDelete'){deleteGrinder();
+  }else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);
+  }else if(b.id==='gSave'){saveGrinder();
+  }else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();
+  }else if(b.id==='saveBtn'){
+    if(editId)updateDrink();else saveDrink();
+  }else if(b.id==='cancelEdit'){
+    resetDraft();setMsg('saveMsg','');renderSave();
+  }
+});
+$('saveRate').addEventListener('input',showRate);
+$('aiCategory').addEventListener('change',renderAiList);
+$('beanSearch').addEventListener('input',renderBeanList);
+$('beanSort').addEventListener('change',renderBeanList);
+$('logSearch').addEventListener('input',renderLog);
+['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+var ALL_DLGS=['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'];
+ALL_DLGS.forEach(function(id){
+  var d=$(id);if(!d)return;
+  d.addEventListener('click',function(ev){if(ev.target===d)hideModalDlg(id);});
+  if(!d.querySelector('.dlgx')){
+    var x=el('button','dlgx','\u00D7');x.type='button';x.dataset.closeDlg=id;
+    x.title='Close';x.setAttribute('aria-label','Close');d.insertBefore(x,d.firstChild);
+  }
+});
+
+var modalScrollY=0,modalScrollLocked=false;
+function restoreModalScroll(){
+  if(!modalScrollLocked)return;
+  document.body.classList.remove('modal');document.body.style.top='';
+  modalScrollLocked=false;
+  window.scrollTo({top:modalScrollY,left:0,behavior:'instant'});
+}
+function syncModalClass(){
+  var any=!!document.querySelector('dialog[open]');
+  if(any&&!modalScrollLocked){
+    modalScrollY=window.scrollY||window.pageYOffset||0;
+    document.body.style.top='-'+modalScrollY+'px';
+    document.body.classList.add('modal');modalScrollLocked=true;
+  }else if(!any&&modalScrollLocked){restoreModalScroll();}
+}
+function showModalDlg(id){
+  var d=$(id);if(!d||d.open)return;
+  if(!modalScrollLocked){
+    modalScrollY=window.scrollY||window.pageYOffset||0;
+    document.body.style.top='-'+modalScrollY+'px';
+    document.body.classList.add('modal');modalScrollLocked=true;
+  }
+  try{if(d.showModal)d.showModal();else d.setAttribute('open','');}
+  catch(err){if(!document.querySelector('dialog[open]'))restoreModalScroll();throw err;}
+  syncModalClass();
+}
+function hideModalDlg(id){
+  var d=$(id);if(!d||!d.open)return;
+  if(d.close)d.close();else d.removeAttribute('open');
+  syncModalClass();
+}
+var dlgMode='add', dlgBeanId='', beanAutofillLock=false;
+function openBeanDlg(mode,id){
+  if(readOnly)return;
+  dlgMode=mode;dlgBeanId=id||'';
+  var b=(mode==='edit')?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:null;
+  if(mode==='edit'&&!b)return;
+  $('beanDlgTitle').textContent=b?'Edit bean':'Add a bean';
+  $('qSave').textContent=b?'Update bean':'Save and use';
+  $('beanDlgNote').textContent=b?'Changes are saved to this bean only.':'Uses the current grind and dose unless you change them.';
+  $('qPrice').value=b&&b.price!=null?nn(b.price):'';
+  $('qBagWeight').value=b&&b.bagWeight!=null?nn(b.bagWeight):'';
+  $('qRemaining').value=b&&b.remainingG!=null?nn(b.remainingG):'';
+  $('qRebuyAt').value=b&&b.rebuyAtG!=null?nn(b.rebuyAtG):'50';
+  beanAutofillLock=!!b;
+  $('qBrand').value=b?(b.brand||''):'';
+  $('qCoffee').value=b?(b.coffee||b.name||''):'';
+  $('qType').value=b?(b.beanType||''):'';
+  $('qRoast').value=b?(b.roast||''):'';
+  $('qBestBy').value=b?(b.bestBy||''):'';
+  $('qCaf').value=b?(b.caf||'regular'):'regular';
+  $('qGrind').value=b?(b.grind!==null&&b.grind!==undefined?nn(b.grind):''):(isFinite(s.grind)?nn(s.grind):'');
+  $('qAmt').value=b?(b.gAmt>0?nn(b.gAmt):''):(s.gAmt>0?nn(s.gAmt):'');
+  $('qUnit').value=b?(b.gUnit||'sec'):(s.gUnit||'sec');
+  $('qDose').value=b?(b.dose>0?f1(b.dose):''):(s.dose>0?f1(s.dose):'');
+  setMsg('beanDlgMsg','');
+  showModalDlg('beanDlg');
+}
+function autofillBeanFromLedger(){
+ if(beanAutofillLock)return;var nm=String($('qCoffee').value||'').trim().toLowerCase(),br=String($('qBrand').value||'').trim().toLowerCase();if(!nm)return;
+ var b=beanEntries.filter(function(x){return String(x.coffee||'').trim().toLowerCase()===nm&&(!br||String(x.brand||'').trim().toLowerCase()===br);}).sort(function(x,y){return (y.updatedAt||y.savedAt||0)-(x.updatedAt||x.savedAt||0);})[0];if(!b)return;
+ $('qBrand').value=b.brand||'';$('qType').value=b.beanType||'';$('qRoast').value=b.roast||'';$('qCaf').value=b.caf||'regular';$('qGrind').value=b.grind!=null?nn(b.grind):'';$('qAmt').value=b.gAmt>0?nn(b.gAmt):'';$('qUnit').value=b.gUnit||'sec';$('qDose').value=b.dose>0?f1(b.dose):'';
+ setMsg('beanDlgMsg','Matched local bean details. Best-by date and bag inventory are not copied.','ok');
+}
+$('qCoffee').addEventListener('input',function(){beanAutofillLock=false;autofillBeanFromLedger();});
+$('qBrand').addEventListener('input',function(){beanAutofillLock=false;autofillBeanFromLedger();});
+function saveBeanDialog(){
+  if(!bcol||busy||readOnly)return;
+  var nm=$('qCoffee').value.trim().slice(0,60);
+  if(!nm){setMsg('beanDlgMsg','Enter a coffee name first.','bad');return;}
+  var brand=$('qBrand').value.trim().slice(0,40);
+  var gv=parseFloat(String($('qGrind').value).replace(',','.').trim());
+  var av=parseFloat(String($('qAmt').value).replace(',','.').trim());
+  var dv=parseFloat(String($('qDose').value).replace(',','.').trim());
+  var price=parseFloat(String($('qPrice').value).replace(',','.').trim());
+  var bagWeight=parseFloat(String($('qBagWeight').value).replace(',','.').trim());
+  var remRaw=String($('qRemaining').value).replace(',','.').trim(), remaining=remRaw===''?bagWeight:parseFloat(remRaw);
+  var rebuyAt=parseFloat(String($('qRebuyAt').value).replace(',','.').trim());
+  if((String($('qPrice').value).trim()!==''&&(!isFinite(price)||price<0))||(String($('qBagWeight').value).trim()!==''&&(!isFinite(bagWeight)||bagWeight<=0))||(remRaw!==''&&(!isFinite(remaining)||remaining<0))||(isFinite(bagWeight)&&isFinite(remaining)&&remaining>bagWeight)){setMsg('beanDlgMsg','Check price and weights. Remaining weight cannot exceed bag weight.','bad');return;}
+    var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),brand:brand,coffee:nm,price:(isFinite(price)?price:null),bagWeight:(isFinite(bagWeight)&&bagWeight>0?bagWeight:null),remainingG:(isFinite(remaining)&&remaining>=0?remaining:null),rebuyAtG:(isFinite(rebuyAt)&&rebuyAt>=0?rebuyAt:50),
+    bestBy:$('qBestBy').value||'',beanType:$('qType').value||'',roast:$('qRoast').value||'',
+    caf:($('qCaf').value==='decaf'?'decaf':'regular'),
+    grind:(isFinite(gv)?gv:null),gAmt:(av>0?av:null),gUnit:($('qUnit').value==='cups'?'cups':'sec'),
+    dose:(dv>0&&dv<=60?dv:null),updatedAt:Date.now()};
+  busy=true;
+  var editing=(dlgMode==='edit'&&dlgBeanId);
+  var ex=editing?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:null;
+  if(ex){
+    data.history=ex.history;
+    bcol.doc(ex.id).update(data).then(done).catch(fail);
+  }else{
+    if(beanEntries.length>=200){busy=false;setMsg('beanDlgMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
+    data.savedAt=Date.now();data.history=[];
+    bcol.add(data).then(done).catch(fail);
+  }
+  function done(){
+    busy=false;
+    if(!editing){
+      var found=findBean(nm);
+      if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();setAllInputs();}
+    }
+    hideModalDlg('beanDlg');
+    buzz(HAP.ok);setMsg('beanMsg',(editing?'Updated ':'Saved ')+nm+'.','ok');
+    update();renderBeanList();
+  }
+  function fail(){busy=false;buzz(HAP.bad);setMsg('beanDlgMsg','Could not save these beans. Try again.','bad');}
+}
+var cuEditId='';
+function cuFieldRow(label,value){
+  var row=el('div','customrow');
+  var a=el('input');a.className='txt cuLabel';a.placeholder='Label';a.maxLength=30;a.value=label||'';
+  var b=el('input');b.className='txt cuValue';b.placeholder='Value';b.maxLength=60;b.value=value||'';
+  var x=el('button','mini cuRemove','\u00D7');x.type='button';x.setAttribute('aria-label','Remove field');
+  row.appendChild(a);row.appendChild(b);row.appendChild(x);return row;
+}
+var cuBuildSnapshot=null;
+function currentBuildConfig(){return {size:s.size,mode:s.mode,milk:s.milk,ice:s.ice,addins:s.addins.map(function(x){return {id:x.id,servings:x.servings};})};}
+function buildSummaryText(b){
+  if(!b)return 'No saved build yet.';
+  var sz=SIZE_LABEL[b.size]||'', md=b.mode==='iced'?'Iced':'Hot', mk=(MILKS[b.milk]||{}).n||'';
+  return [sz,md,mk,(b.addins&&b.addins.length?b.addins.length+' add-in'+(b.addins.length>1?'s':''):'')].filter(function(x){return !!x;}).join(' \u00B7 ');
+}
+function applyCustomBuild(d){
+  var b=d&&d.build;if(!b)return;
+  if(['short','tall','grande','venti'].indexOf(b.size)>=0)s.size=b.size;
+  if(b.mode==='hot'||b.mode==='iced')s.mode=b.mode;
+  if(MILKS[b.milk])s.milk=b.milk;
+  if(['light','regular','extra'].indexOf(b.ice)>=0)s.ice=b.ice;
+  if(Array.isArray(b.addins))s.addins=b.addins.filter(function(x){return x&&typeof x.id==='string'&&x.servings>0;}).slice(0,20).map(function(x){return {id:x.id.slice(0,40),servings:Math.min(9,Math.round(x.servings)||1)};});
+}
+function openCustomDlg(id){
+  if(!ccol||readOnly)return;
+  cuEditId=id||'';
+  var c=id?customDrinks.filter(function(x){return x.id===id;})[0]:null;
+  $('customDlgTitle').textContent=c?'Edit custom drink':'Add a custom drink';
+  $('cuName').value=c?c.name:'';
+  $('cuShots').value=c?String(c.shots):'2';
+  $('cuTags').value=c?c.tags.join(', '):'';
+  cuBuildSnapshot=c&&c.build?c.build:currentBuildConfig();
+  $('cuBuildSummary').textContent=buildSummaryText(cuBuildSnapshot);
+  $('cuDelete').hidden=!c;
+  $('cuMsg').textContent='';
+  var box=$('cuFields');box.textContent='';
+  if(c&&c.fields.length)c.fields.forEach(function(f){box.appendChild(cuFieldRow(f.label,f.value));});
+  else box.appendChild(cuFieldRow('',''));
+  showModalDlg('customDlg');
+  $('cuName').focus();
+}
+function saveCustomDlg(){
+  if(!ccol||busy||readOnly)return;
+  var nm=$('cuName').value.trim().slice(0,60);
+  if(!nm){setMsg('cuMsg','Give the drink a name first.','bad');return;}
+  var sh=Math.round(parseFloat($('cuShots').value));
+  if(!isFinite(sh)||sh<1||sh>12){setMsg('cuMsg','Shots must be between 1 and 12.','bad');return;}
+  var fields=[];
+  Array.prototype.slice.call($('cuFields').children).forEach(function(row){
+    var l=row.querySelector('.cuLabel').value.trim().slice(0,30);
+    var v=row.querySelector('.cuValue').value.trim().slice(0,60);
+    if(l||v)fields.push({label:l,value:v});
+  });
+  var tags=$('cuTags').value.split(',').map(function(t){return t.trim().slice(0,30);}).filter(function(t){return !!t;}).slice(0,8);
+  var data={name:nm,shots:sh,fields:fields,tags:tags,build:cuBuildSnapshot||currentBuildConfig(),updatedAt:Date.now()};
+  busy=true;
+  var ex=cuEditId?customDrinks.filter(function(x){return x.id===cuEditId;})[0]:null;
+  var pr;
+  if(ex)pr=ccol.doc(ex.id).update(data);
+  else{data.savedAt=Date.now();pr=ccol.add(data);}
+  pr.then(function(){
+    busy=false;
+    var found=ex?ex:customDrinks.filter(function(x){return x.name.toLowerCase()===nm.toLowerCase();})[0];
+    buzz(HAP.ok);hideModalDlg('customDlg');
+    if(found&&!ex){s.drink='custom:'+found.id;save();}
+    update();renderDrinks();
+  }).catch(function(){busy=false;buzz(HAP.bad);setMsg('cuMsg','Could not save that drink.','bad');});
+}
+function deleteCustom(){
+  if(!ccol||busy||!cuEditId)return;
+  busy=true;
+  ccol.doc(cuEditId).delete().then(function(){
+    busy=false;buzz(HAP.tap);s.drink='latte';save();hideModalDlg('customDlg');update();renderDrinks();
+  }).catch(function(){busy=false;setMsg('cuMsg','Could not delete that drink.','bad');});
+}
+var TOUR_KEY='shotLedger.dev.tourSeen.v2', TOUR_STEP=-1;
+var TOUR=[
+  {tab:'overview',el:'h-overview',text:'Your overview gives you a quick snapshot of your coffee workspace and what needs attention.'},
+  {tab:'make',el:'h-shot',text:'Log espresso by weight: dose in, yield out and shot time. Your ratio updates as you dial in.'},
+  {tab:'rate',el:'h-saved-recipes',text:'Use the drink builder or save your own recipes. Ingredient weights are primary; volume equivalents are optional.'},
+  {tab:'pantry',el:'h-pantry',text:'Keep the ingredients you own here. Set a serving unit to grams and use a 1 g serving to track weighed stock.'},
+  {tab:'history',el:'h-log',text:'Your Library keeps saved drinks, bean records and grinder profiles together.'},
+  {tab:'analytics',el:'h-analytics',text:'Analytics shows your saved shot trends, ratios and consistency.'},
+  {tab:'learn',el:'h-learn',text:'Learn coffee fundamentals and protect your Shot Ledger data with regular backups.'}
+];
+var tourTimer=null;
+function tourClear(){
+  if(tourTimer){clearTimeout(tourTimer);tourTimer=null;}
+  if(TOUR_STEP>=0&&TOUR[TOUR_STEP]){var el=$(TOUR[TOUR_STEP].el);if(el)el.classList.remove('tour-hi');}
+  TOUR_STEP=-1;$('tourTip').classList.remove('show');
+}
+function tourShow(i){
+  tourClear();TOUR_STEP=i;
+  var st=TOUR[i];setTab(st.tab);
+  var el=$(st.el);if(!el){tourNext();return;}
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'});
+  tourTimer=setTimeout(function(){
+    el.classList.add('tour-hi');
+    var tx=$('tourText');tx.textContent=st.text;
+    tx.classList.remove('tour-text-in');void tx.offsetWidth;tx.classList.add('tour-text-in');
+    $('tourCount').textContent=(i+1)+' / '+TOUR.length;
+    $('tourNext').textContent=(i===TOUR.length-1?'Done':'Next');
+    $('tourTip').classList.add('show');
+    tourTimer=null;
+  },reduced?0:150);
+}
+function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
+function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
+var curTab='overview',currentPage='overview',scanStream=null,scanTimer=null;
+var TAB_ORDER=['overview','make','rate','pantry','history','analytics','learn'];
+function pagesEl(){return document.querySelector('.pages');}
+function navTabFor(name){return name;}
+function markTab(name){
+  var active=navTabFor(name);curTab=active;
+  var tb=document.querySelectorAll('button[data-tab]');
+  for(var j=0;j<tb.length;j++){
+    var on=tb[j].dataset.tab===active;
+    tb[j].classList.toggle('active',on);
+    if(on)tb[j].setAttribute('aria-current','page');else tb[j].removeAttribute('aria-current');
+    tb[j].tabIndex=on?0:-1;
+    if(on&&tb[j].scrollIntoView)tb[j].scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+}
+function setTab(name){
+  var pg=$('page-'+name);if(!pg)return;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!reduce&&name!==currentPage){
+    pg.classList.remove('motion-enter');void pg.offsetWidth;pg.classList.add('motion-enter');
+    pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
+  }
+  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);
+}
+(function(){
+  var nav=document.querySelector('.tabs');if(!nav)return;
+  nav.addEventListener('keydown',function(e){
+    var k=e.key,i=TAB_ORDER.indexOf(curTab),n=TAB_ORDER.length,t=-1;
+    if(k==='ArrowDown'||k==='ArrowRight')t=(i+1)%n;
+    else if(k==='ArrowUp'||k==='ArrowLeft')t=(i+n-1)%n;
+    else if(k==='Home')t=0;else if(k==='End')t=n-1;
+    if(t<0)return;e.preventDefault();setTab(TAB_ORDER[t]);
+    var b=nav.querySelector('[data-tab="'+TAB_ORDER[t]+'"]');if(b)b.focus();
+  });
+  var toggle=$('railToggle');
+  try{if(localStorage.getItem('shotLedger.dev.rail')==='expanded')nav.classList.add('expanded');}catch(e){}
+  function syncRail(){var on=nav.classList.contains('expanded');document.body.classList.toggle('nav-expanded',on);toggle.setAttribute('aria-expanded',on?'true':'false');toggle.setAttribute('aria-label',on?'Collapse navigation':'Expand navigation');toggle.title=on?'Collapse navigation':'Expand navigation';var label=toggle.querySelector('.nav-label');if(label)label.textContent=on?'Collapse navigation':'Expand navigation';}
+  toggle.addEventListener('click',function(){nav.classList.toggle('expanded');syncRail();try{localStorage.setItem('shotLedger.dev.rail',nav.classList.contains('expanded')?'expanded':'collapsed');}catch(e){}});
+  syncRail();
+  var ticking=false;
+  window.addEventListener('scroll',function(){
+    if(ticking)return;ticking=true;
+    requestAnimationFrame(function(){
+      ticking=false;var current='overview';
+      document.querySelectorAll('.pages>.page').forEach(function(pg){if(pg.getBoundingClientRect().top<=170)current=pg.dataset.page;});
+      currentPage=current;
+      current=navTabFor(current);
+      if(current&&current!==curTab)markTab(current);
+    });
+  },{passive:true});
+})();
+function copyText(txt,msgId,okMsg){
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{document.execCommand('copy');setMsg(msgId,okMsg,'ok');}catch(e){setMsg(msgId,'Copy failed. Select the text and copy it by hand.','bad');}
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){setMsg(msgId,okMsg,'ok');},fallback);
+  else fallback();
+}
+var importKind='bean', importMode='qr';
+function setImportMode(mode){
+  importMode=mode;
+  $('importQrWrap').hidden=(mode!=='qr');
+  $('importTextWrap').hidden=(mode!=='text');
+  var bs=document.querySelectorAll('button[data-impmode]');
+  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i].dataset.impmode===mode?'true':'false');
+  if(mode==='text')setTimeout(function(){$('importText').focus();},0);
+}
+function importDone(msg){hideModalDlg('importDlg');showToast(msg);}
+function openImport(kind){
+  importKind=kind||'bean';
+  var titles={bean:'Import beans',drink:'Import a drink',recipe:'Import a recipe',settings:'Import settings'};
+  $('importTitle').textContent=titles[importKind]||'Import';
+  $('importText').value='';setMsg('importMsg','');setImportMode('qr');
+  showModalDlg('importDlg');
+}
+function doImport(){
+  var raw=($('importText').value||'').trim(),o;
+  try{o=JSON.parse(raw);}catch(e){setMsg('importMsg','That is not a code. Paste the whole code text.','bad');return;}
+  if(!o||o.app!=='shot-ledger-share'||(o.v!==1&&o.v!==2)){setMsg('importMsg','That code is from something else.','bad');return;}
+  if(o.kind==='settings'&&o.settings&&typeof o.settings==='object'){
+    applyObj(o.settings);s.touched=true;setAllInputs();save();update();
+    importDone('Settings imported.');return;
+  }
+  if(o.kind==='bean'&&typeof o.name==='string'){
+    if(!bcol||readOnly){setMsg('importMsg','Bean ledger is not available.','bad');return;}
+    var nm=o.name.slice(0,60);
+    if(findBean(nm)){setMsg('importMsg','You already have beans by that name.','bad');return;}
+    var brand=String(o.brand||'').slice(0,40);
+    var coffee=(typeof o.coffee==='string'&&o.coffee)?o.coffee.slice(0,60):nm;
+    var full=((brand?brand+' \u00B7 ':'')+coffee).slice(0,100);
+    var data={name:full,barcode:String(o.barcode||'').slice(0,30),brand:brand,coffee:coffee,bestBy:(/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):''),beanType:(o.beanType===''||['arabica','robusta','variety'].indexOf(o.beanType)>=0)?o.beanType:'arabica',roast:(o.roast===''||ROASTS.indexOf(o.roast)>=0)?o.roast:'medium',caf:o.caf==='decaf'?'decaf':'regular',grind:(isFinite(+o.grind)?+o.grind:null),gAmt:(+o.gAmt>0?+o.gAmt:null),gUnit:(o.gUnit==='cups'?'cups':'sec'),dose:(+o.dose>0&&+o.dose<=60?+o.dose:null),savedAt:Date.now(),updatedAt:Date.now(),history:[]};
+    bcol.add(data).then(function(){importDone('Added '+nm+' to your bean ledger.');renderBeanList();}).catch(function(){setMsg('importMsg','Could not save these beans.','bad');});
+    return;
+  }
+  if(o.kind==='drink'&&o.settings&&typeof o.settings==='object'){
+    if(!col||readOnly){setMsg('importMsg','Drink ledger is not available.','bad');return;}
+    var d2={name:String(o.name||'Shared drink').slice(0,80),rating:0,tags:[],notes:'',savedAt:Date.now(),settings:o.settings,summary:(o.summary&&typeof o.summary==='object')?o.summary:{},drink:(typeof o.drink==='string'?o.drink:''),drinkName:''};
+    col.add(d2).then(function(){importDone('Added the drink to your log.');renderLog();}).catch(function(){setMsg('importMsg','Could not save the drink.','bad');});
+    return;
+  }
+  if(o.kind==='recipe'&&typeof o.name==='string'&&Array.isArray(o.ingredients)){
+    if(!rcol){setMsg('importMsg','Recipe storage is not available.','bad');return;}
+    var safeIngredients=o.ingredients.slice(0,60).filter(function(x){return x&&typeof x.name==='string';}).map(function(x){return {name:String(x.name).slice(0,80),grams:(x.grams===null||x.grams===undefined)?null:(isFinite(+x.grams)&&+x.grams>0?Math.min(5000,+x.grams):null),volume:String(x.volume||'').slice(0,50)};});
+    if(!safeIngredients.length){setMsg('importMsg','This shared recipe has no valid ingredients.','bad');return;}
+    rcol.add({name:String(o.name).slice(0,80),ingredients:safeIngredients,steps:Array.isArray(o.steps)?o.steps.slice(0,30).map(function(x){return String(x).slice(0,500);}):[],notes:'',createdAt:Date.now(),updatedAt:Date.now()}).then(function(){importDone('Recipe added to your saved recipes.');}).catch(function(){setMsg('importMsg','Could not save this recipe.','bad');});return;
+  }
+  setMsg('importMsg','That code is missing something.','bad');
+}
+function recipeCopy(){
+  var d=curDrink(),b=build(d),st=steps(d,b);
+  var txt=SIZE_LABEL[s.size]+' '+d.name+'\n'+f1(s.dose)+' g in, '+f1(b.E)+' g out, '+(s.time>0?nn(s.time)+' s':'time not set')+'\n'+
+    (beanLine()?beanLine()+'\n':'')+st.map(function(x,i){return (i+1)+'. '+x;}).join('\n')+'\nAbout '+(Math.round(b.kcal/5)*5)+' kcal.';
+  showToast('Recipe copied.');
+}
+function stopScan(){
+  if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
+  if(scanControls){
+    try{if(typeof scanControls.stop==='function')scanControls.stop();else if(scanControls.then)scanControls.then(function(c){try{c.stop();}catch(e){}});}catch(e){}
+    scanControls=null;
+  }
+  if(scanReader){try{if(typeof scanReader.reset==='function')scanReader.reset();}catch(e){}scanReader=null;}
+  var v=$('scanVideo');
+  if(v){
+    try{if(v.srcObject)v.srcObject.getTracks().forEach(function(t){t.stop();});}catch(e){}
+    try{v.pause();}catch(e){}
+    v.srcObject=null;
+    try{v.removeAttribute('src');v.load();}catch(e){}
+  }
+  if(scanStream){scanStream.getTracks().forEach(function(t){t.stop();});scanStream=null;}
+  var dlg=$('scanDlg');if(dlg&&dlg.open)hideModalDlg('scanDlg');
+}
+var scanMode='qr', scanControls=null, scanDone=false, scanReader=null;
+function localBarcodeFallback(code){
+  var b=beanEntries.filter(function(x){return x.barcode&&x.barcode===code;})[0];
+  if(!b){setMsg('beanDlgMsg','No match online or in your ledger. Type the name yourself.','bad');return false;}
+  $('qBrand').value=b.brand||'';
+  $('qCoffee').value=b.coffee||b.name||'';
+  $('beanType').value=b.beanType||'';
+  $('qRoast').value=b.roast||'';
+  $('qBestBy').value=b.bestBy||'';
+  setMsg('beanDlgMsg','Found in your bean ledger: '+b.name+'.','ok');
+  return true;
+}
+var BARCACHE='shotLedger.dev.barcodeCache.v1', lookupBusy=false;
+function getBarCache(){
+  try{var m=JSON.parse(localStorage.getItem(BARCACHE)||'{}');return (m&&typeof m==='object'&&!Array.isArray(m))?m:{};}catch(e){return {};}
+}
+function saveBarCache(code,v){
+  var m=getBarCache();m[code]=v;
+  try{localStorage.setItem(BARCACHE,JSON.stringify(m));}catch(e){}
+}
+function applyLookupFields(brand,name){
+  var br=String(brand||'');
+  if(br)$('qBrand').value=br.slice(0,40);
+  if(name){
+    var nm=String(name);
+    if(br&&nm.toLowerCase().indexOf(br.toLowerCase())===0)nm=nm.slice(br.length).replace(/^[\s,\u2013\-:]+/,'');
+    $('qCoffee').value=(nm||name).slice(0,60);
+  }
+}
+function lookupBarcode(scanned){
+  if(lookupBusy)return;
+  var code=String(scanned||$('qBarcode').value||'').replace(/[^0-9]/g,'').slice(0,30);
+  if(!code){setMsg('beanDlgMsg','Enter or scan a barcode first.','bad');return;}
+  $('qBarcode').value=code;
+  var cached=getBarCache()[code];
+  if(cached&&cached.at){
+    if(cached.busy&&Date.now()-cached.at<60000){setMsg('beanDlgMsg','Open Food Facts is busy. Wait a minute, or type the name yourself.','bad');return;}
+    if(Date.now()-cached.at<30*86400000){
+      if(cached.brand||cached.coffee){applyLookupFields(cached.brand,cached.coffee);setMsg('beanDlgMsg','From your saved lookup for '+code+'.','ok');}
+      else setMsg('beanDlgMsg','No product found for '+code+' before. Type the name yourself.','bad');
+      return;
+    }
+  }
+  lookupBusy=true;
+  setMsg('beanDlgMsg','Looking up '+code+'\u2026','');
+  var finished=false;
+  function finish(brand,name,msg,cls,save){
+    if(finished)return;finished=true;lookupBusy=false;
+    if(save)saveBarCache(code,{brand:brand||'',coffee:name||'',at:Date.now()});
+    if(brand||name)applyLookupFields(brand,name);
+    setMsg('beanDlgMsg',msg,cls);
+  }
+  var timer=setTimeout(function(){
+    if(finished)return;
+    var matched=localBarcodeFallback(code);
+    if(!matched){saveBarCache(code,{busy:true,at:Date.now()});finish('','','Open Food Facts did not answer. Try again in a minute or type the name.','bad',false);}
+    else{finished=true;lookupBusy=false;}
+  },6000);
+  fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_en,brands,code,status',{mode:'cors'})
+    .then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);
+      var ct=(r.headers&&r.headers.get('content-type'))||'';
+      if(ct.indexOf('json')<0)throw new Error('not json');
+      return r.json();
+    })
+    .then(function(j){
+      clearTimeout(timer);if(finished)return;
+      var pr=(j&&j.product)||null;
+      if(j&&j.status===1&&pr){
+        var name=String(pr.product_name_en||pr.product_name||'').trim();
+        var brand=String(pr.brands||'').split(',')[0].trim();
+        if(name||brand){finish(brand,name,'Found on Open Food Facts. Check the details, then save.','ok',true);return;}
+      }
+      var matched=localBarcodeFallback(code);
+      if(!matched)finish('','','No product online for '+code+'. Type the name yourself.','bad',true);
+      else{finished=true;lookupBusy=false;saveBarCache(code,{brand:'',coffee:'',at:Date.now()});}
+    })
+    .catch(function(e){
+      clearTimeout(timer);if(finished)return;
+      var rate=String((e&&e.message)||'').indexOf('429')>=0;
+      var matched=localBarcodeFallback(code);
+      if(!matched){saveBarCache(code,{busy:true,at:Date.now()});finish('','',rate?'Open Food Facts is busy right now. Try again in a minute or type the name.':'Could not reach Open Food Facts. Type the name yourself.','bad',false);}
+      else{finished=true;lookupBusy=false;}
+    });
+}
+function startScan(mode){
+  scanMode=mode||'qr';
+  var msgId=(scanMode==='product')?'beanDlgMsg':'importMsg';
+  var v=$('scanVideo');
+  scanDone=false;
+  showModalDlg('scanDlg');
+  function done(raw){
+    if(scanDone||!raw)return;
+    scanDone=true;
+    if(scanMode==='product'){
+      var digits=String(raw).replace(/[^0-9]/g,'').slice(0,30);
+      $('qBarcode').value=digits;
+      stopScan();
+      if(digits)lookupBarcode(digits);
+      else setMsg(msgId,'That code had no barcode numbers. Try again or type it.','bad');
+    }else{
+      $('importText').value=String(raw);stopScan();doImport();
+    }
+  }
+  function useZxing(){
+    if(!window.ZXing||!ZXing.BrowserMultiFormatReader)return false;
+    try{
+      var hints=new Map();
+      if(scanMode==='product'&&ZXing.BarcodeFormat&&ZXing.DecodeHintType){
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,
+          ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);
+      }
+      scanReader=new ZXing.BrowserMultiFormatReader(hints);
+      var reader=scanReader;
+      var p=reader.decodeFromVideoDevice(undefined,v,function(result,err,controls){
+        if(result&&!scanDone){try{controls.stop();}catch(e){}done(result.getText());}
+      },{facingMode:'environment'});
+      scanControls=p;
+      if(p&&p.catch)p.catch(function(){
+        var dlg=$('scanDlg');
+        if(dlg&&dlg.open){stopScan();setMsg(msgId,'Camera could not start. Type the code instead.','bad');}
+      });
+      return true;
+    }catch(e){return false;}
+  }
+  function useDetector(){
+    if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
+    try{
+      var formats=(scanMode==='product')?['ean_13','ean_8','upc_a','upc_e','code_128']:['qr_code'];
+      if(BarcodeDetector.getSupportedFormats){
+        var ok=BarcodeDetector.getSupportedFormats().filter(function(f){return formats.indexOf(f)>=0;});
+        if(!ok.length)return false;
+        formats=ok;
+      }
+      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+        scanStream=stream;v.srcObject=stream;v.play().catch(function(){});
+        var det=new BarcodeDetector({formats:formats});
+        function tick(){
+          if(!scanStream)return;
+          det.detect(v).then(function(codes){
+            if(codes&&codes.length)done(codes[0].rawValue);
+            else scanTimer=setTimeout(tick,300);
+          }).catch(function(){if(scanStream)scanTimer=setTimeout(tick,300);});
+        }
+        tick();
+      }).catch(function(){stopScan();setMsg(msgId,'Camera could not start. Type the code instead.','bad');});
+      return true;
+    }catch(e){return false;}
+  }
+  if(!useZxing()&&!useDetector()){
+    stopScan();setMsg(msgId,'Camera scanner could not start here. Type the code instead.','bad');
+  }
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+  if(b.id==='recipeAdd'){openRecipeEditor('');return;}
+  if(b.id==='importRecipes'){openImport('recipe');return;}
+  if(b.id==='recipeIngredientAdd'){$('recipeIngredientRows').appendChild(recipeIngredientRow({}));return;}
+  if(b.classList.contains('recipe-remove')){var row=b.closest('.recipe-edit-row');if(row)row.remove();return;}
+  if(b.id==='recipeSave'){try{saveRecipeEditor();}catch(err){$('recipeDlgMsg').textContent=err.message||'Check the ingredient amounts.';}return;}
+  if(b.id==='recipeCancel'){hideModalDlg('recipeDlg');return;}
+  if(b.dataset.recipeEdit){openRecipeEditor(b.dataset.recipeEdit);return;}
+  if(b.dataset.recipeShare){shareRecipe(b.dataset.recipeShare);return;}
+  if(b.dataset.recipeDelete){var id=b.dataset.recipeDelete;if(window.confirm('Delete this saved recipe?'))rcol.doc(id).delete().then(function(){showToast('Recipe deleted.');});return;}
+});
+
+/* ---------- full backup, restore preview and stable-app migration ---------- */
+function backupObj(){
+  return {app:'shot-ledger',schemaVersion:3,appVersion:'0.4.0',exportedAt:new Date().toISOString(),stores:{
+    settings:JSON.parse(JSON.stringify(s)),drinks:JSON.parse(JSON.stringify(readAll('drinks'))),beans:JSON.parse(JSON.stringify(readAll('beans'))),
+    customdrinks:JSON.parse(JSON.stringify(readAll('customdrinks'))),addins:JSON.parse(JSON.stringify(readAll('addins'))),recipes:JSON.parse(JSON.stringify(readAll('recipes')))
+  }};
+}
+function backupCounts(plan){var out={};['drinks','beans','customdrinks','addins','recipes'].forEach(function(k){out[k]=Object.keys(plan[k]||{}).length;});return out;}
+function validMap(v){
+  if(!v||typeof v!=='object'||Array.isArray(v))return false;
+  var keys=Object.keys(v);return keys.length<=3000&&keys.every(function(id){return id!=='__proto__'&&id!=='constructor'&&id!=='prototype'&&/^[A-Za-z0-9_-]{1,80}$/.test(id)&&v[id]&&typeof v[id]==='object'&&!Array.isArray(v[id]);});
+}
+function parseBackup(raw){
+  if(typeof raw!=='string'||!raw.trim()||raw.length>5000000)throw new Error('Backup is empty or larger than 5 MB.');
+  var o;try{o=JSON.parse(raw);}catch(e){throw new Error('That file is not valid JSON.');}
+  if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='shot-ledger')throw new Error('This is not a Shot Ledger backup.');
+  var src=o.stores&&typeof o.stores==='object'?o.stores:o;
+  if(src.settings!==undefined&&(!src.settings||typeof src.settings!=='object'||Array.isArray(src.settings)))throw new Error('The settings section is malformed.');
+  var plan={settings:src.settings||null};
+  ['drinks','beans','customdrinks','addins','recipes'].forEach(function(k){var v=src[k]||{};if(!validMap(v))throw new Error('The '+k+' section is malformed. Nothing has been changed.');plan[k]=v;});
+  if(o.schemaVersion!==undefined&&(!isFinite(+o.schemaVersion)||+o.schemaVersion<1||+o.schemaVersion>3))throw new Error('This backup uses a newer or unsupported data format.');
+  return plan;
+}
+function stageBackup(raw,label){
+  try{pendingRestore=parseBackup(raw);var c=backupCounts(pendingRestore);
+    $('backupPreviewTitle').textContent=label||'Backup ready to restore';
+    $('backupPreviewSummary').textContent='Found '+c.drinks+' saved drinks, '+c.beans+' bean records, '+c.customdrinks+' custom drinks, '+c.addins+' pantry items and '+c.recipes+' saved recipes'+(pendingRestore.settings?' plus app settings.':'.');
+    $('backupPreviewPanel').hidden=false;$('backupPreviewPanel').scrollIntoView({block:'nearest',behavior:'smooth'});$('migrationMsg').textContent='';return true;
+  }catch(err){pendingRestore=null;$('backupPreviewPanel').hidden=true;$('migrationMsg').textContent=err.message;return false;}
+}
+function mergeMaps(current,incoming){
+  var out=JSON.parse(JSON.stringify(current||{})),added=0;
+  Object.keys(incoming||{}).forEach(function(id){if(!Object.prototype.hasOwnProperty.call(out,id)){out[id]=incoming[id];added++;}});
+  return {data:out,added:added};
+}
+function applyRestore(mode){
+  if(!pendingRestore)return;
+  if(mode==='replace'&&!window.confirm('Replace all data in this development app with the backup? This cannot be undone unless you have another backup.'))return;
+  var names=['drinks','beans','customdrinks','addins','recipes'],next={},added={},old={};
+  names.forEach(function(k){old[k]=localStorage.getItem(LKEYS[k]);if(mode==='replace'){next[k]=pendingRestore[k]||{};added[k]=Object.keys(next[k]).length;}else{var m=mergeMaps(readAll(k),pendingRestore[k]);next[k]=m.data;added[k]=m.added;}});
+  old.settings=localStorage.getItem(KEY);
+  var nextSettings=mode==='replace'?(pendingRestore.settings||{}):null;
+  if(mode==='merge'&&pendingRestore.settings&&!old.settings)nextSettings=pendingRestore.settings;
+  try{
+    names.forEach(function(k){localStorage.setItem(LKEYS[k],JSON.stringify(next[k]));});
+    if(nextSettings)localStorage.setItem(KEY,JSON.stringify(nextSettings));
+  }catch(err){
+    names.forEach(function(k){try{if(old[k]===null)localStorage.removeItem(LKEYS[k]);else localStorage.setItem(LKEYS[k],old[k]);}catch(ignore){}});
+    try{if(old.settings===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,old.settings);}catch(ignore){}
+    $('migrationMsg').textContent='Restore could not be completed because browser storage rejected a write. Existing data was rolled back.';return;
+  }
+  names.forEach(function(k){store_(k).mem=next[k];idbPut(k,JSON.stringify(next[k]));emit(k);});
+  if(nextSettings){resetState();applyObj(nextSettings);clean();save();setAllInputs();update();}
+  renderLog();renderBeanList();renderSavedRecipes();renderBkInfo();renderDataSummary();
+  pendingRestore=null;$('backupPreviewPanel').hidden=true;$('backupText').value='';
+  $('migrationMsg').textContent='Restore complete. Added '+added.drinks+' drinks, '+added.beans+' beans, '+added.customdrinks+' custom drinks, '+added.addins+' pantry items and '+added.recipes+' recipes.';
+  showToast('Shot Ledger data restored.');
+}
+function backupDownload(){
+  try{var obj=backupObj(),dt=new Date(),pad=function(x){return String(x).padStart(2,'0');};
+    var name='shot-ledger-backup-'+dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+'.json';
+    var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);setLast();$('migrationMsg').textContent='Backup download started. Store the file outside this browser.';renderDataSummary();
+  }catch(err){$('migrationMsg').textContent='Could not create the backup file. Try another browser or device.';}
+}
+function renderDataSummary(){
+  var el=$('dataSummary');if(!el)return;var c=backupCounts(backupObj().stores);
+  el.textContent=c.drinks+' saved drinks · '+c.beans+' bean records · '+c.addins+' pantry items · '+c.recipes+' saved recipes · '+c.customdrinks+' custom drinks';
+}
+function importStableData(){
+  try{
+    var names={drinks:'shotLedger.drinks.v1',beans:'shotLedger.beans.v1',customdrinks:'shotLedger.customdrinks.v1',addins:'shotLedger.addins.v1'};
+    var plan={settings:null,recipes:{}},rawSettings=localStorage.getItem('shotLedger.v1');
+    if(rawSettings){var settings=JSON.parse(rawSettings);if(settings&&typeof settings==='object'&&!Array.isArray(settings))plan.settings=settings;}
+    Object.keys(names).forEach(function(k){var raw=localStorage.getItem(names[k]),value=raw?JSON.parse(raw):{};if(!validMap(value))throw new Error('The released app '+k+' data is malformed.');plan[k]=value;});
+    if(!Object.keys(plan.drinks).length&&!Object.keys(plan.beans).length&&!Object.keys(plan.customdrinks).length&&!Object.keys(plan.addins).length&&!plan.settings){
+      $('migrationMsg').textContent='No released-app data was found in this browser origin. Export a backup from the released app and restore that file here.';return;
+    }
+    pendingRestore=plan;var c=backupCounts(plan);$('backupPreviewTitle').textContent='Released app data found';
+    $('backupPreviewSummary').textContent='Found '+c.drinks+' saved drinks, '+c.beans+' beans, '+c.customdrinks+' custom drinks and '+c.addins+' pantry items. Your development data will be kept if you choose Merge.';
+    $('backupPreviewPanel').hidden=false;$('backupPreviewPanel').scrollIntoView({block:'nearest',behavior:'smooth'});
+  }catch(err){$('migrationMsg').textContent='Could not read released-app data: '+err.message;}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+  if(b.id==='backupDownload'){backupDownload();return;}
+  if(b.id==='backupChoose'){$('backupFile').click();return;}
+  if(b.id==='backupPreview'){stageBackup($('backupText').value,'Pasted backup ready to restore');return;}
+  if(b.id==='restoreMerge'){applyRestore('merge');return;}
+  if(b.id==='restoreReplace'){applyRestore('replace');return;}
+  if(b.id==='restoreCancel'){pendingRestore=null;$('backupPreviewPanel').hidden=true;return;}
+  if(b.id==='importStableData'){importStableData();return;}
+});
+
+/* ---------- start ---------- */
+var hadSettings=false,had={drinks:false,beans:false,customdrinks:false,addins:false,recipes:false};
+try{hadSettings=localStorage.getItem(KEY)!==null;Object.keys(LKEYS).forEach(function(k){had[k]=localStorage.getItem(LKEYS[k])!==null;});}catch(e){}
+resetState();load();autoYield();
+$('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+k+'">'+MILKS[k].n+'</option>';}).join('');
+$('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
+setAllInputs();
+update();
+setTab('overview');
+renderLog();
+initDb();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+try{if(!localStorage.getItem(TOUR_KEY))setTimeout(function(){if(!$('tourTip').classList.contains('show'))tourShow(0);},800);}catch(e){}
+$('backupFile').addEventListener('change',function(){
+  var file=this.files&&this.files[0],input=this;if(!file)return;
+  if(file.size>5000000){$('migrationMsg').textContent='That file is larger than 5 MB.';input.value='';return;}
+  var reader=new FileReader();reader.onload=function(){stageBackup(String(reader.result||''),'Backup file ready to restore');input.value='';};
+  reader.onerror=function(){$('migrationMsg').textContent='Could not read that file.';};reader.readAsText(file);
+});
+renderDataSummary();renderBkInfo();
+/* second copy: if the browser dropped the main store but kept the mirror, bring it back */
+idbOpen(function(){
+  ['drinks','beans','customdrinks','addins','recipes'].forEach(function(n){
+    if(had[n]){idbPut(n,JSON.stringify(readAll(n)));return;}
+    idbGet(n,function(v){
+      if(!v)return;
+      try{var o=JSON.parse(v);if(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length){store_(n).mem=o;writeAll(n);emit(n);setMsg('logMsg','Restored your saved '+n+' from the browser\u2019s second copy.','ok');}}catch(e){}
+    });
+  });
+  if(hadSettings)idbPut('settings',JSON.stringify(s));
+  if(!hadSettings)idbGet('settings',function(v){
+    if(!v)return;
+    try{applyObj(JSON.parse(v));setAllInputs();save();update();}catch(e){}
+  });
+});
+})();
+</script>
+</body>
+</html>
++Number(b.price).toFixed(2):'')));if(b.rebuyAtG!=null&&b.remainingG<=b.rebuyAtG)body.appendChild(el('p','warnmsg','Rebuy reminder: '+(b.coffee||b.name)+' has '+nn(b.remainingG)+' g left.'));}
     var by=bestByText(b.bestBy);
     if(by)body.appendChild(el('p','em '+bestByClass(b.bestBy),by));
     if(b.history.length)body.appendChild(historyBox(b));
@@ -2888,7 +3666,7 @@ function hideModalDlg(id){
   if(d.close)d.close();else d.removeAttribute('open');
   syncModalClass();
 }
-var dlgMode='add', dlgBeanId='';
+var dlgMode='add', dlgBeanId='', beanAutofillLock=false;
 function openBeanDlg(mode,id){
   if(readOnly)return;
   dlgMode=mode;dlgBeanId=id||'';
@@ -2897,7 +3675,11 @@ function openBeanDlg(mode,id){
   $('beanDlgTitle').textContent=b?'Edit bean':'Add a bean';
   $('qSave').textContent=b?'Update bean':'Save and use';
   $('beanDlgNote').textContent=b?'Changes are saved to this bean only.':'Uses the current grind and dose unless you change them.';
-  $('qBarcode').value=b?(b.barcode||''):'';
+  $('qPrice').value=b&&b.price!=null?nn(b.price):'';
+  $('qBagWeight').value=b&&b.bagWeight!=null?nn(b.bagWeight):'';
+  $('qRemaining').value=b&&b.remainingG!=null?nn(b.remainingG):'';
+  $('qRebuyAt').value=b&&b.rebuyAtG!=null?nn(b.rebuyAtG):'50';
+  beanAutofillLock=!!b;
   $('qBrand').value=b?(b.brand||''):'';
   $('qCoffee').value=b?(b.coffee||b.name||''):'';
   $('qType').value=b?(b.beanType||''):'';
@@ -2911,6 +3693,14 @@ function openBeanDlg(mode,id){
   setMsg('beanDlgMsg','');
   showModalDlg('beanDlg');
 }
+function autofillBeanFromLedger(){
+ if(beanAutofillLock)return;var nm=String($('qCoffee').value||'').trim().toLowerCase(),br=String($('qBrand').value||'').trim().toLowerCase();if(!nm)return;
+ var b=beanEntries.filter(function(x){return String(x.coffee||'').trim().toLowerCase()===nm&&(!br||String(x.brand||'').trim().toLowerCase()===br);}).sort(function(x,y){return (y.updatedAt||y.savedAt||0)-(x.updatedAt||x.savedAt||0);})[0];if(!b)return;
+ $('qBrand').value=b.brand||'';$('qType').value=b.beanType||'';$('qRoast').value=b.roast||'';$('qCaf').value=b.caf||'regular';$('qGrind').value=b.grind!=null?nn(b.grind):'';$('qAmt').value=b.gAmt>0?nn(b.gAmt):'';$('qUnit').value=b.gUnit||'sec';$('qDose').value=b.dose>0?f1(b.dose):'';
+ setMsg('beanDlgMsg','Matched local bean details. Best-by date and bag inventory are not copied.','ok');
+}
+$('qCoffee').addEventListener('input',function(){beanAutofillLock=false;autofillBeanFromLedger();});
+$('qBrand').addEventListener('input',function(){beanAutofillLock=false;autofillBeanFromLedger();});
 function saveBeanDialog(){
   if(!bcol||busy||readOnly)return;
   var nm=$('qCoffee').value.trim().slice(0,60);
@@ -2919,14 +3709,19 @@ function saveBeanDialog(){
   var gv=parseFloat(String($('qGrind').value).replace(',','.').trim());
   var av=parseFloat(String($('qAmt').value).replace(',','.').trim());
   var dv=parseFloat(String($('qDose').value).replace(',','.').trim());
-  var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),barcode:$('qBarcode').value.replace(/[^0-9]/g,'').slice(0,30),brand:brand,coffee:nm,
+  var price=parseFloat(String($('qPrice').value).replace(',','.').trim());
+  var bagWeight=parseFloat(String($('qBagWeight').value).replace(',','.').trim());
+  var remRaw=String($('qRemaining').value).replace(',','.').trim(), remaining=remRaw===''?bagWeight:parseFloat(remRaw);
+  var rebuyAt=parseFloat(String($('qRebuyAt').value).replace(',','.').trim());
+  if((String($('qPrice').value).trim()!==''&&(!isFinite(price)||price<0))||(String($('qBagWeight').value).trim()!==''&&(!isFinite(bagWeight)||bagWeight<=0))||(remRaw!==''&&(!isFinite(remaining)||remaining<0))||(isFinite(bagWeight)&&isFinite(remaining)&&remaining>bagWeight)){setMsg('beanDlgMsg','Check price and weights. Remaining weight cannot exceed bag weight.','bad');return;}
+    var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),brand:brand,coffee:nm,price:(isFinite(price)?price:null),bagWeight:(isFinite(bagWeight)&&bagWeight>0?bagWeight:null),remainingG:(isFinite(remaining)&&remaining>=0?remaining:null),rebuyAtG:(isFinite(rebuyAt)&&rebuyAt>=0?rebuyAt:50),
     bestBy:$('qBestBy').value||'',beanType:$('qType').value||'',roast:$('qRoast').value||'',
     caf:($('qCaf').value==='decaf'?'decaf':'regular'),
     grind:(isFinite(gv)?gv:null),gAmt:(av>0?av:null),gUnit:($('qUnit').value==='cups'?'cups':'sec'),
     dose:(dv>0&&dv<=60?dv:null),updatedAt:Date.now()};
   busy=true;
   var editing=(dlgMode==='edit'&&dlgBeanId);
-  var ex=editing?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:findBean(nm);
+  var ex=editing?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:null;
   if(ex){
     data.history=ex.history;
     bcol.doc(ex.id).update(data).then(done).catch(fail);
