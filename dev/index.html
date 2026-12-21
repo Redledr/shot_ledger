@@ -799,6 +799,24 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     </div>
   </section>
   </div>
+  <section class="panel" data-group="history" aria-labelledby="h-machine">
+    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-machine" class="label" style="margin:0">Espresso machine setup</h2><button type="button" class="helpq" data-help="machine" title="About machine setup" aria-label="About machine setup">?</button></div>
+    <p class="small muted" style="margin:0">Set your machine and the basket you normally use. Dose ranges are used as a guide on recipe tickets; they do not change your logged dose.</p>
+    <div class="grind-grid">
+      <div class="field"><label for="mName" class="small muted">Machine name</label><input id="mName" class="txt" maxlength="60" placeholder="e.g. Chefman"></div>
+      <div class="field"><label for="mPortafilter" class="small muted">Portafilter diameter (mm)</label><input id="mPortafilter" class="txt" inputmode="decimal" placeholder="e.g. 51"></div>
+    </div>
+    <div class="grind-grid">
+      <div class="field"><label for="mBasketType" class="small muted">Basket type</label><select id="mBasketType"><option value="non-pressurized">Non-pressurized</option><option value="pressurized">Pressurized</option></select></div>
+      <div class="field"><label for="mBasketCapacity" class="small muted">Basket capacity</label><select id="mBasketCapacity"><option value="1">Single (1 shot)</option><option value="2" selected>Double (2 shots)</option><option value="3">Triple (3 shots)</option></select></div>
+    </div>
+    <div class="grind-grid">
+      <div class="field"><label for="mDoseMin" class="small muted">Basket dose minimum (g)</label><input id="mDoseMin" class="txt" inputmode="decimal" placeholder="e.g. 14"></div>
+      <div class="field"><label for="mDoseMax" class="small muted">Basket dose maximum (g)</label><input id="mDoseMax" class="txt" inputmode="decimal" placeholder="e.g. 18"></div>
+    </div>
+    <div class="row" style="justify-content:flex-start"><button type="button" id="mSave" class="primary">Save machine setup</button></div>
+    <p id="mMsg" class="msg" aria-live="polite"></p>
+  </section>
   <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
     <section class="panel" aria-labelledby="h-analytics">
       <div class="label">Shot performance</div><h2 id="h-analytics" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Espresso analytics</h2>
@@ -1181,7 +1199,7 @@ var ICED=[
    desc:'Espresso with cold water and ice. Tastes like a strong, smooth iced black coffee. No milk.'}
 ];
 
-var DEFAULTS={theme:'dark',mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
+var DEFAULTS={theme:'dark',mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',machine:{name:'',portafilter:51,basketType:'non-pressurized',basketCapacity:2,doseMin:14,doseMax:18},grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
   size:'grande',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',addins:[],grinders:[],grinderId:'',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',beanFocus:'none',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
 var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],tRatio:[0.5,6],tMin:[1,300],tMax:[1,300]};
 var s={};
@@ -1266,6 +1284,7 @@ function applyObj(o){
     for(var k in DEFAULTS){
       if(!(k in o))continue;
       var v=o[k];
+      if(k==='machine'&&v&&typeof v==='object'&&!Array.isArray(v)){s.machine={name:String(v.name||'').slice(0,60),portafilter:+v.portafilter||51,basketType:v.basketType==='pressurized'?'pressurized':'non-pressurized',basketCapacity:[1,2,3].indexOf(+v.basketCapacity)>=0?+v.basketCapacity:2,doseMin:+v.doseMin||14,doseMax:+v.doseMax||18};continue;}
       if(k==='grinders'&&Array.isArray(v)){s.grinders=v.slice(0,12).filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:String(x.id||('g'+Math.random().toString(36).slice(2,8))).slice(0,40),name:String(x.name||'Grinder').slice(0,40),min:+x.min||0,max:(+x.max>0?+x.max:30),step:(+x.step>0?+x.step:1),dir:(x.dir==='finer'?'finer':'coarser'),unit:(['sec','cups','none'].indexOf(x.unit)>=0?x.unit:'sec'),target:(+x.target>0?+x.target:2),tMin:(+x.tMin>0?+x.tMin:25),tMax:(+x.tMax>0?+x.tMax:30)};});continue;}
       if(k==='addins'&&Array.isArray(v)){s.addins=v.slice(0,20).filter(function(x){return x&&typeof x.id==='string'&&x.servings>0;}).map(function(x){return {id:x.id.slice(0,40),servings:Math.min(9,Math.round(+x.servings))};});continue;}
       if((k==='time'||k==='gAmt')&&v===null){s[k]=null;continue;}
@@ -1277,6 +1296,13 @@ function applyObj(o){
   clean();
 }
 function clean(){
+  if(!s.machine||typeof s.machine!=='object'||Array.isArray(s.machine))s.machine={name:'',portafilter:51,basketType:'non-pressurized',basketCapacity:2,doseMin:14,doseMax:18};
+  s.machine.name=String(s.machine.name||'').slice(0,60);
+  s.machine.portafilter=Math.min(70,Math.max(40,+s.machine.portafilter||51));
+  s.machine.basketType=s.machine.basketType==='pressurized'?'pressurized':'non-pressurized';
+  s.machine.basketCapacity=[1,2,3].indexOf(+s.machine.basketCapacity)>=0?+s.machine.basketCapacity:2;
+  s.machine.doseMin=Math.min(60,Math.max(1,+s.machine.doseMin||14));
+  s.machine.doseMax=Math.min(60,Math.max(s.machine.doseMin,+s.machine.doseMax||18));
   s.gName=String(s.gName||'').slice(0,40);
   if(['sec','cups','none'].indexOf(s.gUnit)<0)s.gUnit='sec';
   if(s.gAmt!==null&&!(s.gAmt>0))s.gAmt=null;
@@ -1473,6 +1499,7 @@ var HELP={
   build:'This is where you set up a drink: size, hot or iced, milk, ice and pantry items. Tap Build the drink in Drinks to open it. The recipe ticket turns those choices into grams and steps you can follow at the machine.',
   drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. Standard recipes automatically pull matching items from your Pantry. Build the drink opens the full builder dialog.',
   pantry:'Everything coffee-related you have at home lives here — syrups, sauces, creamers, milk and other add-ins. Add the serving size, optional density, servings on hand, low-stock threshold and best-by date. Recipe weights use a product density when entered or a category estimate when not.',
+  machine:'Enter the machine name, portafilter diameter and the basket you normally use. Dose minimum and maximum are the recommended dry coffee range for one full basket. Recipe tickets scale that range to the number of shots in the drink. This is a guide only; use the basket manufacturer guidance and your own dial-in results.',
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
   save:'Give the drink a name, rate it and add notes or taste tags. Everything above is saved with it so you can see later why it tasted the way it did.',
   log:'Every saved drink lives here as a single row with its size, name and rating. Tap the row to expand all the saved details. Load settings puts its numbers back above, and the share icon sends that one drink to another device.',
@@ -1770,6 +1797,20 @@ function syncGrinder(){
   BOUNDS.grind=[s.gMin,s.gMax];
   s.grind=Math.min(s.gMax,Math.max(s.gMin,s.grind));
 }
+function renderMachine(){
+  var m=s.machine||{};
+  $('mName').value=m.name||'';$('mPortafilter').value=nn(m.portafilter||51);
+  $('mBasketType').value=m.basketType||'non-pressurized';$('mBasketCapacity').value=String(m.basketCapacity||2);
+  $('mDoseMin').value=nn(m.doseMin||14);$('mDoseMax').value=nn(m.doseMax||18);
+  $('mMsg').textContent=m.name?'Saved: '+m.name+' · '+m.portafilter+' mm · '+(m.basketType==='pressurized'?'pressurized':'non-pressurized')+' · '+['','single','double','triple'][m.basketCapacity]+' basket':'';
+}
+function saveMachine(){
+  var port=numVal('mPortafilter'),lo=numVal('mDoseMin'),hi=numVal('mDoseMax'),cap=+$('mBasketCapacity').value;
+  if(!isFinite(port)||port<40||port>70){setMsg('mMsg','Enter a portafilter diameter between 40 and 70 mm.','bad');return;}
+  if(!isFinite(lo)||!isFinite(hi)||lo<1||hi<lo||hi>60){setMsg('mMsg','Enter a valid dose range from 1 to 60 g, with the maximum at least the minimum.','bad');return;}
+  s.machine={name:$('mName').value.trim().slice(0,60),portafilter:port,basketType:$('mBasketType').value==='pressurized'?'pressurized':'non-pressurized',basketCapacity:[1,2,3].indexOf(cap)>=0?cap:2,doseMin:lo,doseMax:hi};
+  save();renderMachine();renderDrinks();showToast('Espresso machine setup saved.');
+}
 function renderGrinder(){
   var showSetup=!s.grinders.length||gEditing;
   $('gSetup').hidden=!showSetup;$('gMain').hidden=showSetup;
@@ -1855,6 +1896,7 @@ function renderDrinks(){
   html+='<div class="rows">';
   html+=row('Espresso shots',b.shots+' shot'+(b.shots>1?'s':''),'');
   html+=row('Beans, dry',g(b.beans)+' g',beanLine());
+  if(s.machine&&s.machine.name){var mf=b.shots/s.machine.basketCapacity,dm=s.machine.doseMin*mf,dx=s.machine.doseMax*mf;html+=row('Basket dose guide',f1(dm)+'–'+f1(dx)+' g',s.machine.name+' · '+s.machine.portafilter+' mm · '+(s.machine.basketType==='pressurized'?'pressurized':'non-pressurized'));}
   html+=row(d.ristretto?'Ristretto out':'Espresso out',f1(b.E)+' g',oz(b.E)+' oz');
   if(b.milkG>0)html+=row(d.kind==='dollop'?'Milk foam':MILKS[s.milk].n,g(b.milkG)+' g',oz(b.milkMl)+' oz cold');
   if(b.waterG>0)html+=row(iced?'Cold water':'Hot water',g(b.waterG)+' g',oz(b.waterMl)+' oz');
@@ -1922,7 +1964,7 @@ function applyTheme(){
   if(document.documentElement.getAttribute('data-theme')!==t)document.documentElement.setAttribute('data-theme',t);
   try{if(localStorage.getItem(THEME_KEY)!==t)localStorage.setItem(THEME_KEY,t);}catch(e){}
 }
-function update(){applyTheme();renderAddins();syncUi();renderYieldNote();renderGrinder();renderShot();renderGrind();renderDrinks();renderSave();}
+function update(){applyTheme();renderAddins();syncUi();renderYieldNote();renderGrinder();renderMachine();renderShot();renderGrind();renderDrinks();renderSave();}
 
 /* ---------- events ---------- */
 var stepTimeout=null, stepTimer=null, stepSkipClick=false;
@@ -2877,6 +2919,7 @@ document.addEventListener('click',function(e){
   }else if(b.id==='gDelete'){deleteGrinder();
   }else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);
   }else if(b.id==='gSave'){saveGrinder();
+  }else if(b.id==='mSave'){saveMachine();
   }else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();
   }else if(b.id==='saveBtn'){
     if(editId)updateDrink();else saveDrink();
@@ -3673,6 +3716,7 @@ document.addEventListener('click',function(e){
   }else if(b.id==='gDelete'){deleteGrinder();
   }else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);
   }else if(b.id==='gSave'){saveGrinder();
+  }else if(b.id==='mSave'){saveMachine();
   }else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();
   }else if(b.id==='saveBtn'){
     if(editId)updateDrink();else saveDrink();
