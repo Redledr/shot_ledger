@@ -2573,7 +2573,7 @@ function logPull(){
     var brand=(s.brand||'').trim().slice(0,40);
     var full=((brand?brand+' \u00B7 ':'')+nm).slice(0,100);
     var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
-    bBusy=true;bcol.add(data).then(done).catch(fail);
+    bBusy=true;bcol.add(data).then(function(ref){dlgBeanId=ref&&ref.id?ref.id:'';done();}).catch(fail);
   }
 }
 function allPulls(){
@@ -2948,7 +2948,7 @@ function saveBeanDialog(){
   function done(){
     busy=false;
     if(!editing){
-      var found=findBean(nm);
+      var found=dlgBeanId?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:findBean(nm);
       if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();setAllInputs();}
     }
     hideModalDlg('beanDlg');
@@ -3604,8 +3604,6 @@ document.addEventListener('click',function(e){
     else if(ba==='delete')deleteBean(bid);
   }else if(b.id==='beanQuick'||b.id==='beanQuickLedger'){openBeanDlg('add');
   }else if(b.id==='qSave'){saveBeanDialog();
-  }else if(b.id==='qScan'){startScan('product');
-  }else if(b.id==='qLookup'){lookupBarcode();
   }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
   }else if(b.id==='gEdit'){openSetup(s.grinderId);
   }else if(b.id==='gNew'){openSetup();
