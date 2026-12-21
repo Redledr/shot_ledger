@@ -803,7 +803,9 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
         <div class="field">
           <label for="gName" class="small muted">Grinder name (optional)</label>
           <input id="gName" class="txt" maxlength="40" autocomplete="off" placeholder="e.g. Baratza Encore">
-              <div class="field">
+        </div>
+      </div>
+      <div class="field">
           <span class="small muted" id="gdirLabel">A higher number grinds</span>
           <div class="seg" role="group" aria-labelledby="gdirLabel">
             <button type="button" data-set="dir" data-val="coarser">Coarser</button>
@@ -880,10 +882,8 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       </div><div id="machineChips" class="chips"></div>
     </div>
   </section>
-  </div>
-
   </section>
-      <section class="panel" aria-labelledby="h-data">
+  <section class="panel" aria-labelledby="h-data">
       <div class="label">Data safety</div><h2 id="h-data" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none">Backup and restore</h2>
       <p class="small muted" style="margin:0">Shot Ledger stores data in this browser. Download a backup and keep it somewhere outside the browser, such as your device files or cloud drive. A browser-only copy cannot survive a browser-data wipe.</p>
       <div class="data-summary" id="dataSummary">Checking your saved data…</div>
