@@ -561,22 +561,20 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     bottom:calc(8px + env(safe-area-inset-bottom,0px));
     width:auto;height:68px;max-height:68px;
     flex-direction:row;align-items:center;justify-content:space-between;
-    gap:4px;padding:7px;
-    overflow-x:auto;overflow-y:hidden;
+    gap:3px;padding:7px;
+    overflow:hidden;
     border-radius:18px;
-    scrollbar-width:none;
   }
-  .tabs::-webkit-scrollbar{display:none}
   .tabs.expanded{width:auto;padding:7px}
   .tabs .rail-toggle{display:none}
   .tabs:not(.expanded) .nav-label,
   .tabs.expanded .nav-label{display:none}
   .tabs button,.tabs.expanded button{
-    flex:1 0 42px;width:auto;min-width:42px;max-width:76px;
+    flex:1 1 0;width:auto;min-width:0;max-width:none;
     height:52px;min-height:52px;padding:0;
     justify-content:center;border-radius:12px;
   }
-  .tabs button svg{width:22px;height:22px}
+  .tabs button svg{width:22px;height:22px;flex:none}
   .panel{padding:20px 18px;gap:16px}
   .page-heading h2,.page-title{font-size:1.55rem}
   .field{gap:8px}
@@ -589,7 +587,20 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   .chips button{min-height:44px}
   .entry{padding:15px}
   dialog.scan{max-width:calc(100vw - 24px);padding:20px 16px}
-  .settings-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));padding:20px 16px}
+  .settings-dialog{
+    width:min(760px,calc(100vw - 20px));
+    height:min(900px,calc(100dvh - 24px - env(safe-area-inset-bottom,0px)));
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column;overflow:hidden;padding:18px 16px;
+    overscroll-behavior:contain;
+  }
+  .settings-head{flex:0 0 auto;position:sticky;top:0;z-index:2;padding:2px 0 14px;background:var(--surface)}
+  .settings-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 2px 12px}
+  .settings-scroll>.panel{margin-top:12px}
+  .settings-scroll>.panel:first-child{margin-top:0}
+  .settings-scroll .panel{box-shadow:0 4px 16px rgba(34,47,39,.045)}
+  .settings-dialog .settings-scroll{touch-action:pan-y}
+
 }
 @media(max-width:380px){
   body{padding-left:10px !important;padding-right:10px !important}
@@ -599,6 +610,34 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   .tabs button,.tabs.expanded button{min-width:40px}
   .weight-pair{gap:6px}
 }
+
+/* Soft floating surfaces and elastic touch response. */
+@media(prefers-reduced-motion:no-preference){
+  .panel,.entry,.saved-recipe,.more-link,.data-summary,.backup-preview,.lcd{
+    box-shadow:0 5px 18px rgba(32,46,37,.055),0 1px 2px rgba(32,46,37,.04);
+    transition:transform 220ms cubic-bezier(.2,.8,.2,1.12),box-shadow 220ms ease,border-color 180ms ease;
+  }
+  .panel:hover,.entry:hover,.saved-recipe:hover,.more-link:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 26px rgba(32,46,37,.09),0 2px 5px rgba(32,46,37,.04);
+  }
+  button{
+    transform-origin:center;
+    transition:transform 170ms cubic-bezier(.2,.85,.25,1.2),box-shadow 180ms ease,background-color 180ms ease,border-color 180ms ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button:active:not(:disabled){
+    transform:scale(.94,.97);
+    box-shadow:inset 0 2px 5px rgba(25,35,28,.13);
+  }
+  .tabs button:active:not(:disabled){transform:scale(.91,.96)}
+  .panel:active{transform:translateY(1px) scale(.997)}
+}
+@media(max-width:620px) and (prefers-reduced-motion:no-preference){
+  .panel,.entry,.saved-recipe,.more-link{transform:none}
+  .panel:hover,.entry:hover,.saved-recipe:hover,.more-link:hover{transform:none}
+}
+
 </style>
 </head>
 <body>
@@ -837,10 +876,11 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   </div>
 </div>
 <dialog id="settingsDlg" class="scan settings-dialog">
-  <div class="row" style="justify-content:space-between;gap:12px">
+  <div class="settings-head row" style="justify-content:space-between;gap:12px">
     <div><div class="label">Preferences and data</div><h2 class="label" style="font-size:1.55rem;margin:4px 0 0">Settings</h2></div>
     <button type="button" id="settingsClose" class="iconbtn" aria-label="Close settings" title="Close settings">×</button>
   </div>
+  <div class="settings-scroll">
   <section class="panel" aria-labelledby="settings-theme-heading">
     <h3 id="settings-theme-heading" class="label" style="margin:0">Appearance</h3>
     <div class="field">
@@ -970,7 +1010,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       </div>
       <p id="migrationMsg" class="msg" aria-live="polite"></p>
     </section>
-  <div class="row" style="justify-content:flex-end"><button type="button" id="settingsDone" class="mini main">Done</button></div>
+  </div>
 </dialog>
 
 <dialog id="buildDlg" class="scan">
@@ -2100,9 +2140,29 @@ document.addEventListener('pointercancel',stopStep);
 window.addEventListener('blur',stopStep);
 
 $('themePick').addEventListener('change',function(){s.theme=this.value;buzz(HAP.flip);save();update();});
+document.addEventListener('pointerdown',function(e){
+  var b=e.target.closest?e.target.closest('button:not(:disabled)'):null;
+  if(!b||b.dataset.set||b.classList.contains('step'))return;
+  buzz(HAP.tap);
+},{passive:true});
 $('settingsOpen').addEventListener('click',function(){showModalDlg('settingsDlg');});
 $('settingsClose').addEventListener('click',function(){hideModalDlg('settingsDlg');});
-$('settingsDone').addEventListener('click',function(){hideModalDlg('settingsDlg');});
+$('settingsDlg').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+  if(b.id==='gEdit'){openSetup(s.grinderId);}
+  else if(b.id==='gNew'){openSetup();}
+  else if(b.id==='gDelete'){deleteGrinder();}
+  else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);}
+  else if(b.id==='gSave'){saveGrinder();}
+  else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();}
+  else if(b.id==='mNew'){openMachineSetup();}
+  else if(b.id==='mEdit'){openMachineSetup(s.machineId);}
+  else if(b.id==='mDelete'){deleteMachine();}
+  else if(b.id==='mCancel'){machineEditing=false;editingMachineId=null;renderMachine();}
+  else if(b.dataset.machineSel){selectMachine(b.dataset.machineSel);}
+  else if(b.id==='mSave'){saveMachine();}
+  if(b.id==='gSave'||b.id==='mSave'||b.id==='gNew'||b.id==='mNew'||b.id==='gEdit'||b.id==='mEdit')buzz(HAP.tap);
+});
 
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;
@@ -2989,18 +3049,6 @@ document.addEventListener('click',function(e){
   }else if(b.id==='beanQuick'||b.id==='beanQuickLedger'){openBeanDlg('add');
   }else if(b.id==='qSave'){saveBeanDialog();
   }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
-  }else if(b.id==='gEdit'){openSetup(s.grinderId);
-  }else if(b.id==='gNew'){openSetup();
-  }else if(b.id==='gDelete'){deleteGrinder();
-  }else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);
-  }else if(b.id==='gSave'){saveGrinder();
-  }else if(b.id==='mNew'){openMachineSetup();
-  }else if(b.id==='mEdit'){openMachineSetup(s.machineId);
-  }else if(b.id==='mDelete'){deleteMachine();
-  }else if(b.id==='mCancel'){machineEditing=false;editingMachineId=null;renderMachine();
-  }else if(b.dataset.machineSel){selectMachine(b.dataset.machineSel);
-  }else if(b.id==='mSave'){saveMachine();
-  }else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();
   }else if(b.id==='saveBtn'){
     if(editId)updateDrink();else saveDrink();
   }else if(b.id==='cancelEdit'){
@@ -3264,7 +3312,7 @@ function markTab(name){
     tb[j].classList.toggle('active',on);
     if(on)tb[j].setAttribute('aria-current','page');else tb[j].removeAttribute('aria-current');
     tb[j].tabIndex=on?0:-1;
-    if(on&&tb[j].scrollIntoView)tb[j].scrollIntoView({block:'nearest',behavior:'smooth'});
+    if(on&&window.matchMedia&&window.matchMedia('(min-width:621px)').matches&&tb[j].scrollIntoView)tb[j].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
   }
 }
 function setTab(name){
@@ -3292,16 +3340,24 @@ function setTab(name){
   toggle.addEventListener('click',function(){nav.classList.toggle('expanded');syncRail();try{localStorage.setItem('shotLedger.rail',nav.classList.contains('expanded')?'expanded':'collapsed');}catch(e){}});
   syncRail();
   var ticking=false;
-  window.addEventListener('scroll',function(){
+  function updateScrollTab(){
     if(ticking)return;ticking=true;
     requestAnimationFrame(function(){
-      ticking=false;var current='overview';
-      document.querySelectorAll('.pages>.page').forEach(function(pg){if(pg.getBoundingClientRect().top<=170)current=pg.dataset.page;});
+      ticking=false;var current='overview',line=190;
+      document.querySelectorAll('.pages>.page').forEach(function(pg){
+        var r=pg.getBoundingClientRect();
+        if(r.top<=line&&r.bottom>line)current=pg.dataset.page;
+        else if(r.top<=line)current=pg.dataset.page;
+      });
       currentPage=current;
       current=navTabFor(current);
       if(current&&current!==curTab)markTab(current);
     });
-  },{passive:true});
+  }
+  window.addEventListener('scroll',updateScrollTab,{passive:true});
+  document.addEventListener('scroll',updateScrollTab,{passive:true,capture:true});
+  window.addEventListener('resize',updateScrollTab,{passive:true});
+  updateScrollTab();
 })();
 function copyText(txt,msgId,okMsg){
   function fallback(){
