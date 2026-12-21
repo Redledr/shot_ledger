@@ -319,8 +319,8 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 .weight-pair .txt{width:100%;min-width:0}
 .weight-separator{padding-bottom:11px;color:var(--muted);font-size:1.1rem}
 .stockfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px 12px}
-.stockfields .field{margin:0;min-width:0}
-.stockfields label{min-height:2.4em;display:flex;align-items:flex-end}
+.stockfields .field{display:grid;grid-template-rows:2.4em auto;align-content:start;gap:6px;margin:0;min-width:0}
+.stockfields label{height:2.4em;min-height:0;display:flex;align-items:flex-end;margin:0}
 .stockfields #aiBestBy{grid-column:1/-1}
 .pantry-add-after{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;min-height:34px;padding:0;border:1px solid var(--frame);border-radius:50%;background:var(--raise);color:var(--ink);font-size:1.15rem;line-height:1}
 .seg.five{flex-wrap:wrap}
