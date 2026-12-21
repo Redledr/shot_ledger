@@ -3599,6 +3599,7 @@ function migrateDevelopmentData(){
   if(localStorage.getItem('shotLedger.lastBackup')===null){var b=localStorage.getItem('shotLedger.dev.lastBackup');if(b!==null)localStorage.setItem('shotLedger.lastBackup',b);}
   if(localStorage.getItem('shotLedger.rail')===null){var rail=localStorage.getItem('shotLedger.dev.rail');if(rail!==null)localStorage.setItem('shotLedger.rail',rail);}
   if(localStorage.getItem('shotLedger.barcodeCache.v1')===null){var bc=localStorage.getItem('shotLedger.dev.barcodeCache.v1');if(bc!==null)localStorage.setItem('shotLedger.barcodeCache.v1',bc);}
+  if(localStorage.getItem('shotLedger.tourSeen.v2')===null){var tour=localStorage.getItem('shotLedger.dev.tourSeen.v2');if(tour!==null)localStorage.setItem('shotLedger.tourSeen.v2',tour);}
   localStorage.setItem(marker,'1');
  }catch(err){names.forEach(function(n){try{if(originals[n]===null)localStorage.removeItem(LKEYS[n]);else if(originals[n]!==undefined)localStorage.setItem(LKEYS[n],originals[n]);}catch(e){}});try{if(originals.settings===null)localStorage.removeItem(KEY);else if(originals.settings!==undefined)localStorage.setItem(KEY,originals.settings);}catch(e){}try{localStorage.removeItem(marker);}catch(e){}try{console.warn('Shot Ledger migration failed',err);}catch(e){}}
 }
