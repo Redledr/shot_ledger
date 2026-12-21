@@ -807,7 +807,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     </div>
     <div class="grind-grid">
       <div class="field"><label for="mBasketType" class="small muted">Basket type</label><select id="mBasketType"><option value="">Choose basket type</option><option value="non-pressurized">Non-pressurized</option><option value="pressurized">Pressurized</option></select></div>
-      <div class="field"><label for="mBasketCapacity" class="small muted">Basket capacity</label><select id="mBasketCapacity"><option value="">Choose basket capacity</option><option value="1">Single (1 shot)</option><option value="2" selected>Double (2 shots)</option><option value="3">Triple (3 shots)</option></select></div>
+      <div class="field"><label for="mBasketCapacity" class="small muted">Default basket capacity</label><select id="mBasketCapacity"><option value="">Choose basket capacity</option><option value="1">Single (1 shot)</option><option value="2" selected>Double (2 shots)</option><option value="3">Triple (3 shots)</option></select></div>
     </div>
     <div class="grind-grid">
       <div class="field"><label for="mDoseMin" class="small muted">Basket dose minimum (g)</label><input id="mDoseMin" class="txt" inputmode="decimal" placeholder="e.g. 14"></div>
@@ -1806,6 +1806,7 @@ function renderMachine(){
 }
 function saveMachine(){
   var port=numVal('mPortafilter'),lo=numVal('mDoseMin'),hi=numVal('mDoseMax'),cap=+$('mBasketCapacity').value;
+  if(!$('mName').value.trim()){setMsg('mMsg','Enter your espresso machine name.','bad');return;}
   if(!isFinite(port)||port<40||port>70){setMsg('mMsg','Enter a portafilter diameter between 40 and 70 mm.','bad');return;}
   if(!isFinite(lo)||!isFinite(hi)||lo<1||hi<lo||hi>60){setMsg('mMsg','Enter a valid dose range from 1 to 60 g, with the maximum at least the minimum.','bad');return;}
   if(['pressurized','non-pressurized'].indexOf($('mBasketType').value)<0||[1,2,3].indexOf(cap)<0){setMsg('mMsg','Choose a basket type and capacity.','bad');return;}
