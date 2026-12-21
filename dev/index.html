@@ -682,7 +682,7 @@ body{padding-left:96px;padding-right:24px}
   <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
     <section class="panel" aria-labelledby="h-analytics">
       <div class="label">Shot performance</div><h2 id="h-analytics" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Espresso analytics</h2>
-      <p class="small muted" style="margin:0">Trends are calculated from the pull history saved to your bean ledger. Log at least two shots to see a line.</p>
+      <p class="small muted" style="margin:0">Trends use your saved bean pull history. Graphs show the latest 30 pulls; totals include all retained history.</p>
       <div class="opts">
         <div class="entry"><span class="label">Total pulls</span><strong id="analyticsTotal" style="font:700 1.6rem var(--mono)">0</strong></div>
         <div class="entry"><span class="label">Average time</span><strong id="analyticsAvgTime" style="font:700 1.6rem var(--mono)">—</strong></div>
@@ -2432,7 +2432,7 @@ function allPulls(){
     (b.history||[]).forEach(function(h){out.push({at:+h.at||0,dose:+h.dose||0,yield:+h.yield||0,time:+h.time||0,grind:h.grind,bean:b.coffee||b.name||'Coffee'});});
   });
   out.sort(function(a,b){return a.at-b.at;});
-  return out.slice(-30);
+  return out;
 }
 function renderOverview(){
   var pulls=allPulls();
@@ -2445,7 +2445,8 @@ function renderOverview(){
   else{
     var p=pulls[pulls.length-1];
     box.className='entry';
-    box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="score">'+(p.time?nn(p.time):'—')+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">Brew ratio 1 : '+(p.yield/p.dose).toFixed(2)+'</p>';
+    var ratio=(p.yield/p.dose).toFixed(2),when=p.at?new Date(p.at).toLocaleString():'Saved pull';
+    box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="tg">1 : '+ratio+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">'+esc(when)+'</p>';
   }
   var alerts=addins.filter(function(a){
     var low=a.stock!==null&&a.stock<=a.lowAt, soon=false;
@@ -2465,6 +2466,7 @@ function renderOverview(){
 }
 function trendChart(target,values,label,unit){
   var box=$(target);if(!box)return;
+  values=values.slice(-30);
   if(values.length<2){box.className='empty';box.textContent='Log at least two pulls to see this trend.';return;}
   var w=460,h=150,p=24,min=Math.min.apply(null,values),max=Math.max.apply(null,values);
   if(min===max){min-=1;max+=1;}
