@@ -4,36 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shot ledger</title>
-<meta name="description" content="Espresso ratio and Starbucks-style drink calculator. Saves your drinks, ratings and bean ledger in your browser.">
+<meta name="description" content="Espresso and coffee tracking. Weigh your shot, dial in the grind, build drinks and save ratings — all in your browser.">
 <script>try{var t=localStorage.getItem('shotLedger.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-<meta name="theme-color" content="#1E1511">
+<meta name="theme-color" content="#1B1411">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Courier+Prime:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* Layout: one narrow column like a cafe menu board. Light is kraft paper and espresso ink
    under a caramel awning. Dark is deep espresso brown. Recipes print as cream order tickets and the
    numbers you type sit in an amber readout. */
 :root{
   color-scheme:light;
-  --bg:#EBD9BC; --surface:#F6E9D0; --raise:#FFF8EA; --ink:#3A2112; --muted:#7A5B42; --line:#D3B88F; --frame:#A07A52;
-  --accent:#8A4B22; --accent-ink:#FFF6E6; --accent-soft:#F0DDBB;
-  --warm:#A8601C; --warm-ink:#FFF8EA; --warm-soft:#F2DAAE;
+  --brand-amber:#C87A40; --brand-black:#1B1411; --brand-copper:#8B4A2B; --brand-cream:#F6F1EA;
+  --bg:#F6F1EA; --surface:#FFFCF6; --raise:#FFFFFF; --ink:#1B1411; --muted:#6E5A48; --line:#E0D2BF; --frame:#B99168;
+  --accent:#8B4A2B; --accent-ink:#FFF6E6; --accent-soft:#F3E3D8;
+  --warm:#C87A40; --warm-ink:#1B1411; --warm-soft:#F7E4CE;
   --ok:#2A6B33; --warn:#A24F12; --bad:#A8281F;
   --lcd-bg:#FFF3DA; --lcd-fg:#7A3F12; --lcd-dim:#A98258; --lcd-shadow:inset 0 1px 4px rgba(90,50,10,.14);
   --grain:rgba(70,40,15,.07);
   --t-bg:#FFFBF0; --t-ink:#2B1A10; --t-muted:#6B5744; --t-line:#D9C7A4; --t-warm-soft:#F3E0BA; --t-accent-soft:#E1EAD3;
-  --display:'Cabin Sketch','Marker Felt',cursive,system-ui,sans-serif;
-  --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'Courier Prime',ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#1E1511; --surface:#2A1D16; --raise:#35261D; --ink:#F4E8D4; --muted:#BDA78E; --line:#53402F; --frame:#8A6B4C;
-    --accent:#D9A066; --accent-ink:#2A1608; --accent-soft:#4A3322;
-    --warm:#E8B070; --warm-ink:#2A1A06; --warm-soft:#4A3822;
+    --bg:#1B1411; --surface:#2A1E18; --raise:#35261D; --ink:#F6F1EA; --muted:#BCA993; --line:#53402F; --frame:#8B6B4E;
+    --accent:#C87A40; --accent-ink:#1B1411; --accent-soft:#4A3322;
+    --warm:#E0A268; --warm-ink:#1B1411; --warm-soft:#4A3822;
     --ok:#7ED08C; --warn:#EBA066; --bad:#FF9A8F;
     --lcd-bg:#120D09; --lcd-fg:#F4B95F; --lcd-dim:#A98A63; --lcd-shadow:inset 0 2px 8px rgba(0,0,0,.45);
     --grain:rgba(255,255,255,.035);
@@ -41,9 +43,9 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#1E1511; --surface:#2A1D16; --raise:#35261D; --ink:#F4E8D4; --muted:#BDA78E; --line:#53402F; --frame:#8A6B4C;
-  --accent:#D9A066; --accent-ink:#2A1608; --accent-soft:#4A3322;
-  --warm:#E8B070; --warm-ink:#2A1A06; --warm-soft:#4A3822;
+  --bg:#1B1411; --surface:#2A1E18; --raise:#35261D; --ink:#F6F1EA; --muted:#BCA993; --line:#53402F; --frame:#8B6B4E;
+  --accent:#C87A40; --accent-ink:#1B1411; --accent-soft:#4A3322;
+  --warm:#E0A268; --warm-ink:#1B1411; --warm-soft:#4A3822;
   --ok:#7ED08C; --warn:#EBA066; --bad:#FF9A8F;
   --lcd-bg:#120D09; --lcd-fg:#F4B95F; --lcd-dim:#A98A63; --lcd-shadow:inset 0 2px 8px rgba(0,0,0,.45);
   --grain:rgba(255,255,255,.035);
@@ -71,11 +73,13 @@ button:disabled{opacity:.55;cursor:default}
 @media (min-width:700px){.top{display:grid;grid-template-columns:1fr auto 1fr}.top>.row:first-child{justify-self:start}.brand{grid-column:2}}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .logo{flex:none}
-.logo path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.logo .steam{stroke:var(--muted);stroke-width:2.5}
-.logo .cup{fill:var(--accent)}
-h1{margin:0;font:700 2.5rem/1 var(--display);letter-spacing:.01em}
-.lede{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.logo .cup-outer{fill:var(--brand-cream);stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round}
+.logo .cup-fill{fill:var(--brand-copper)}
+.logo .foam{fill:var(--brand-cream)}
+.logo .mark{stroke:var(--brand-cream);stroke-width:2.4;stroke-linecap:round;fill:none}
+h1{margin:0;font:800 1.9rem/1 var(--display);letter-spacing:.015em;text-transform:uppercase}
+h1 .brand-accent{color:var(--brand-amber)}
+.lede{margin:5px 0 0;color:var(--muted);font-size:.68rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 h2{margin:0}
 .label{font:600 .72rem/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .panel h2.label{font:700 1.45rem/1.15 var(--display);letter-spacing:.02em;text-transform:none;color:var(--ink)}
@@ -342,14 +346,14 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     </div>
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
-        <path class="steam" d="M22 10c-3 4 3 6 0 10M32 8c-3 4 3 6 0 12M42 10c-3 4 3 6 0 10"/>
-        <path class="cup" d="M10 28h40v10a18 18 0 0 1-18 18h-4a18 18 0 0 1-18-18z"/>
-        <path class="handle" d="M50 31h4a6 6 0 0 1 0 12h-6"/>
-        <path class="handle" d="M6 59h48"/>
+        <path class="cup-outer" d="M9 8h46l-7 48H16z"/>
+        <path class="cup-fill" d="M14 20h36l-5 34H19z"/>
+        <path class="foam" d="M14 20c8-4 14 4 22 1 5-2 9-3 14-1l-1 8c-5-2-9-1-14 1-8 3-14-5-22-1z"/>
+        <path class="mark" d="M20 28h22M20 34h18M20 40h14M18 52h28"/>
       </svg>
       <div>
-        <h1>Shot ledger</h1>
-        <p class="lede">Weigh the shot in and out. The menu follows.</p>
+        <h1><span>Shot</span> <span class="brand-accent">Ledger</span></h1>
+        <p class="lede">Espresso &amp; coffee tracking</p>
       </div>
     </div>
   </header>
