@@ -2978,12 +2978,13 @@ function deleteCustom(){
     busy=false;buzz(HAP.tap);s.drink='latte';save();hideModalDlg('customDlg');update();renderDrinks();
   }).catch(function(){busy=false;setMsg('cuMsg','Could not delete that drink.','bad');});
 }
-var TOUR_KEY='shotLedger.dev.tourSeen', TOUR_STEP=-1;
+var TOUR_KEY='shotLedger.dev.tourSeen.v2', TOUR_STEP=-1;
 var TOUR=[
-  {tab:'make',el:'h-shot',text:'Start here. Put your dose in and the yield out — the ratio and recipe update as you type.'},
-  {tab:'make',el:'beanPickBtn',text:'Pick the bag you used from Beans used, or add a new one. Its grind and dose fill in for you.'},
-  {tab:'setup',el:'h-beans',text:'Each bag keeps its own grind and dose. Tap a bag any time to edit it.'},
-  {tab:'rate',el:'h-log',text:'When you taste the drink, rate it here. The full reason it tasted that way is saved with it.'}
+  {tab:'overview',el:'h-overview',text:'Your overview gives you a quick snapshot of your coffee workspace and what needs attention.'},
+  {tab:'make',el:'h-shot',text:'Log espresso by weight: dose in, yield out and shot time. Your ratio updates as you dial in.'},
+  {tab:'rate',el:'h-saved-recipes',text:'Use the drink builder or save your own recipes. Ingredient weights are primary; volume equivalents are optional.'},
+  {tab:'pantry',el:'h-pantry',text:'Keep the ingredients you own here. Set a serving unit to grams and use a 1 g serving to track weighed stock.'},
+  {tab:'more',el:'h-data',text:'Download full backups and store them outside your browser. You can also import data from the released app on the same site origin.'}
 ];
 var tourTimer=null;
 function tourClear(){
