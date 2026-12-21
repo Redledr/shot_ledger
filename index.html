@@ -1213,9 +1213,9 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <div class="field"><label for="qPurchased" class="small muted">Date purchased (optional)</label><input id="qPurchased" class="txt" type="date"></div>
       <div class="field"><label for="qBestBy" class="small muted">Best by (optional)</label><input id="qBestBy" class="txt" type="date"></div>
       <div class="field"><label for="qRoastDate" class="small muted">Roast date (if printed)</label><input id="qRoastDate" class="txt" type="date"></div>
-      <div class="field"><label for="qOpened" class="small muted">Date opened</label><input id="qOpened" class="txt" type="date"></div>
+      <div class="field"><label for="qOpened" class="small muted">Date opened (optional)</label><input id="qOpened" class="txt" type="date"></div>
       <div class="field"><label for="qStorage" class="small muted">Storage after opening</label><select id="qStorage"><option value="bag">Original bag, resealed</option><option value="airtight">Airtight container</option><option value="open">Open or loosely sealed</option><option value="vacuum">Vacuum-sealed container</option></select></div>
-      <p class="small muted" style="grid-column:1/-1;margin:0">No roast date? Leave it blank. Freshness is estimated from the date opened. Storage is recorded as context, not used to invent a longer shelf life.</p>
+      <p class="small muted" style="grid-column:1/-1;margin:0">Leave dates blank if unknown. Freshness is estimated from the roast date and, when available, the date opened. Storage is recorded as context, not used to invent a longer shelf life.</p>
       <div class="field"><label for="qCaf" class="small muted">Caffeine</label><select id="qCaf"><option value="regular">Regular</option><option value="decaf">Decaf</option></select></div>
       <div class="field"><label for="qGrind" class="small muted">Grind setting</label><input id="qGrind" class="txt" inputmode="decimal"></div>
       <div class="field"><label for="qAmt" class="small muted">Grinder amount</label><input id="qAmt" class="txt" inputmode="decimal"></div>
@@ -3151,8 +3151,7 @@ function openBeanDlg(mode,id){
   $('qPurchased').value=b?(b.datePurchased||''):'';
   $('qBestBy').value=b?(b.bestBy||''):'';
   $('qRoastDate').value=b?(b.roastDate||''):'';
-  var today=new Date(),todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-  $('qOpened').value=b?(b.dateOpened||''):todayStr;
+  $('qOpened').value=b?(b.dateOpened||''):'';
   $('qStorage').value=b?(b.storage||'bag'):'bag';
   $('qCaf').value=b?(b.caf||'regular'):'regular';
   $('qGrind').value=b?(b.grind!==null&&b.grind!==undefined?nn(b.grind):''):(isFinite(s.grind)?nn(s.grind):'');
