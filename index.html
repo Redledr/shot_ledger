@@ -536,10 +536,30 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 :root[data-theme="matcha"] body,:root[data-theme="strawberry"] body,:root[data-theme="blueberry"] body,:root[data-theme="lavender"] body{background-image:radial-gradient(var(--grain) 1px,transparent 1.2px),radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.55),transparent 48%);background-size:16px 16px,100% 100%;background-attachment:fixed}
 
 .settings-cog{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
-.settings-dialog{width:min(760px,calc(100vw - 28px));max-width:760px;max-height:88vh;overflow-y:auto;overscroll-behavior:contain}
+/* A dialog must remain out of document flow until showModal() opens it. */
+.settings-dialog:not([open]){display:none!important}
+.settings-dialog[open]{
+  display:flex;flex-direction:column;
+  width:min(760px,calc(100vw - 28px));max-width:760px;
+  height:min(900px,calc(100dvh - 28px - env(safe-area-inset-bottom,0px)));
+  max-height:calc(100dvh - 28px - env(safe-area-inset-bottom,0px));
+  overflow:hidden;overscroll-behavior:contain;padding:18px 16px;
+}
 .settings-dialog>.panel{margin-top:14px}
 .settings-dialog .panel{min-width:0}
-@media(max-width:620px){.settings-dialog{width:calc(100vw - 18px);max-height:92vh;padding:18px 14px}}
+.settings-head{flex:0 0 auto;position:sticky;top:0;z-index:2;padding:2px 0 14px;background:var(--surface)}
+.settings-scroll{
+  display:block;flex:1 1 auto;min-height:0;min-width:0;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+  touch-action:pan-y;padding:2px 2px 16px;
+}
+.settings-scroll>.panel{margin-top:12px}
+.settings-scroll>.panel:first-child{margin-top:0}
+.settings-scroll .panel{min-width:0}
+@media(max-width:620px){
+  .settings-dialog[open]{width:calc(100vw - 18px);padding:18px 14px}
+}
 
 /* Phone layout: reclaim the viewport and use a bottom navigation dock. */
 @media(max-width:620px){
@@ -587,19 +607,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   .chips button{min-height:44px}
   .entry{padding:15px}
   dialog.scan{max-width:calc(100vw - 24px);padding:20px 16px}
-  .settings-dialog{
-    width:min(760px,calc(100vw - 20px));
-    height:min(900px,calc(100dvh - 24px - env(safe-area-inset-bottom,0px)));
-    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));
-    display:flex;flex-direction:column;overflow:hidden;padding:18px 16px;
-    overscroll-behavior:contain;
-  }
-  .settings-head{flex:0 0 auto;position:sticky;top:0;z-index:2;padding:2px 0 14px;background:var(--surface)}
-  .settings-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 2px 12px}
-  .settings-scroll>.panel{margin-top:12px}
-  .settings-scroll>.panel:first-child{margin-top:0}
-  .settings-scroll .panel{box-shadow:0 4px 16px rgba(34,47,39,.045)}
-  .settings-dialog .settings-scroll{touch-action:pan-y}
 
 }
 @media(max-width:380px){
