@@ -1180,7 +1180,7 @@ function shareBeanEntry(id){
 function shareDrinkEntry(id){
   var e=entries.filter(function(x){return x.id===id;})[0];if(!e)return;
   var st=e.settings||{}, sm=e.summary||{};
-  var small={bean:st.bean||'',beanId:st.beanId||'',brand:st.brand||'',roast:st.roast||'',beanType:st.beanType||'',bestBy:st.bestBy||'',
+  var small={bean:st.bean||'',brand:st.brand||'',roast:st.roast||'',beanType:st.beanType||'',
     dose:st.dose,yield:st.yield,time:st.time,mode:st.mode||'hot',size:st.size||'grande',grind:st.grind,
     milk:st.milk||'whole',caramel:st.caramel||'off',creamer:st.creamer||'off',ice:st.ice||'regular',addins:st.addins||[],drink:st.drink||''};
   showItemShare({app:'shot-ledger-share',v:1,kind:'drink',name:e.name,drink:st.drink||'',settings:small,summary:{shots:sm.shots,kcal:sm.kcal}},'Share '+e.name,
@@ -1515,7 +1515,7 @@ function saveRecipeEditor(){
   Array.prototype.slice.call($('recipeIngredientRows').children).forEach(function(row){
     var q={};row.querySelectorAll('[data-recipe-field]').forEach(function(el){q[el.dataset.recipeField]=el.value.trim();});
     var grams=q.grams===''?null:Number(q.grams);
-    if(q.name){if(grams!==null&&(!isFinite(grams)||grams<=0||grams>5000))throw new Error('Ingredient weights must be greater than 0 and no more than 5,000 g.');ingredients.push({name:q.name.slice(0,80),grams:grams,volume:q.volume.slice(0,50)});}
+    if(q.name){if(grams===null)throw new Error('Enter a weight in grams for each ingredient.');if(!isFinite(grams)||grams<=0||grams>5000)throw new Error('Ingredient weights must be greater than 0 and no more than 5,000 g.');ingredients.push({name:q.name.slice(0,80),grams:grams,volume:q.volume.slice(0,50)});}
   });
   if(!name){$('recipeDlgMsg').textContent='Give this recipe a name.';return;}
   if(!ingredients.length){$('recipeDlgMsg').textContent='Add at least one ingredient.';return;}
@@ -2299,7 +2299,7 @@ function renderBkInfo(){
   var last=getLast(), n=entries.length+beanEntries.length+addins.length+recipes.length+customDrinks.length, txt, warn=false;
   if(!n)txt='Nothing to back up yet.';
   else if(!last){txt='Not backed up yet. Download a backup file so you can restore it later.';warn=true;}
-  else{txt='Last backup: '+entryDate(last)+'. Export again after making meaningful changes.';warn=false;}
+  else{txt='Last export initiated: '+entryDate(last)+'. Export again after making meaningful changes.';warn=false;}
   b.textContent=txt;b.className='bkinfo'+(warn?' warn':'');
 }
 function snapAll(n){
@@ -2385,6 +2385,7 @@ function initDb(){
     if(e.key===LKEYS.drinks){store_('drinks').mem=null;emit('drinks');}
     else if(e.key===LKEYS.beans){store_('beans').mem=null;emit('beans');}
     else if(e.key===LKEYS.addins){store_('addins').mem=null;emit('addins');}
+    else if(e.key===LKEYS.recipes){store_('recipes').mem=null;emit('recipes');}
   });
   renderSave();
   col.orderBy('savedAt','desc').onSnapshot(function(snap){
@@ -3144,7 +3145,7 @@ function openImport(kind){
 function doImport(){
   var raw=($('importText').value||'').trim(),o;
   try{o=JSON.parse(raw);}catch(e){setMsg('importMsg','That is not a code. Paste the whole code text.','bad');return;}
-  if(!o||o.app!=='shot-ledger-share'||o.v!==1){setMsg('importMsg','That code is from something else.','bad');return;}
+  if(!o||o.app!=='shot-ledger-share'||(o.v!==1&&o.v!==2)){setMsg('importMsg','That code is from something else.','bad');return;}
   if(o.kind==='settings'&&o.settings&&typeof o.settings==='object'){
     applyObj(o.settings);s.touched=true;setAllInputs();save();update();
     importDone('Settings imported.');return;
