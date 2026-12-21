@@ -273,6 +273,14 @@ img{max-width:100%}
 .hist{border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
 .hist summary{cursor:pointer;font-weight:600;min-height:32px}
 .histlist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.82rem}
+.savegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.savegrid .field{margin:0}
+.savegrid .field:last-of-type{grid-column:1/-1}
+@media(max-width:380px){.savegrid{grid-template-columns:1fr}}
+.log details.entryd>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.log details.entryd>summary::-webkit-details-marker{display:none}
+.log details.entryd>summary h3{flex:1 1 160px;min-width:0}
+.log details.entryd .entrybody{padding-top:8px}
 .histlist li{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;border-top:1px dotted var(--line);padding-top:4px}
 .histlist li .iconbtn{width:28px;min-height:28px}
 .spark{display:block;width:100%;height:auto;max-height:100px;margin-top:8px;background:var(--raise);border:1px solid var(--line);border-radius:6px}
@@ -287,7 +295,10 @@ img{max-width:100%}
 dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--ink);padding:18px;max-width:min(440px,94vw);width:100%;max-height:86vh;overflow-y:auto}
 dialog.scan .field{gap:9px}
 dialog.scan .field+.field{margin-top:10px}
-dialog.scan h2.label{margin-bottom:16px}
+dialog.scan{position:relative;padding-top:24px}
+dialog.scan h2.label{margin-bottom:16px;padding-right:36px}
+dialog.scan > .dlgx + .row{padding-right:34px}
+.dlgx{position:absolute;top:8px;right:8px;width:32px;min-height:32px;padding:0;border:1px solid var(--frame);border-radius:6px;background:var(--raise);color:var(--ink);font:700 1.1rem var(--body);line-height:1;z-index:3}
 #addinDlg>.row{margin-top:16px}
 dialog.scan video{width:100%;border-radius:6px;background:#000}
 body.modal{overflow:hidden}
@@ -498,7 +509,6 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <div class="row" style="justify-content:flex-start">
         <button type="button" id="gSave" class="primary">Save grinder</button>
         <button type="button" id="gDelete" class="mini danger" hidden>Delete grinder</button>
-        <button type="button" id="gCancel" class="reset" hidden>Cancel</button>
       </div>
       <p id="gMsg" class="msg" aria-live="polite"></p>
     </div>
@@ -525,6 +535,15 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <div class="row" style="justify-content:flex-end;gap:8px">
         <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
         <button type="button" class="helpq" data-help="drinks" title="About drinks and recipes" aria-label="About drinks and recipes">?</button>
+      </div>
+    </div>
+    <div class="field" style="margin:0 0 8px">
+      <span class="small muted">Drink size</span>
+      <div class="seg" role="group" aria-label="Drink size">
+        <button type="button" data-set="size" data-val="short">8 oz</button>
+        <button type="button" data-set="size" data-val="tall">12 oz</button>
+        <button type="button" data-set="size" data-val="grande">16 oz</button>
+        <button type="button" data-set="size" data-val="venti">20 oz</button>
       </div>
     </div>
     <div class="row" style="justify-content:space-between;gap:8px">
@@ -592,6 +611,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <div id="saveForm" class="saveform" hidden>
       <p id="editBanner" class="note" hidden></p>
       <p id="saveWhat" class="muted small" style="margin:0"></p>
+      <div class="savegrid">
       <div class="field">
         <label for="saveName" class="small muted">Name</label>
         <input id="saveName" class="txt" maxlength="80" autocomplete="off">
@@ -614,9 +634,9 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
         <label for="saveNotes" class="small muted">Notes</label>
         <textarea id="saveNotes" class="txt" rows="3" maxlength="500" placeholder="Grind change, what to try next"></textarea>
       </div>
+      </div>
       <div class="row" style="justify-content:flex-start">
         <button type="button" id="saveBtn" class="primary">Save to drink ledger</button>
-        <button type="button" id="cancelEdit" class="reset" hidden>Cancel edit</button>
       </div>
       <p id="saveMsg" class="msg" aria-live="polite"></p>
     </div>
@@ -702,8 +722,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   <dialog id="beanPickDlg" class="scan">
     <h2 class="label" style="margin:0 0 12px">Choose beans</h2>
     <div id="beanPickList"></div>
-    <div class="row" style="justify-content:flex-start;margin-top:14px"><button type="button" id="beanPickClose" class="mini">Cancel</button></div>
-  </dialog>
+      </dialog>
 
   <dialog id="ratioHelpDlg" class="scan">
     <h2 class="label" id="ratioHelpTitle" style="margin:0 0 12px">What the ratio means</h2>
@@ -737,8 +756,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <div class="row" style="justify-content:flex-start">
       <button type="button" id="aiSave" class="mini main">Save add-in</button>
       <button type="button" id="aiDelete" class="mini danger" hidden>Delete</button>
-      <button type="button" id="aiCancel" class="mini">Cancel</button>
-    </div>
+          </div>
     <p id="aiMsg" class="msg" aria-live="polite"></p>
   </dialog>
 
@@ -769,8 +787,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <p class="small muted" id="beanDlgNote">Uses the current grind and dose unless you change them.</p>
     <div class="row" style="justify-content:flex-start">
       <button type="button" id="qSave" class="mini main">Save and use</button>
-      <button type="button" id="qCancel" class="mini">Cancel</button>
-    </div>
+          </div>
     <p id="beanDlgMsg" class="msg" aria-live="polite"></p>
   </dialog>
 
@@ -1141,7 +1158,7 @@ var HELP={
   pantry:'Everything coffee-related you have at home lives here — syrups, sauces, creamers, milk and other add-ins. Add each item with its brand, name, calories and serving size. When a standard recipe calls for a flavor you own, the app adds your pantry item to the drink automatically.',
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
   save:'Give the drink a name, rate it and add notes or taste tags. Everything above is saved with it so you can see later why it tasted the way it did.',
-  log:'Every saved drink lives here. Load settings puts its numbers back above, and the share icon sends that one drink to another device.',
+  log:'Every saved drink lives here as a single row with its size, name and rating. Tap the row to expand all the saved details. Load settings puts its numbers back above, and the share icon sends that one drink to another device.',
   table:'A quick comparison of shots, milk, water, ice and estimated calories for every drink at the size you selected. Calories are estimates from typical ingredients.'
 };
 function openHelp(key){
@@ -1380,7 +1397,7 @@ function syncGrinder(){
 function renderGrinder(){
   var showSetup=!s.grinders.length||gEditing;
   $('gSetup').hidden=!showSetup;$('gMain').hidden=showSetup;
-  $('gCancel').hidden=!s.grinders.length;
+  var gc=$('gCancel');if(gc)gc.hidden=!s.grinders.length;
   $('gDelete').hidden=!editingGrinderId;
   var g=activeGrinder();
   $('gSummary').textContent=g?(g.name+': dial '+nn(g.min)+' to '+nn(g.max)+', one step = '+nn(g.step)):'Set up a grinder';
@@ -1646,7 +1663,7 @@ function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=c
 function rateWord(n){return n>=10?'Dialed in':n>=9?'Great':n>=7?'Good':n>=5?'Okay':n>=3?'Needs work':'Down the drain';}
 function curDrink(){var L=list();return L.filter(function(x){return x.id===s.drink;})[0]||L[0];}
 function defaultName(){
-  var d=curDrink(), nm=SIZE_LABEL[s.size]+' ';
+  var d=curDrink(), icep=(s.mode==='iced'&&!/^iced\b/i.test(d.name||''))?'Iced ':'', nm=SIZE_LABEL[s.size]+' '+icep;
   return nm+d.name;
 }
 function snapshotSettings(){var o={};SAVE_KEYS.forEach(function(k){o[k]=s[k];});return o;}
@@ -1719,7 +1736,7 @@ function renderSave(){
   if(editId)$('editBanner').textContent='Editing the name, rating and notes of a saved drink. Its settings stay as saved.';
   $('saveBtn').textContent=editId?'Update rating and notes':'Save to drink ledger';
   $('saveBtn').disabled=busy;
-  $('cancelEdit').hidden=!editId;
+  var ceBtn=$('cancelEdit');if(ceBtn)ceBtn.hidden=!editId;
   var tb=document.querySelectorAll('#tagChips button');
   for(var i=0;i<tb.length;i++)tb[i].setAttribute('aria-pressed',draftTags.indexOf(tb[i].dataset.tag)>=0?'true':'false');
   showRate();
@@ -1871,18 +1888,27 @@ function renderLog(){
   }
   var frag=document.createDocumentFragment();
   list_.forEach(function(e){
-    var li=el('li','entry');
-    var head=el('div','eh');
-    head.appendChild(el('h3',null,e.name));
-    if(e.rating){var sc=el('span','score',String(e.rating));sc.title='Rated '+e.rating+' out of 10';sc.setAttribute('role','img');sc.setAttribute('aria-label','Rated '+e.rating+' out of 10');head.appendChild(sc);}
-    if(e.rating>=8)head.appendChild(el('span','win','Winner'));
-    li.appendChild(head);
+    var li=el('li','entry'), set=e.settings||{};
+    var sz=SIZE_LABEL[set.size]||'', md=set.mode==='iced'?'Iced':(set.mode==='hot'?'Hot':'');
+    var nm=String(e.name||'');
+    if(sz)nm=nm.replace(new RegExp('^'+sz.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+','i'),'');
+    nm=nm.replace(/^(Iced|Hot)\s+/i,'');
+    nm=(sz?sz+' ':'')+(md?md+' ':'')+nm;
     var when=entryDate(e.savedAt);
-    li.appendChild(el('p','em',(when?when+' \u00B7 ':'')+(e.rating?rateWord(e.rating):'')));
-    var meta=entryMeta(e); if(meta)li.appendChild(el('p','em',meta));
-    li.appendChild(whyBox(e));
-    if(e.tags.length){var tr=el('div','tagrow');e.tags.forEach(function(t){tr.appendChild(el('span','tg',t));});li.appendChild(tr);}
-    if(e.notes)li.appendChild(el('p','notes',e.notes));
+    var det=el('details','entryd');
+    if(focusKey&&String(focusKey).indexOf(e.id+':')===0)det.open=true;
+    var sum=el('summary','eh');
+    sum.appendChild(el('h3',null,nm));
+    if(e.rating){var sc=el('span','score',String(e.rating));sc.title='Rated '+e.rating+' out of 10';sc.setAttribute('role','img');sc.setAttribute('aria-label','Rated '+e.rating+' out of 10');sum.appendChild(sc);}
+    if(e.rating>=8)sum.appendChild(el('span','win','Winner'));
+    if(when)sum.appendChild(el('span','small muted',when));
+    det.appendChild(sum);
+    var body=el('div','entrybody');
+    body.appendChild(el('p','em',(e.rating?rateWord(e.rating):'Not rated yet')));
+    var meta=entryMeta(e); if(meta)body.appendChild(el('p','em',meta));
+    body.appendChild(whyBox(e));
+    if(e.tags.length){var tr=el('div','tagrow');e.tags.forEach(function(t){tr.appendChild(el('span','tg',t));});body.appendChild(tr);}
+    if(e.notes)body.appendChild(el('p','notes',e.notes));
     var acts=el('div','acts');
     function btn(label,act,cls){var b=el('button',cls||'mini',label);b.type='button';b.dataset.act=act;b.dataset.id=e.id;b.dataset.key=e.id+':'+act;b.disabled=busy;return b;}
     if(confirmId===e.id){
@@ -1895,7 +1921,7 @@ function renderLog(){
       if(!readOnly)acts.appendChild(iconBtn('act','edit',e.id,e.id+':edit','Edit rating and notes','edit'));
       if(!readOnly)acts.appendChild(iconBtn('act','ask',e.id,e.id+':ask','Delete this drink','trash'));
     }
-    li.appendChild(acts);
+    body.appendChild(acts);det.appendChild(body);li.appendChild(det);
     frag.appendChild(li);
   });
   box.appendChild(frag);
@@ -2356,6 +2382,7 @@ document.addEventListener('click',function(e){
   if(b.id==='cuDelete'){deleteCustom();return;}
   if(b.id==='tourNext'){tourNext();return;}
   if(b.id==='tourSkip'){tourEnd();return;}
+  if(b.dataset.closeDlg){hideModalDlg(b.dataset.closeDlg);return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
   if(b.id==='logShotBottom'){logPull();return;}
   if(b.dataset.histDel){deleteHistoryPull(b.dataset.bid,parseInt(b.dataset.histDel,10));return;}
@@ -2431,6 +2458,15 @@ $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
 ['beanDlg','scanDlg','buildDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+var ALL_DLGS=['beanDlg','scanDlg','buildDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'];
+ALL_DLGS.forEach(function(id){
+  var d=$(id);if(!d)return;
+  d.addEventListener('click',function(ev){if(ev.target===d)hideModalDlg(id);});
+  if(!d.querySelector('.dlgx')){
+    var x=el('button','dlgx','\u00D7');x.type='button';x.dataset.closeDlg=id;
+    x.title='Close';x.setAttribute('aria-label','Close');d.insertBefore(x,d.firstChild);
+  }
+});
 
 function syncModalClass(){
   var any=['beanDlg','scanDlg','buildDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].some(function(id){var d=$(id);return d&&d.open;});
@@ -2625,12 +2661,29 @@ function setTab(name,dir){
   for(var j=0;j<tb.length;j++)tb[j].setAttribute('aria-pressed',tb[j].dataset.tab===name?'true':'false');
 }
 var swipeX=0,swipeY=0,swipeTarget=null,swiping=false;
+function swipeStrip(){return document.querySelector('.tabs');}
+function clampSwipe(v,m){return Math.max(-m,Math.min(m,v));}
 document.addEventListener('touchstart',function(e){
-  if(e.touches.length!==1)return;
+  if(e.touches.length!==1||document.querySelector('dialog[open]'))return;
   swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;swipeTarget=e.target;swiping=true;
+  var st=swipeStrip();if(st)st.style.transition='none';
 },{passive:true});
+document.addEventListener('touchmove',function(e){
+  if(!swiping)return;
+  var dx=e.touches[0].clientX-swipeX,dy=e.touches[0].clientY-swipeY;
+  if(Math.abs(dx)<Math.abs(dy))return;
+  if(e.cancelable)e.preventDefault();
+  var st=swipeStrip();
+  if(st)st.style.transform='translateX('+clampSwipe(dx*0.35,40)+'px)';
+  var act=document.querySelector('.tabs button[aria-pressed="true"]');
+  if(act)act.style.transform='translateX('+clampSwipe(dx*0.18,20)+'px) scale(1.04)';
+},{passive:false});
 document.addEventListener('touchend',function(e){
   if(!swiping)return;swiping=false;
+  var st=swipeStrip();
+  if(st){st.style.transition='transform .24s ease';st.style.transform='';}
+  var act=document.querySelector('.tabs button[aria-pressed="true"]');
+  if(act){act.style.transition='transform .24s ease';act.style.transform='';}
   if(document.querySelector('dialog[open]'))return;
   if(swipeTarget&&swipeTarget.closest&&swipeTarget.closest('.tabs,.chips,.tablewrap'))return;
   var t=e.changedTouches[0],dx=t.clientX-swipeX,dy=t.clientY-swipeY;
