@@ -1816,7 +1816,7 @@ function renderDrinks(){
   }
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
-  if(b.addins.length)html+='<p class="foot">Pantry weights use your entered density when available. The ≈ marker means the gram value is estimated from a category density; set an item's serving unit to grams for a directly weighed amount.</p>';
+  if(b.addins.length)html+='<p class="foot">Pantry weights use your entered density when available. The ≈ marker means the gram value is estimated from a category density; set the serving unit to grams for a directly weighed amount.</p>';
   var inCup=(d.kind==='fill'||d.kind==='shaken');
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
   html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&b.iceG>0?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
