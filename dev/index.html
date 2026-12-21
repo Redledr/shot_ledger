@@ -137,6 +137,12 @@ h2{margin:0}
 .bp-brand{display:block;font:600 .68rem/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bp-coffee{display:block;font:700 .95rem/1.25 var(--body);color:var(--ink);overflow-wrap:anywhere}
 .beanpick>svg{flex:none;color:var(--muted)}
+.chip-addin{display:inline-flex;align-items:center;gap:2px;max-width:100%;min-height:40px;border:1px solid var(--frame);border-radius:999px;background:var(--raise);padding:0 4px 0 0}
+.chip-addin.on{border-color:var(--accent);background:var(--accent-soft)}
+.chip-name{flex:1;min-width:0;max-width:210px;min-height:38px;padding:6px 8px 6px 12px;border:0;background:transparent;text-align:left;white-space:normal;line-height:1.2;overflow-wrap:anywhere;font-size:.9rem}
+.chip-step{flex:none;width:30px;min-height:30px;border:0;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 1rem var(--body)}
+.chip-count{flex:none;min-width:1.2ch;text-align:center;font:700 .9rem var(--mono);color:var(--ink)}
+.chip-edit{flex:none;width:26px;min-height:26px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:.95rem}
 .beanopt{display:flex;flex-direction:column;gap:2px;align-items:stretch}
 #beanPickList{display:flex;flex-direction:column;gap:8px}
 .beanopt{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--frame);border-radius:6px;background:var(--raise);text-align:left;white-space:normal;line-height:1.3;overflow-wrap:anywhere}
@@ -543,7 +549,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
           <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="creamer" title="Add a creamer" aria-label="Add a creamer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Creamers</span></div><div id="addinCreamer" class="chips"></div></div>
           <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="other" title="Add another add-in" aria-label="Add another add-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Other</span></div><div id="addinOther" class="chips"></div></div>
         </div>
-        <p class="foot">Tap an add-in to use one serving. Tap again for more.</p>
+        <p class="foot">Use + and − for servings. Tap the name to add or clear it, or the pencil to edit.</p>
       </div>
       <div class="field" id="iceRow" hidden>
         <span class="small muted" id="iLabel">Ice</span>
@@ -1056,10 +1062,18 @@ function renderAddins(){
     addins.filter(function(a){return a.category===cat;}).forEach(function(a){
       var chosen=s.addins.filter(function(x){return x.id===a.id;})[0];
       var n=chosen?chosen.servings:0;
-      var b=el('button',null,addinLabel(a)+(n?' \u00D7'+n:''));
-      b.type='button';b.dataset.addin=a.id;b.setAttribute('aria-pressed',n?'true':'false');
-      b.title=(a.mfg?a.mfg+' \u00B7 ':'')+a.kcal+' kcal / '+nn(a.amount)+' '+AI_LABEL[a.unit];
-      box.appendChild(b);
+      var wrap=document.createElement('div');wrap.className='chip-addin'+(n?' on':'');
+      var name=el('button','chip-name',addinLabel(a));
+      name.type='button';name.dataset.addin=a.id;name.setAttribute('aria-pressed',n?'true':'false');
+      name.title='Tap to '+(n?'clear':'add')+' \u00B7 '+a.kcal+' kcal / '+nn(a.amount)+' '+AI_LABEL[a.unit];
+      wrap.appendChild(name);
+      if(n){
+        var minus=el('button','chip-step','\u2212');minus.type='button';minus.dataset.addinStep=a.id;minus.dataset.d='-1';minus.title='One serving less';wrap.appendChild(minus);
+        wrap.appendChild(el('span','chip-count',String(n)));
+      }
+      var plus=el('button','chip-step','+');plus.type='button';plus.dataset.addinStep=a.id;plus.dataset.d='1';plus.title='One serving more';wrap.appendChild(plus);
+      var edit=el('button','chip-edit','\u270E');edit.type='button';edit.dataset.aiEdit=a.id;edit.title='Edit this add-in';wrap.appendChild(edit);
+      box.appendChild(wrap);
     });
   }
   var ml=$('aiMfgList'), nl=$('aiNameList');
@@ -1078,6 +1092,16 @@ function toggleAddin(id){
   var ex=s.addins.filter(function(x){return x.id===id;})[0];
   if(ex){ex.servings++;if(ex.servings>9)s.addins=s.addins.filter(function(x){return x.id!==id;});}
   else s.addins.push({id:id,servings:1});
+  s.touched=true;save();update();
+}
+function stepAddin(id,delta){
+  var ex=s.addins.filter(function(x){return x.id===id;})[0];
+  if(!ex){if(delta>0)s.addins.push({id:id,servings:1});}
+  else{
+    ex.servings+=delta;
+    if(ex.servings<=0)s.addins=s.addins.filter(function(x){return x.id!==id;});
+    else if(ex.servings>9)ex.servings=9;
+  }
   s.touched=true;save();update();
 }
 function renderAiList(){
@@ -2258,8 +2282,9 @@ document.addEventListener('click',function(e){
   if(b.id==='logShotBottom'){logPull();return;}
   if(b.id==='beanAddInline'){openBeanDlg();return;}
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
+  if(b.dataset.addinStep){stepAddin(b.dataset.addinStep,+b.dataset.d);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
-  if(b.dataset.aiEdit){openAddinDlg($('aiCategory').value,b.dataset.aiEdit);return;}
+  if(b.dataset.aiEdit){var ae=findAddin(b.dataset.aiEdit);if(ae)openAddinDlg(ae.category,ae.id);return;}
   if(b.dataset.help){openHelp(b.dataset.help);return;}
   if(b.id==='helpClose'){hideModalDlg('helpDlg');return;}
   if(b.id==='beanPickBtn'){renderBeanPickList();showModalDlg('beanPickDlg');return;}
