@@ -3626,16 +3626,27 @@ renderDataSummary();renderBkInfo();
 /* second copy: if the browser dropped the main store but kept the mirror, bring it back */
 idbOpen(function(){
   ['drinks','beans','customdrinks','addins','recipes'].forEach(function(n){
-    if(had[n]){idbPut(n,JSON.stringify(readAll(n)));return;}
     idbGet(n,function(v){
-      if(!v)return;
-      try{var o=JSON.parse(v);if(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length){store_(n).mem=o;writeAll(n);emit(n);setMsg('logMsg','Restored your saved '+n+' from the browser\u2019s second copy.','ok');}}catch(e){}
+      if(!v){idbPut(n,JSON.stringify(readAll(n)));return;}
+      try{
+        var mirror=JSON.parse(v);if(!mirror||typeof mirror!=='object'||Array.isArray(mirror))return;
+        var current=readAll(n),added=0;
+        Object.keys(mirror).forEach(function(id){if(!Object.prototype.hasOwnProperty.call(current,id)){current[id]=mirror[id];added++;}});
+        if(added){store_(n).mem=current;writeAll(n);emit(n);setMsg('logMsg','Recovered '+added+' saved '+n+' record'+(added===1?'':'s')+' from the browser\u2019s second copy.','ok');}
+        else idbPut(n,JSON.stringify(current));
+      }catch(e){}
     });
   });
-  if(hadSettings)idbPut('settings',JSON.stringify(s));
-  if(!hadSettings)idbGet('settings',function(v){
-    if(!v)return;
-    try{applyObj(JSON.parse(v));setAllInputs();save();update();}catch(e){}
+  idbGet('settings',function(v){
+    if(!v){idbPut('settings',JSON.stringify(s));return;}
+    try{
+      var mirror=JSON.parse(v),current=JSON.parse(JSON.stringify(s)),changed=false;
+      if(mirror&&typeof mirror==='object'&&!Array.isArray(mirror)){
+        Object.keys(mirror).forEach(function(k){if(!Object.prototype.hasOwnProperty.call(current,k)){current[k]=mirror[k];changed=true;}});
+        if(changed){resetState();applyObj(current);setAllInputs();save();update();}
+        else idbPut('settings',JSON.stringify(s));
+      }
+    }catch(e){}
   });
 });
 })();
