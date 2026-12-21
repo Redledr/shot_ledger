@@ -2862,14 +2862,6 @@ function tourShow(i){
 }
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
-(function(){var nav=document.querySelector('.tabs');if(!nav)return;
-  nav.addEventListener('keydown',function(e){
-    var k=e.key,i=TAB_ORDER.indexOf(curTab),n=TAB_ORDER.length,t=-1;
-    if(k==='ArrowRight')t=(i+1)%n;else if(k==='ArrowLeft')t=(i+n-1)%n;else if(k==='Home')t=0;else if(k==='End')t=n-1;
-    if(t<0)return;e.preventDefault();setTab(TAB_ORDER[t]);
-    var b=nav.querySelector('[data-tab="'+TAB_ORDER[t]+'"]');if(b)b.focus();
-  });
-})();
 var curTab='overview', scanStream=null, scanTimer=null;
 var TAB_ORDER=['overview','make','rate','pantry','history','setup','analytics','learn'];
 function pagesEl(){return document.querySelector('.pages');}
