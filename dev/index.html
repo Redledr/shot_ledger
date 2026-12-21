@@ -1575,7 +1575,7 @@ function renderDrinks(){
   if(b.creamerG>0)html+=row(b.creamerName,g(b.creamerG)+' g',spoon(b.creamerMl/TBSP));
   for(var bx=0;bx<b.addins.length;bx++){
     var y=b.addins[bx];
-    html+=row(addinLabel(y.a),g(servingGrams(y.a,y.servings))+' g',servingText(y.a,y.servings)+' · approx. '+g(servingGrams(y.a,y.servings))+' g');
+    html+=row(addinLabel(y.a),g(servingGrams(y.a,y.servings))+' g',servingText(y.a,y.servings));
   }
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
@@ -2406,7 +2406,7 @@ function trendChart(target,values,label,unit){
 function renderAnalytics(){
   if(!$('analyticsTotal'))return;
   var pulls=allPulls(),timed=pulls.filter(function(p){return p.time>0;});
-  var avg=function(a){return a.length?(a.reduce(function(x,y){return x+y,0})/a.length):0;};
+  var avg=function(a){return a.length?(a.reduce(function(x,y){return x+y;},0)/a.length):0;};
   $('analyticsTotal').textContent=pulls.length;
   $('analyticsAvgTime').textContent=timed.length?avg(timed.map(function(p){return p.time;})).toFixed(1)+' s':'—';
   $('analyticsAvgRatio').textContent=pulls.length?'1 : '+avg(pulls.map(function(p){return p.yield/p.dose;})).toFixed(2):'—';
