@@ -290,6 +290,9 @@ img{max-width:100%}
 .log details.entryd>summary h3{flex:1 1 160px;min-width:0}
 .log details.entryd>summary .small.muted{display:block}
 .log details.entryd .entrybody{padding-top:8px}
+.disclose{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;font-size:.85rem;font-weight:600;color:var(--muted)}
+.disclose::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+details[open]>summary>.disclose::after{transform:rotate(225deg) translate(-2px,-2px)}
 .histlist li{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;border-top:1px dotted var(--line);padding-top:4px}
 .histlist li .iconbtn{width:28px;min-height:28px}
 .spark{display:block;width:100%;height:auto;max-height:100px;margin-top:8px;background:var(--raise);border:1px solid var(--line);border-radius:6px}
@@ -2959,8 +2962,10 @@ function renderBeanList(){
     var sum=el('summary','eh');
     var lbl=el('div');
     if(b.brand)lbl.appendChild(el('span','small muted',b.brand));
-    var title=el('button','entrytitle',b.coffee||b.name||'Unnamed coffee');title.type='button';title.dataset.bact='edit';title.dataset.id=b.id;title.dataset.key=b.id+':edit';lbl.appendChild(title);
+    lbl.appendChild(el('h3',null,b.coffee||b.name||'Unnamed coffee'));
     sum.appendChild(lbl);
+    var shots=b.history.length;
+    sum.appendChild(el('span','disclose',shots?shots+(shots===1?' shot':' shots'):'Details'));
     det.appendChild(sum);
     var body=el('div','entrybody');
     body.appendChild(el('p','em',beanMeta(b)));

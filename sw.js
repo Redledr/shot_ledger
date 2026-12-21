@@ -1,7 +1,7 @@
 /* Shot Ledger service worker. Bump VERSION when shipping so old caches are dropped.
    Pages: network first (always the newest app when online, cached copy offline).
    Everything else: serve cached copy immediately, refresh it in the background. */
-var VERSION='shot-ledger-v19';
+var VERSION='shot-ledger-v20';
 var ASSETS=["./index.html", "./qrcode.min.js", "./zxing.min.js", "./manifest-v3.webmanifest", "./icon-192-v2.png", "./icon-512-v2.png", "./icon-maskable-512.png", "./favicon.svg", "./fonts/inter-latin-wght-normal.woff2", "./fonts/courier-prime-latin-400-normal.woff2", "./fonts/courier-prime-latin-700-normal.woff2"];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(ASSETS);}).then(function(){return self.skipWaiting();}));
