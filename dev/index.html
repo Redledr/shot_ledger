@@ -1025,9 +1025,12 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <div class="field"><label for="qRebuyAt" class="small muted">Rebuy reminder at (g)</label><input id="qRebuyAt" class="txt" inputmode="decimal" value="50"></div>
       <div class="field"><label for="qType" class="small muted">Bean type</label><select id="qType"><option value="">Choose…</option><option value="arabica">Arabica</option><option value="robusta">Robusta</option><option value="variety">Variety</option></select></div>
       <div class="field"><label for="qRoast" class="small muted">Roast</label><select id="qRoast"><option value="">Choose…</option><option value="light">Light</option><option value="medium">Medium</option><option value="medium-dark">Medium-dark</option><option value="dark">Dark</option><option value="espresso">Espresso</option></select></div>
-      <div class="field"><label for="qBestBy" class="small muted">Best by</label><input id="qBestBy" class="txt" type="date"></div>
+      <div class="field"><label for="qPurchased" class="small muted">Date purchased (optional)</label><input id="qPurchased" class="txt" type="date"></div>
+      <div class="field"><label for="qBestBy" class="small muted">Best by (optional)</label><input id="qBestBy" class="txt" type="date"></div>
       <div class="field"><label for="qRoastDate" class="small muted">Roast date (if printed)</label><input id="qRoastDate" class="txt" type="date"></div>
       <div class="field"><label for="qOpened" class="small muted">Date opened</label><input id="qOpened" class="txt" type="date"></div>
+      <div class="field"><label for="qStorage" class="small muted">Storage after opening</label><select id="qStorage"><option value="bag">Original bag, resealed</option><option value="airtight">Airtight container</option><option value="open">Open or loosely sealed</option><option value="vacuum">Vacuum-sealed container</option></select></div>
+      <p class="small muted" style="grid-column:1/-1;margin:0">No roast date? Leave it blank. Freshness is estimated from the date opened. Storage is recorded as context, not used to invent a longer shelf life.</p>
       <div class="field"><label for="qCaf" class="small muted">Caffeine</label><select id="qCaf"><option value="regular">Regular</option><option value="decaf">Decaf</option></select></div>
       <div class="field"><label for="qGrind" class="small muted">Grind setting</label><input id="qGrind" class="txt" inputmode="decimal"></div>
       <div class="field"><label for="qAmt" class="small muted">Grinder amount</label><input id="qAmt" class="txt" inputmode="decimal"></div>
@@ -2427,22 +2430,25 @@ function bestByClass(v){
   return days<0?'bypast':days<=14?'bysoon':'byok';
 }
 function amtText(v,u){return nn(v)+(u==='cups'?' cups':'s');}
+function beanStorageLabel(v){
+  return ({bag:'Original bag, resealed',airtight:'Airtight container',open:'Open or loosely sealed',vacuum:'Vacuum-sealed container'})[v]||'Storage not recorded';
+}
 function beanFreshness(b){
-  function ageDays(v){if(!v)return null;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);if(isNaN(d.getTime()))return null;return Math.max(0,Math.floor((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-d)/86400000));}
-  var roastAge=ageDays(b.roastDate),openAge=ageDays(b.dateOpened),stage=0,reason='';
-  if(roastAge!==null){if(roastAge<5){stage=0;reason='Still resting after roast';}else if(roastAge<=30){stage=1;reason='Within a common flavor window';}else if(roastAge<=45){stage=2;reason='Past the typical peak window';}else if(roastAge<=60){stage=3;reason='Aroma may be fading';}else{stage=4;reason='Well beyond the usual freshness window';}}
-  if(openAge!==null){var os=openAge<=14?1:openAge<=30?2:openAge<=45?3:4;if(os>stage){stage=os;reason='Opened '+openAge+' days ago';}}
+  function ageDays(v){if(!v)return null;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);if(isNaN(d.getTime())||d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])return null;var now=new Date();return Math.max(0,Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/86400000));}
+  var roastAge=ageDays(b.roastDate),openAge=ageDays(b.dateOpened),stage=0;
+  if(roastAge!==null){if(roastAge<5)stage=0;else if(roastAge<=30)stage=1;else if(roastAge<=45)stage=2;else if(roastAge<=60)stage=3;else stage=4;}
+  if(openAge!==null){var openedStage=openAge<=14?1:openAge<=30?2:openAge<=45?3:4;if(openedStage>stage)stage=openedStage;}
   var labels=['Resting','Fresh window','Use soon','Fading','Likely stale'];
+  if(roastAge===null&&openAge===null)return {label:'Date needed',detail:'Add a date opened for an estimate. Roast date is optional and is rarely printed on grocery-store coffee.',stage:-1};
   var details=[];
-  if(roastAge!==null)details.push('Roasted '+roastAge+' days ago');
   if(openAge!==null)details.push('Opened '+openAge+' days ago');
-  if(roastAge===null&&openAge===null)return {label:'Date needed',detail:'Add a roast date or date opened for a freshness estimate.',stage:-1};
-  if(stage===0)reason='Very recently roasted; espresso may need more rest.';
-  else if(stage===1&&openAge!==null&&openAge<=14)reason='Opened recently; keep airtight and use normally.';
-  else if(stage===1)reason='In a common post-roast flavor window.';
-  else if(stage===2)reason='Flavor may be starting to soften; use this bag next.';
-  else if(stage===3)reason='Aroma and flavor may be noticeably fading.';
-  else reason='Flavor may be flat or muted; check aroma and taste.';
+  if(roastAge!==null)details.push('Roasted '+roastAge+' days ago');
+  if(b.storage)details.push('Storage: '+beanStorageLabel(b.storage));
+  var reason=stage===0?'Very recently roasted; espresso may need more rest.':
+    stage===1?'Within the estimated freshness window after opening.':
+    stage===2?'Flavor may be starting to soften; use this bag next.':
+    stage===3?'Aroma and flavor may be noticeably fading.':
+    'Flavor may be flat or muted; check aroma and taste.';
   return {label:labels[stage],detail:details.join(' · ')+'. '+reason,stage:stage};
 }
 function beanMeta(b){
@@ -2595,7 +2601,7 @@ function logPull(){
     var brand=(s.brand||'').trim().slice(0,40);
     var full=((brand?brand+' \u00B7 ':'')+nm).slice(0,100);
     var today=new Date(),openedToday=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-    var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,roastDate:'',dateOpened:openedToday,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
+    var data={name:full,brand:brand,coffee:nm.slice(0,60),datePurchased:'',bestBy:s.bestBy,roastDate:'',dateOpened:openedToday,storage:'bag',beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
     bBusy=true;bcol.add(data).then(function(ref){dlgBeanId=ref&&ref.id?ref.id:'';rec.beanId=dlgBeanId;s.beanId=dlgBeanId;done();}).catch(fail);
   }
 }
@@ -2741,6 +2747,7 @@ function renderBeanList(){
     det.appendChild(sum);
     var body=el('div','entrybody');
     body.appendChild(el('p','em',beanMeta(b)));
+    if(b.datePurchased||b.storage)body.appendChild(el('p','em',[b.datePurchased?'Purchased '+b.datePurchased:'',b.storage?beanStorageLabel(b.storage):''].filter(Boolean).join(' · ')));
     if(b.remainingG!=null){body.appendChild(el('p','em',nn(b.remainingG)+' g remaining'+(b.bagWeight?' of '+nn(b.bagWeight)+' g':'')+(b.price!=null?' · $'+Number(b.price).toFixed(2):'')));if(b.rebuyAtG!=null&&b.remainingG<=b.rebuyAtG)body.appendChild(el('p','warnmsg','Rebuy reminder: '+(b.coffee||b.name)+' has '+nn(b.remainingG)+' g left.'));}
     var freshness=beanFreshness(b);
     body.appendChild(el('p','em freshness-stage-'+freshness.stage,'Freshness · '+freshness.label+' — '+freshness.detail));
@@ -2926,9 +2933,12 @@ function openBeanDlg(mode,id){
   $('qCoffee').value=b?(b.coffee||b.name||''):'';
   $('qType').value=b?(b.beanType||''):'';
   $('qRoast').value=b?(b.roast||''):'';
+  $('qPurchased').value=b?(b.datePurchased||''):'';
   $('qBestBy').value=b?(b.bestBy||''):'';
   $('qRoastDate').value=b?(b.roastDate||''):'';
-  $('qOpened').value=b?(b.dateOpened||''):'';
+  var today=new Date(),todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  $('qOpened').value=b?(b.dateOpened||''):todayStr;
+  $('qStorage').value=b?(b.storage||'bag'):'bag';
   $('qCaf').value=b?(b.caf||'regular'):'regular';
   $('qGrind').value=b?(b.grind!==null&&b.grind!==undefined?nn(b.grind):''):(isFinite(s.grind)?nn(s.grind):'');
   $('qAmt').value=b?(b.gAmt>0?nn(b.gAmt):''):(s.gAmt>0?nn(s.gAmt):'');
@@ -2959,7 +2969,7 @@ function saveBeanDialog(){
   var rebuyAt=parseFloat(String($('qRebuyAt').value).replace(',','.').trim());
   if((String($('qPrice').value).trim()!==''&&(!isFinite(price)||price<0))||(String($('qBagWeight').value).trim()!==''&&(!isFinite(bagWeight)||bagWeight<=0))||(remRaw!==''&&(!isFinite(remaining)||remaining<0))||(isFinite(bagWeight)&&isFinite(remaining)&&remaining>bagWeight)){setMsg('beanDlgMsg','Check price and weights. Remaining weight cannot exceed bag weight.','bad');return;}
     var data={name:((brand?brand+' \u00B7 ':'')+nm).slice(0,100),brand:brand,coffee:nm,price:(isFinite(price)?price:null),bagWeight:(isFinite(bagWeight)&&bagWeight>0?bagWeight:null),remainingG:(isFinite(remaining)&&remaining>=0?remaining:null),rebuyAtG:(isFinite(rebuyAt)&&rebuyAt>=0?rebuyAt:50),
-    bestBy:$('qBestBy').value||'',roastDate:$('qRoastDate').value||'',dateOpened:$('qOpened').value||'',beanType:$('qType').value||'',roast:$('qRoast').value||'',
+    datePurchased:$('qPurchased').value||'',bestBy:$('qBestBy').value||'',roastDate:$('qRoastDate').value||'',dateOpened:$('qOpened').value||'',storage:['bag','airtight','open','vacuum'].indexOf($('qStorage').value)>=0?$('qStorage').value:'bag',beanType:$('qType').value||'',roast:$('qRoast').value||'',
     caf:($('qCaf').value==='decaf'?'decaf':'regular'),
     grind:(isFinite(gv)?gv:null),gAmt:(av>0?av:null),gUnit:($('qUnit').value==='cups'?'cups':'sec'),
     dose:(dv>0&&dv<=60?dv:null),updatedAt:Date.now()};
