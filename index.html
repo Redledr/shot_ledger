@@ -540,6 +540,65 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 .settings-dialog>.panel{margin-top:14px}
 .settings-dialog .panel{min-width:0}
 @media(max-width:620px){.settings-dialog{width:calc(100vw - 18px);max-height:92vh;padding:18px 14px}}
+
+/* Phone layout: reclaim the viewport and use a bottom navigation dock. */
+@media(max-width:620px){
+  body{
+    padding:12px 14px calc(102px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  body.nav-expanded{padding-left:14px !important}
+  .wrap{width:100%;max-width:100%;margin:0;gap:16px}
+  .top{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .top>.row:first-child{grid-column:2;grid-row:1;justify-self:end}
+  .brand{grid-column:1;grid-row:1;gap:10px;min-width:0}
+  .logo{width:48px;height:48px}
+  h1{font-size:clamp(1.35rem,6vw,1.7rem);letter-spacing:0}
+  .lede{font-size:.58rem;letter-spacing:.11em}
+  .settings-cog{width:48px;height:48px;min-width:48px}
+  .tabs{
+    position:fixed;z-index:1000;
+    left:10px;right:10px;top:auto;
+    bottom:calc(8px + env(safe-area-inset-bottom,0px));
+    width:auto;height:68px;max-height:68px;
+    flex-direction:row;align-items:center;justify-content:space-between;
+    gap:4px;padding:7px;
+    overflow-x:auto;overflow-y:hidden;
+    border-radius:18px;
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs.expanded{width:auto;padding:7px}
+  .tabs .rail-toggle{display:none}
+  .tabs:not(.expanded) .nav-label,
+  .tabs.expanded .nav-label{display:none}
+  .tabs button,.tabs.expanded button{
+    flex:1 0 42px;width:auto;min-width:42px;max-width:76px;
+    height:52px;min-height:52px;padding:0;
+    justify-content:center;border-radius:12px;
+  }
+  .tabs button svg{width:22px;height:22px}
+  .panel{padding:20px 18px;gap:16px}
+  .page-heading h2,.page-title{font-size:1.55rem}
+  .field{gap:8px}
+  .field input,.field select,.field textarea,.txt,select{
+    min-height:48px;font-size:16px;
+  }
+  button{touch-action:manipulation}
+  .mini,.primary,.iconbtn{min-height:46px}
+  .chips{gap:9px}
+  .chips button{min-height:44px}
+  .entry{padding:15px}
+  dialog.scan{max-width:calc(100vw - 24px);padding:20px 16px}
+  .settings-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));padding:20px 16px}
+}
+@media(max-width:380px){
+  body{padding-left:10px !important;padding-right:10px !important}
+  body.nav-expanded{padding-left:10px !important}
+  .panel{padding:17px 14px}
+  .tabs{left:7px;right:7px;gap:2px;padding:6px}
+  .tabs button,.tabs.expanded button{min-width:40px}
+  .weight-pair{gap:6px}
+}
 </style>
 </head>
 <body>
