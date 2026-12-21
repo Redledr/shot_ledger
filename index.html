@@ -3392,23 +3392,25 @@ function setTab(name){
         /* Stacked layout: choose the page crossing a stable line in the viewport.
            Do not infer layout direction from scrollWidth; child content can overflow
            horizontally even when the pages themselves are stacked vertically. */
-        var scroller=document.scrollingElement||document.documentElement;
-        var scrollTop=scroller.scrollTop||window.pageYOffset||0;
-        var viewport=window.innerHeight||document.documentElement.clientHeight||700;
-        var maxScroll=Math.max(0,scroller.scrollHeight-viewport);
-        if(scrollTop>=maxScroll-8){
+        var root=document.documentElement;
+        var scrollTop=window.scrollY||root.scrollTop||document.body.scrollTop||0;
+        var viewport=root.clientHeight||window.innerHeight||700;
+        var documentHeight=Math.max(root.scrollHeight,document.body?document.body.scrollHeight:0);
+        var maxScroll=Math.max(0,documentHeight-viewport);
+        if(scrollTop>=maxScroll-3){
+          /* The last page may be shorter than the viewport, so it cannot
+             always move its heading to the tracking line. At document end,
+             the final page is unambiguously the active section. */
           current=pages[pages.length-1].dataset.page||current;
         }else{
           var anchor=Math.min(240,Math.max(110,viewport*.32));
-          var bestDistance=Infinity;
+          /* Pick the last page whose top has crossed the tracking line.
+             Nearest-edge logic incorrectly selects the previous page when
+             the line falls in the gap between two stacked pages. */
           for(var i=0;i<pages.length;i++){
-            var rect=pages[i].getBoundingClientRect();
-            var distance=rect.top<=anchor&&rect.bottom>=anchor?0:
-              (anchor<rect.top?rect.top-anchor:anchor-rect.bottom);
-            if(distance<bestDistance){
-              bestDistance=distance;
-              current=pages[i].dataset.page||current;
-            }
+            var top=pages[i].getBoundingClientRect().top;
+            if(top>anchor)break;
+            current=pages[i].dataset.page||current;
           }
         }
       }
@@ -3424,10 +3426,6 @@ function setTab(name){
   }
   document.addEventListener('scroll',updateScrollTab,{passive:true,capture:true});
   window.addEventListener('resize',updateScrollTab,{passive:true});
-  if('ResizeObserver' in window){
-    var pageResizeObserver=new ResizeObserver(updateScrollTab);
-    document.querySelectorAll('.pages>.page').forEach(function(pg){pageResizeObserver.observe(pg);});
-  }
   updateScrollTab();
 })();
 function copyText(txt,msgId,okMsg){
