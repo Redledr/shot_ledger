@@ -125,6 +125,18 @@ h2{margin:0}
 .seg svg{width:20px;height:20px}
 .addincats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .addincat{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lcd label{text-align:center}
+.lcd .val{justify-content:center}
+.lcd .auto{text-align:center}
+.ratio-nums{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+.rn-target{font-weight:700;color:var(--ok)}
+.rn-sep{color:var(--muted)}
+.rn-actual{font-weight:700}
+.rn-actual.ok{color:var(--ok)}
+.rn-actual.under{color:var(--warn)}
+.rn-actual.over{color:var(--bad)}
+.helpq{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--frame);background:var(--raise);color:var(--muted);font:700 .85rem var(--body)}
+.primary.full{width:100%;min-height:48px;margin-top:2px}
 .ratio-badge{display:flex;justify-content:center}
 .ratio-actions{display:flex;justify-content:center}
 .iconbtn{display:inline-grid;place-items:center;width:36px;min-height:36px;padding:0;border:1px solid var(--frame);border-radius:6px;background:var(--raise);color:var(--muted)}
@@ -401,7 +413,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       </div>
     </div>
     <div id="ratioBox" class="ratio" aria-live="polite"></div>
-    <p class="foot">Ratio ranges are a guide — let taste decide.</p>
+    <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
   </section>
 
   <section class="panel" data-group="setup" aria-labelledby="h-grind">
@@ -672,6 +684,13 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <button type="button" id="cuCancel" class="mini">Cancel</button>
     </div>
     <p id="cuMsg" class="msg" aria-live="polite"></p>
+  </dialog>
+
+  <dialog id="ratioHelpDlg" class="scan">
+    <h2 class="label" id="ratioHelpTitle" style="margin:0 0 12px">What the ratio means</h2>
+    <p class="small">A ratio of 1 : 2 means 2 g of espresso out for every 1 g of coffee in. Ristretto is under 1 : 1.5, espresso is 1 : 1.5 to 1 : 2.5, and lungo is longer than that.</p>
+    <p class="small">The target is your dose multiplied by the target ratio you set in the grinder section. Green means you're on target, amber means under, red means over. Taste still wins — use the numbers as a guide.</p>
+    <div class="row" style="justify-content:flex-start;margin-top:14px"><button type="button" id="ratioHelpClose" class="mini main">Got it</button></div>
   </dialog>
 
   <dialog id="addinDlg" class="scan">
@@ -1249,7 +1268,9 @@ function renderShot(){
   var r=s.yield/s.dose, info=ratioInfo(r), tgt=s.dose*s.tRatio, diff=s.yield-tgt, msg;
   if(Math.abs(diff)<=0.5)msg='On target for 1 : '+f1(s.tRatio)+'.';
   else msg='For 1 : '+f1(s.tRatio)+', stop at '+f1(tgt)+' g. You are '+f1(Math.abs(diff))+' g '+(diff>0?'over':'under')+'.';
-  box.innerHTML='<div class="ratio-main"><span class="big">1 : '+r.toFixed(2)+'</span><button type="button" id="logShot" class="mini main">Log this shot</button></div><div class="ratio-badge"><span class="pill '+info.c+'">'+info.t+'</span></div><p>'+msg+'</p>';
+  var ncls=Math.abs(diff)<=0.5?'ok':(diff>0?'over':'under');
+  box.innerHTML='<div class="ratio-main"><span class="big">1 : '+r.toFixed(2)+'</span><span class="pill '+info.c+'">'+info.t+'</span></div>'+
+    '<div class="ratio-nums"><span class="rn-target">'+f1(tgt)+' g target</span><span class="rn-sep">·</span><span class="rn-actual '+ncls+'">'+f1(s.yield)+' g out</span><button type="button" id="ratioHelp" class="helpq" title="What do these numbers mean?" aria-label="What do these numbers mean?">?</button></div>';
 }
 
 var gEditing=false;
@@ -2145,11 +2166,13 @@ document.addEventListener('click',function(e){
   if(b.id==='tourNext'){tourNext();return;}
   if(b.id==='tourSkip'){tourEnd();return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
-  if(b.id==='logShot'){setTab('rate');if(!$('saveName').value)$('saveName').value=defaultName();$('saveName').focus();var hs=$('h-save');if(hs&&hs.scrollIntoView)hs.scrollIntoView({block:'center'});return;}
+  if(b.id==='logShotBottom'){setTab('rate');if(!$('saveName').value)$('saveName').value=defaultName();$('saveName').focus();var hs=$('h-save');if(hs&&hs.scrollIntoView)hs.scrollIntoView({block:'center'});return;}
   if(b.id==='beanAddInline'){openBeanDlg();return;}
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
   if(b.dataset.aiEdit){openAddinDlg($('aiCategory').value,b.dataset.aiEdit);return;}
+  if(b.id==='ratioHelp'){showModalDlg('ratioHelpDlg');return;}
+  if(b.id==='ratioHelpClose'){hideModalDlg('ratioHelpDlg');return;}
   if(b.dataset.impmode){setImportMode(b.dataset.impmode);return;}
   if(b.id==='importBeans'){openImport('bean');return;}
   if(b.id==='importDrinks'){openImport('drink');return;}
@@ -2204,10 +2227,10 @@ $('aiCategory').addEventListener('change',renderAiList);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
-['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 
 function syncModalClass(){
-  var any=['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg'].some(function(id){var d=$(id);return d&&d.open;});
+  var any=['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg'].some(function(id){var d=$(id);return d&&d.open;});
   if(any)document.body.classList.add('modal');else document.body.classList.remove('modal');
 }
 function showModalDlg(id){
