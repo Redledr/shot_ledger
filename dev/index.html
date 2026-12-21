@@ -436,6 +436,45 @@ body.nav-expanded{padding-left:250px}
   button:active:not(:disabled){transform:none}
 }
 
+
+/* Shot Ledger workspace polish */
+.panel{border-radius:12px;padding:22px 20px;box-shadow:inset 0 0 0 4px var(--surface),inset 0 0 0 5px var(--line),0 2px 8px rgba(25,15,8,.035)}
+.tabs{border-radius:14px;box-shadow:0 12px 32px rgba(20,10,4,.18)}
+.tabs button{border-radius:9px}
+.more-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.more-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;padding:14px;border:1px solid var(--frame);border-radius:10px;background:var(--raise);color:var(--ink);text-align:left}
+.more-link strong,.more-link small{display:block}
+.more-link small{margin-top:4px;color:var(--muted);font-size:.8rem;font-weight:400}
+.data-summary{padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--raise);font-size:.88rem}
+.backup-preview{padding:14px;border:1px solid var(--frame);border-radius:10px;background:var(--raise)}
+.backup-preview p{margin:7px 0 12px}
+.divider-line{height:1px;background:var(--line);margin:6px 0}
+.saved-recipes{display:grid;gap:10px}
+.saved-recipe{padding:14px;border:1px solid var(--frame);border-radius:10px;background:var(--raise);display:grid;gap:10px}
+.saved-recipe h3{margin:0;font-size:1rem}
+.saved-recipe .recipe-ingredients{display:grid;gap:6px}
+.saved-recipe .recipe-ingredient{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:.9rem}
+.saved-recipe .recipe-ingredient strong{font-family:var(--mono);font-weight:700;white-space:nowrap}
+.saved-recipe .recipe-volume{display:block;color:var(--muted);font-size:.78rem}
+.saved-recipe .recipe-method{margin:0;color:var(--muted);font-size:.86rem;white-space:pre-line}
+.recipe-ingredient-rows{display:grid;gap:8px}
+.recipe-edit-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(74px,.55fr) minmax(90px,.75fr) 34px;gap:6px;align-items:center}
+.recipe-edit-row input{min-width:0;width:100%}
+.recipe-edit-row .recipe-remove{min-width:34px;padding:0}
+.recipe-dialog{max-width:620px}
+#backupText{min-height:86px}
+@media(max-width:620px){
+ .panel{padding:18px 14px}
+ .more-links{grid-template-columns:1fr}
+ .recipe-edit-row{grid-template-columns:minmax(0,1fr) minmax(72px,.55fr) 34px}
+ .recipe-edit-row .recipe-volume-input{grid-column:1/3}
+ .recipe-edit-row .recipe-remove{grid-column:3;grid-row:1/3;height:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .saved-recipe,.more-link{transition:transform var(--motion-fast) var(--motion-ease),border-color var(--motion-base) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease)}
+ .saved-recipe:hover,.more-link:hover{transform:translateY(-2px);border-color:var(--warm);box-shadow:0 8px 20px rgba(20,10,4,.08)}
+}
+
 </style>
 </head>
 <body>
@@ -477,8 +516,7 @@ body.nav-expanded{padding-left:250px}
     <button type="button" id="tab-pantry" data-tab="pantry" title="Pantry" aria-label="Pantry" aria-controls="page-pantry" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v13H4zM3 4h18v4H3zM9 12h6"/></svg><span class="nav-label">Pantry</span></button>
     <button type="button" id="tab-history" data-tab="history" title="Saved drinks" aria-label="Saved drinks" aria-controls="page-history" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v17H4zM8 8h8M8 12h8M8 16h5"/></svg><span class="nav-label">Saved drinks</span></button>
     <button type="button" id="tab-setup" data-tab="setup" title="Beans and grinders" aria-label="Beans and grinders" aria-controls="page-setup" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c6 0 9 5 8 10s-5 8-9 8-7-4-7-9 3-9 8-9Z"/><path d="M7 18c5-3 7-8 10-13"/></svg><span class="nav-label">Beans & grinders</span></button>
-    <button type="button" id="tab-analytics" data-tab="analytics" title="Analytics" aria-label="Analytics" aria-controls="page-analytics" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M7 15l4-4 3 2 6-7"/></svg><span class="nav-label">Analytics</span></button>
-    <button type="button" id="tab-learn" data-tab="learn" title="Learn" aria-label="Learn" aria-controls="page-learn" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C7 4 10 5 12 7v14c-2-2-5-3-9-1zM21 5.5C17 4 14 5 12 7v14c2-2 5-3 9-1z"/></svg><span class="nav-label">Learn</span></button>
+    <button type="button" id="tab-more" data-tab="more" title="More and data" aria-label="More and data" aria-controls="page-more" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="nav-label">More</span></button>
     </nav>
 
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
@@ -590,6 +628,14 @@ body.nav-expanded{padding-left:250px}
     <div id="drinkChips" class="chips scroll" role="group" aria-label="Choose a drink"></div>
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
+  <section class="panel" aria-labelledby="h-saved-recipes">
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <div><div class="label">Your own recipes</div><h2 id="h-saved-recipes" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none;margin-top:4px">Saved recipes</h2></div>
+      <button type="button" id="recipeAdd" class="mini main">＋ New recipe</button>
+    </div>
+    <p class="small muted" style="margin:0">Build recipes from what you have. Grams are the primary measurement; volume equivalents are shown alongside them when you enter one.</p>
+    <div id="savedRecipes" class="saved-recipes"><div class="empty">Your saved recipes will appear here.</div></div>
+  </section>
   </div>
   <div class="page" id="page-pantry" data-page="pantry" role="region" aria-labelledby="tab-pantry">
   <section class="panel" data-group="pantry" aria-labelledby="h-pantry">
@@ -627,23 +673,6 @@ body.nav-expanded{padding-left:250px}
     <p id="logStatus" class="note" hidden aria-live="polite"></p>
     <ul id="logList" class="log"></ul>
     <p id="logMsg" class="msg" aria-live="polite"></p>
-    <p class="foot">Every save goes straight into this browser, with a second copy kept alongside it, so a crash or closed tab does not lose it. A backup file is the safe copy outside the browser: download one now and then and keep it where you can find it.</p>
-    <div class="row" style="justify-content:flex-start">
-      <button type="button" id="bkDownload" class="mini main">Download backup file</button>
-    </div>
-    <p id="bkInfo" class="bkinfo"></p>
-    <details class="backup">
-      <summary>Restore or copy as text</summary>
-      <div class="field">
-        <label for="bkFile" class="small muted">Restore from a backup file</label>
-        <input id="bkFile" type="file" accept=".json,application/json,text/plain">
-        <textarea id="bk" class="txt" rows="3" aria-label="Backup text" placeholder="Or paste backup text here, or tap Copy backup to fill this box."></textarea>
-        <div class="row" style="justify-content:flex-start">
-          <button type="button" id="bkCopy" class="mini">Copy backup</button>
-          <button type="button" id="bkRestore" class="mini">Restore from pasted text</button>
-        </div>
-      </div>
-    </details>
   </section>
   </div>
   <div class="page" id="page-setup" data-page="setup" role="region" aria-labelledby="tab-setup">
@@ -721,6 +750,47 @@ body.nav-expanded{padding-left:250px}
     <p class="foot" style="margin:0">The grind number and run time live on each bag. Dial-in advice is in Your shot.</p>
     </div>
   </section>
+  </div>
+  <div class="page" id="page-more" data-page="more" role="region" aria-labelledby="h-more">
+    <section class="panel" aria-labelledby="h-more">
+      <div class="label">Workspace</div><h2 id="h-more" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">More</h2>
+      <p class="small muted" style="margin:0">Your data, useful tools and coffee reference material.</p>
+      <div class="more-links">
+        <button type="button" class="more-link" data-go-page="analytics"><span><strong>Analytics</strong><small>Review shot trends, ratios and consistency.</small></span><span aria-hidden="true">→</span></button>
+        <button type="button" class="more-link" data-go-page="learn"><span><strong>Learn</strong><small>Quick references for dialing in and measuring.</small></span><span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-data">
+      <div class="label">Data safety</div><h2 id="h-data" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none">Backup and restore</h2>
+      <p class="small muted" style="margin:0">Shot Ledger stores data in this browser. Download a backup and keep it somewhere outside the browser, such as your device files or cloud drive. A browser-only copy cannot survive a browser-data wipe.</p>
+      <div class="data-summary" id="dataSummary">Checking your saved data…</div>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+        <button type="button" id="backupDownload" class="mini main">Download full backup</button>
+        <button type="button" id="backupChoose" class="mini">Choose backup file</button>
+        <input type="file" id="backupFile" accept=".json,application/json,text/plain" hidden>
+      </div>
+      <p id="bkInfo" class="bkinfo" aria-live="polite"></p>
+      <div class="field">
+        <label for="backupText" class="small muted">Or paste backup JSON</label>
+        <textarea id="backupText" class="txt" rows="3" placeholder="Paste a Shot Ledger backup here…"></textarea>
+        <button type="button" id="backupPreview" class="mini">Preview pasted backup</button>
+      </div>
+      <div class="backup-preview" id="backupPreviewPanel" hidden>
+        <strong id="backupPreviewTitle">Backup ready</strong>
+        <p id="backupPreviewSummary" class="small muted"></p>
+        <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+          <button type="button" id="restoreMerge" class="mini main">Merge into this app</button>
+          <button type="button" id="restoreReplace" class="mini danger">Replace this app's data</button>
+          <button type="button" id="restoreCancel" class="mini">Cancel</button>
+        </div>
+        <p class="foot">Merge keeps existing records and adds records with new IDs. Replace overwrites the development app's saved data. Neither option changes the released app.</p>
+      </div>
+      <div class="divider-line"></div>
+      <div class="label">Move data from the released app</div>
+      <p class="small muted" style="margin:0">If the released app is available in this same browser and site origin, import its local data directly. Otherwise, export a backup from the released app and restore it here.</p>
+      <button type="button" id="importStableData" class="mini">Find data from the released app</button>
+      <p id="migrationMsg" class="msg" aria-live="polite"></p>
+    </section>
   </div>
   <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
     <section class="panel" aria-labelledby="h-analytics">
@@ -954,9 +1024,27 @@ body.nav-expanded{padding-left:250px}
     <details class="code-details"><summary>Code text</summary><p id="shareItemText" class="small qrtext"></p></details>
     <div class="row" style="justify-content:flex-start">
       <button type="button" id="shareItemCopy" class="mini main">Copy code</button>
+      <button type="button" id="shareItemNative" class="mini">Share…</button>
       <button type="button" id="shareItemClose" class="mini">Close</button>
     </div>
     <p id="shareItemMsg" class="msg" aria-live="polite"></p>
+  </dialog>
+
+  <dialog id="recipeDlg" class="scan recipe-dialog">
+    <h2 class="label" id="recipeDlgTitle" style="margin:0">New recipe</h2>
+    <div class="field"><label for="recipeName">Recipe name</label><input id="recipeName" class="txt" maxlength="80" placeholder="e.g. Brown sugar oat latte"></div>
+    <div class="field">
+      <div class="row" style="justify-content:space-between"><label>Ingredients</label><button type="button" id="recipeIngredientAdd" class="mini">＋ Add ingredient</button></div>
+      <p class="small muted" style="margin:0">Enter the weighed amount in grams. Add a volume equivalent when useful; leave it blank if it is not meaningful.</p>
+      <div id="recipeIngredientRows" class="recipe-ingredient-rows"></div>
+    </div>
+    <div class="field"><label for="recipeSteps">Method</label><textarea id="recipeSteps" class="txt" rows="4" placeholder="One step per line…"></textarea></div>
+    <div class="field"><label for="recipeNotes">Notes (private)</label><textarea id="recipeNotes" class="txt" rows="2" placeholder="Optional tasting notes or adjustments…"></textarea></div>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+      <button type="button" id="recipeSave" class="mini main">Save recipe</button>
+      <button type="button" id="recipeCancel" class="mini">Cancel</button>
+    </div>
+    <p id="recipeDlgMsg" class="msg" aria-live="polite"></p>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden>
@@ -1074,6 +1162,7 @@ function iconBtn(attr,act,id,key,title,icon,cls){
   b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ICONS[icon];return b;
 }
 function showItemShare(payload,title,summary){
+  activeSharePayload=payload;activeShareTitle=title||'Shot Ledger';
   var txt=JSON.stringify(payload);
   $('shareItemTitle').textContent=title;
   $('shareItemSummary').textContent=summary||'';
@@ -1392,6 +1481,55 @@ function deleteAddin(){
   }).catch(function(){setMsg('aiMsg','Could not delete that add-in.','bad');});
 }
 
+var recipes=[],rcol=null,recipeEditId='',pendingRestore=null,activeSharePayload=null,activeShareTitle='';
+function cleanRecipe(snap){
+  var o=snap.data()||{};
+  var ingredients=Array.isArray(o.ingredients)?o.ingredients.slice(0,60).filter(function(x){return x&&typeof x.name==='string';}).map(function(x){return {name:String(x.name).slice(0,80),grams:(isFinite(+x.grams)&&+x.grams>0)?Math.min(5000,+x.grams):null,volume:String(x.volume||'').slice(0,50)};}):[];
+  return {id:snap.id,name:String(o.name||'Untitled recipe').slice(0,80),ingredients:ingredients,steps:Array.isArray(o.steps)?o.steps.slice(0,30).map(function(x){return String(x).slice(0,500);}):[],notes:String(o.notes||'').slice(0,1000),createdAt:+o.createdAt||+o.savedAt||Date.now(),updatedAt:+o.updatedAt||0};
+}
+function renderSavedRecipes(){
+  var box=$('savedRecipes');if(!box)return;
+  if(!recipes.length){box.innerHTML='<div class="empty">No saved recipes yet. Add a recipe you make regularly and keep the weighed amounts here.</div>';return;}
+  box.innerHTML=recipes.slice().sort(function(a,b){return (b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt);}).map(function(r){
+    var ing=r.ingredients.map(function(x){return '<div class="recipe-ingredient"><span>'+esc(x.name)+(x.volume?'<span class="recipe-volume">'+esc(x.volume)+'</span>':'')+'</span><strong>'+(x.grams!==null?nn(x.grams)+' g':'—')+'</strong></div>';}).join('');
+    var method=r.steps.length?'<p class="recipe-method">'+esc(r.steps.map(function(x,i){return (i+1)+'. '+x;}).join('\n'))+'</p>':'';
+    return '<article class="saved-recipe" data-recipe-card="'+esc(r.id)+'"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(r.name)+'</h3><span class="small muted">'+r.ingredients.length+' ingredients</span></div><div class="recipe-ingredients">'+ing+'</div>'+method+'<div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="mini main" data-recipe-share="'+esc(r.id)+'">Share recipe</button><button type="button" class="mini" data-recipe-edit="'+esc(r.id)+'">Edit</button><button type="button" class="mini danger" data-recipe-delete="'+esc(r.id)+'">Delete</button></div></article>';
+  }).join('');
+}
+function recipeIngredientRow(item){
+  item=item||{};var row=document.createElement('div');row.className='recipe-edit-row';
+  var name=document.createElement('input');name.className='txt';name.placeholder='Ingredient';name.maxLength=80;name.value=item.name||'';name.setAttribute('aria-label','Ingredient name');name.dataset.recipeField='name';
+  var grams=document.createElement('input');grams.className='txt';grams.type='number';grams.inputMode='decimal';grams.min='0';grams.step='0.1';grams.placeholder='g';grams.value=item.grams==null?'':item.grams;grams.setAttribute('aria-label','Ingredient grams');grams.dataset.recipeField='grams';
+  var volume=document.createElement('input');volume.className='txt recipe-volume-input';volume.placeholder='Volume equivalent';volume.maxLength=50;volume.value=item.volume||'';volume.setAttribute('aria-label','Volume equivalent');volume.dataset.recipeField='volume';
+  var remove=document.createElement('button');remove.type='button';remove.className='mini recipe-remove';remove.textContent='×';remove.title='Remove ingredient';remove.setAttribute('aria-label','Remove ingredient');
+  row.appendChild(name);row.appendChild(grams);row.appendChild(volume);row.appendChild(remove);return row;
+}
+function openRecipeEditor(id){
+  recipeEditId=id||'';var r=id?recipes.filter(function(x){return x.id===id;})[0]:null;
+  $('recipeDlgTitle').textContent=r?'Edit recipe':'New recipe';$('recipeName').value=r?r.name:'';$('recipeSteps').value=r?r.steps.join('\n'):'';$('recipeNotes').value=r?r.notes:'';
+  var rows=$('recipeIngredientRows');rows.textContent='';(r&&r.ingredients.length?r.ingredients:[{}]).forEach(function(x){rows.appendChild(recipeIngredientRow(x));});
+  $('recipeDlgMsg').textContent='';$('recipeDlg').showModal();$('recipeName').focus();
+}
+function saveRecipeEditor(){
+  if(!rcol)return;var name=$('recipeName').value.trim().slice(0,80),ingredients=[];
+  Array.prototype.slice.call($('recipeIngredientRows').children).forEach(function(row){
+    var q={};row.querySelectorAll('[data-recipe-field]').forEach(function(el){q[el.dataset.recipeField]=el.value.trim();});
+    var grams=q.grams===''?null:Number(q.grams);
+    if(q.name){if(grams!==null&&(!isFinite(grams)||grams<=0||grams>5000))throw new Error('Ingredient weights must be greater than 0 and no more than 5,000 g.');ingredients.push({name:q.name.slice(0,80),grams:grams,volume:q.volume.slice(0,50)});}
+  });
+  if(!name){$('recipeDlgMsg').textContent='Give this recipe a name.';return;}
+  if(!ingredients.length){$('recipeDlgMsg').textContent='Add at least one ingredient.';return;}
+  var steps=$('recipeSteps').value.split(/\r?\n/).map(function(x){return x.trim().slice(0,500);}).filter(Boolean).slice(0,30);
+  var data={name:name,ingredients:ingredients,steps:steps,notes:$('recipeNotes').value.trim().slice(0,1000),updatedAt:Date.now()};
+  var existing=recipeEditId?recipes.filter(function(x){return x.id===recipeEditId;})[0]:null;
+  if(existing)rcol.doc(existing.id).update(data).then(function(){$('recipeDlg').close();showToast('Recipe updated.');}).catch(function(){$('recipeDlgMsg').textContent='Could not save the recipe. Try again.';});
+  else{data.createdAt=Date.now();rcol.add(data).then(function(){$('recipeDlg').close();showToast('Recipe saved.');}).catch(function(){$('recipeDlgMsg').textContent='Could not save the recipe. Try again.';});}
+}
+function shareRecipe(id){
+  var r=recipes.filter(function(x){return x.id===id;})[0];if(!r)return;
+  var payload={app:'shot-ledger-share',v:2,kind:'recipe',name:r.name,ingredients:r.ingredients.map(function(x){return {name:x.name,grams:x.grams,volume:x.volume};}),steps:r.steps.slice()};
+  showItemShare(payload,'Share '+r.name,r.name+' · '+r.ingredients.length+' ingredients');
+}
 function cleanCustom(snap){
   var o=snap.data()||{}, sh=Math.round(+o.shots);
   return {id:snap.id,name:String(o.name||'Custom drink').slice(0,60),shots:(sh>=1&&sh<=12)?sh:2,
@@ -1674,11 +1812,11 @@ function renderDrinks(){
   if(b.creamerG>0)html+=row(b.creamerName,g(b.creamerG)+' g',spoon(b.creamerMl/TBSP));
   for(var bx=0;bx<b.addins.length;bx++){
     var y=b.addins[bx];
-    html+=row(addinLabel(y.a),g(servingGrams(y.a,y.servings))+' g',servingText(y.a,y.servings));
+    html+=row(addinLabel(y.a),(y.a.unit==='g'||y.a.density>0?'':'≈ ')+g(servingGrams(y.a,y.servings))+' g',servingText(y.a,y.servings));
   }
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
-  if(b.addins.length)html+='<p class="foot">Pantry add-in weights use your entered density or a category estimate. Set the serving unit to grams in Pantry for a directly weighed amount.</p>';
+  if(b.addins.length)html+='<p class="foot">Pantry weights use your entered density when available. The ≈ marker means the gram value is estimated from a category density; set an item's serving unit to grams for a directly weighed amount.</p>';
   var inCup=(d.kind==='fill'||d.kind==='shaken');
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
   html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&b.iceG>0?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
@@ -2123,7 +2261,7 @@ function renderLog(){
   if(focusKey){var f=box.querySelector('[data-key="'+focusKey+'"]');if(f)f.focus();focusKey=null;}
 }
 
-var LKEYS={drinks:'shotLedger.dev.drinks.v1',beans:'shotLedger.dev.beans.v1',customdrinks:'shotLedger.dev.customdrinks.v1',addins:'shotLedger.dev.addins.v1'}, stores={}, memOnly=false;
+var LKEYS={drinks:'shotLedger.dev.drinks.v1',beans:'shotLedger.dev.beans.v1',customdrinks:'shotLedger.dev.customdrinks.v1',addins:'shotLedger.dev.addins.v1',recipes:'shotLedger.dev.recipes.v1'}, stores={}, memOnly=false;
 function store_(n){return stores[n]||(stores[n]={mem:null,subs:[]});}
 function readAll(n){
   n=n||'drinks';var S=store_(n);
@@ -2158,7 +2296,7 @@ function getLast(){try{return +localStorage.getItem('shotLedger.dev.lastBackup')
 function setLast(){try{localStorage.setItem('shotLedger.dev.lastBackup',String(Date.now()));}catch(e){}renderBkInfo();}
 function renderBkInfo(){
   var b=$('bkInfo'); if(!b)return;
-  var last=getLast(), n=entries.length+beanEntries.length, fresh=entries.filter(function(e){return e.savedAt>last;}).length, txt, warn=false;
+  var last=getLast(), n=entries.length+beanEntries.length+addins.length+recipes.length, fresh=entries.filter(function(e){return e.savedAt>last;}).length, txt, warn=false;
   if(!n)txt='Nothing to back up yet.';
   else if(!last){txt='Not backed up yet. Download a backup file so you can restore it later.';warn=true;}
   else{txt='Last backup: '+entryDate(last)+'. '+(fresh?fresh+' new drink'+(fresh>1?'s':'')+' since.':'Drinks are backed up.');warn=fresh>=5;}
@@ -2241,7 +2379,7 @@ function backupDownload(){
   }catch(e){setMsg('logMsg','Your browser would not make a file. Use Copy backup under "Restore or copy as text" instead.','bad');}
 }
 function initDb(){
-  col=localStore('drinks');bcol=localStore('beans');ccol=localStore('customdrinks');
+  col=localStore('drinks');bcol=localStore('beans');ccol=localStore('customdrinks');rcol=localStore('recipes');
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
   window.addEventListener('storage',function(e){
     if(e.key===LKEYS.drinks){store_('drinks').mem=null;emit('drinks');}
@@ -2262,6 +2400,7 @@ function initDb(){
   ccol.onSnapshot(function(snap){
     customDrinks=snap.docs.map(cleanCustom);renderDrinks();
   });
+  rcol.onSnapshot(function(snap){recipes=snap.docs.map(cleanRecipe);renderSavedRecipes();});
 }
 
 /* ---------- bean ledger ---------- */
@@ -2634,6 +2773,11 @@ document.addEventListener('click',function(e){
   if(!b)return;
   if(b.id==='shareItemCopy'){copyText($('shareItemText').textContent,'shareItemMsg','Code copied.');return;}
   if(b.id==='shareItemClose'){hideModalDlg('shareItemDlg');return;}
+  if(b.id==='shareItemNative'){
+    if(navigator.share&&activeSharePayload)navigator.share({title:activeShareTitle,text:JSON.stringify(activeSharePayload)}).catch(function(){});
+    else copyText($('shareItemText').textContent,'shareItemMsg','Share data copied.');
+    return;
+  }
   if(b.id==='toastUndo'){var fn=toastUndo;hideToast();if(fn)fn();return;}
   if(b.id==='toastClose'){hideToast();return;}
   if(b.dataset.goPage){setTab(b.dataset.goPage);return;}
@@ -2920,13 +3064,14 @@ function tourShow(i){
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
 var curTab='overview', scanStream=null, scanTimer=null;
-var TAB_ORDER=['overview','make','rate','pantry','history','setup','analytics','learn'];
+var TAB_ORDER=['overview','make','rate','pantry','history','setup','more'];
 function pagesEl(){return document.querySelector('.pages');}
+function navTabFor(name){return (name==='analytics'||name==='learn')?'more':name;}
 function markTab(name){
-  curTab=name;
+  var active=navTabFor(name);curTab=active;
   var tb=document.querySelectorAll('button[data-tab]');
   for(var j=0;j<tb.length;j++){
-    var on=tb[j].dataset.tab===name;
+    var on=tb[j].dataset.tab===active;
     tb[j].classList.toggle('active',on);
     if(on)tb[j].setAttribute('aria-current','page');else tb[j].removeAttribute('aria-current');
     tb[j].tabIndex=on?0:-1;
@@ -2936,14 +3081,11 @@ function markTab(name){
 function setTab(name){
   var pg=$('page-'+name);if(!pg)return;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(!reduce&&name!==curTab){
-    pg.classList.remove('motion-enter');
-    void pg.offsetWidth;
-    pg.classList.add('motion-enter');
+  if(!reduce&&navTabFor(name)!==curTab){
+    pg.classList.remove('motion-enter');void pg.offsetWidth;pg.classList.add('motion-enter');
     pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
   }
-  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
-  markTab(name);
+  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});markTab(name);
 }
 (function(){
   var nav=document.querySelector('.tabs');if(!nav)return;
@@ -2966,6 +3108,7 @@ function setTab(name){
     requestAnimationFrame(function(){
       ticking=false;var current='overview';
       document.querySelectorAll('.pages>.page').forEach(function(pg){if(pg.getBoundingClientRect().top<=170)current=pg.dataset.page;});
+      current=navTabFor(current);
       if(current&&current!==curTab)markTab(current);
     });
   },{passive:true});
@@ -2992,7 +3135,7 @@ function setImportMode(mode){
 function importDone(msg){hideModalDlg('importDlg');showToast(msg);}
 function openImport(kind){
   importKind=kind||'bean';
-  var titles={bean:'Import beans',drink:'Import a drink',settings:'Import settings'};
+  var titles={bean:'Import beans',drink:'Import a drink',recipe:'Import a recipe',settings:'Import settings'};
   $('importTitle').textContent=titles[importKind]||'Import';
   $('importText').value='';setMsg('importMsg','');setImportMode('qr');
   showModalDlg('importDlg');
@@ -3021,6 +3164,12 @@ function doImport(){
     var d2={name:String(o.name||'Shared drink').slice(0,80),rating:0,tags:[],notes:'',savedAt:Date.now(),settings:o.settings,summary:(o.summary&&typeof o.summary==='object')?o.summary:{},drink:(typeof o.drink==='string'?o.drink:''),drinkName:''};
     col.add(d2).then(function(){importDone('Added the drink to your log.');renderLog();}).catch(function(){setMsg('importMsg','Could not save the drink.','bad');});
     return;
+  }
+  if(o.kind==='recipe'&&typeof o.name==='string'&&Array.isArray(o.ingredients)){
+    if(!rcol){setMsg('importMsg','Recipe storage is not available.','bad');return;}
+    var safeIngredients=o.ingredients.slice(0,60).filter(function(x){return x&&typeof x.name==='string';}).map(function(x){return {name:String(x.name).slice(0,80),grams:(x.grams===null||x.grams===undefined)?null:(isFinite(+x.grams)&&+x.grams>0?Math.min(5000,+x.grams):null),volume:String(x.volume||'').slice(0,50)};});
+    if(!safeIngredients.length){setMsg('importMsg','This shared recipe has no valid ingredients.','bad');return;}
+    rcol.add({name:String(o.name).slice(0,80),ingredients:safeIngredients,steps:Array.isArray(o.steps)?o.steps.slice(0,30).map(function(x){return String(x).slice(0,500);}):[],notes:'',createdAt:Date.now(),updatedAt:Date.now()}).then(function(){importDone('Recipe added to your saved recipes.');}).catch(function(){setMsg('importMsg','Could not save this recipe.','bad');});return;
   }
   setMsg('importMsg','That code is missing something.','bad');
 }
@@ -3200,6 +3349,111 @@ function startScan(mode){
     stopScan();setMsg(msgId,'Camera scanner could not start here. Type the code instead.','bad');
   }
 }
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+  if(b.id==='recipeAdd'){openRecipeEditor('');return;}
+  if(b.id==='recipeIngredientAdd'){$('recipeIngredientRows').appendChild(recipeIngredientRow({}));return;}
+  if(b.classList.contains('recipe-remove')){var row=b.closest('.recipe-edit-row');if(row)row.remove();return;}
+  if(b.id==='recipeSave'){try{saveRecipeEditor();}catch(err){$('recipeDlgMsg').textContent=err.message||'Check the ingredient amounts.';}return;}
+  if(b.id==='recipeCancel'){$('recipeDlg').close();return;}
+  if(b.dataset.recipeEdit){openRecipeEditor(b.dataset.recipeEdit);return;}
+  if(b.dataset.recipeShare){shareRecipe(b.dataset.recipeShare);return;}
+  if(b.dataset.recipeDelete){var id=b.dataset.recipeDelete;if(window.confirm('Delete this saved recipe?'))rcol.doc(id).delete().then(function(){showToast('Recipe deleted.');});return;}
+});
+
+/* ---------- full backup, restore preview and stable-app migration ---------- */
+function backupObj(){
+  return {app:'shot-ledger',schemaVersion:3,appVersion:'0.4.0',exportedAt:new Date().toISOString(),stores:{
+    settings:JSON.parse(JSON.stringify(s)),drinks:JSON.parse(JSON.stringify(readAll('drinks'))),beans:JSON.parse(JSON.stringify(readAll('beans'))),
+    customdrinks:JSON.parse(JSON.stringify(readAll('customdrinks'))),addins:JSON.parse(JSON.stringify(readAll('addins'))),recipes:JSON.parse(JSON.stringify(readAll('recipes')))
+  }};
+}
+function backupCounts(plan){var out={};['drinks','beans','customdrinks','addins','recipes'].forEach(function(k){out[k]=Object.keys(plan[k]||{}).length;});return out;}
+function validMap(v){
+  if(!v||typeof v!=='object'||Array.isArray(v))return false;
+  var keys=Object.keys(v);return keys.length<=3000&&keys.every(function(id){return /^[A-Za-z0-9_-]{1,80}$/.test(id)&&v[id]&&typeof v[id]==='object'&&!Array.isArray(v[id]);});
+}
+function parseBackup(raw){
+  if(typeof raw!=='string'||!raw.trim()||raw.length>5000000)throw new Error('Backup is empty or larger than 5 MB.');
+  var o;try{o=JSON.parse(raw);}catch(e){throw new Error('That file is not valid JSON.');}
+  if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='shot-ledger')throw new Error('This is not a Shot Ledger backup.');
+  var src=o.stores&&typeof o.stores==='object'?o.stores:o,plan={settings:src.settings&&typeof src.settings==='object'&&!Array.isArray(src.settings)?src.settings:null};
+  ['drinks','beans','customdrinks','addins','recipes'].forEach(function(k){var v=src[k]||{};if(!validMap(v))throw new Error('The '+k+' section is malformed. Nothing has been changed.');plan[k]=v;});
+  if(o.schemaVersion!==undefined&&(+o.schemaVersion<1||+o.schemaVersion>3))throw new Error('This backup uses a newer or unsupported data format.');
+  return plan;
+}
+function stageBackup(raw,label){
+  try{pendingRestore=parseBackup(raw);var c=backupCounts(pendingRestore);
+    $('backupPreviewTitle').textContent=label||'Backup ready to restore';
+    $('backupPreviewSummary').textContent='Found '+c.drinks+' saved drinks, '+c.beans+' bean records, '+c.customdrinks+' custom drinks, '+c.addins+' pantry items and '+c.recipes+' saved recipes'+(pendingRestore.settings?' plus app settings.':'.');
+    $('backupPreviewPanel').hidden=false;$('backupPreviewPanel').scrollIntoView({block:'nearest',behavior:'smooth'});$('migrationMsg').textContent='';return true;
+  }catch(err){pendingRestore=null;$('backupPreviewPanel').hidden=true;$('migrationMsg').textContent=err.message;return false;}
+}
+function mergeMaps(current,incoming){
+  var out=JSON.parse(JSON.stringify(current||{})),added=0;
+  Object.keys(incoming||{}).forEach(function(id){if(!Object.prototype.hasOwnProperty.call(out,id)){out[id]=incoming[id];added++;}});
+  return {data:out,added:added};
+}
+function applyRestore(mode){
+  if(!pendingRestore)return;
+  if(mode==='replace'&&!window.confirm('Replace all data in this development app with the backup? This cannot be undone unless you have another backup.'))return;
+  var names=['drinks','beans','customdrinks','addins','recipes'],next={},added={},old={};
+  names.forEach(function(k){old[k]=localStorage.getItem(LKEYS[k]);if(mode==='replace'){next[k]=pendingRestore[k]||{};added[k]=Object.keys(next[k]).length;}else{var m=mergeMaps(readAll(k),pendingRestore[k]);next[k]=m.data;added[k]=m.added;}});
+  old.settings=localStorage.getItem(KEY);
+  var nextSettings=mode==='replace'?(pendingRestore.settings||{}):null;
+  if(mode==='merge'&&pendingRestore.settings&&!old.settings)nextSettings=pendingRestore.settings;
+  try{
+    names.forEach(function(k){localStorage.setItem(LKEYS[k],JSON.stringify(next[k]));});
+    if(nextSettings)localStorage.setItem(KEY,JSON.stringify(nextSettings));
+  }catch(err){
+    names.forEach(function(k){try{if(old[k]===null)localStorage.removeItem(LKEYS[k]);else localStorage.setItem(LKEYS[k],old[k]);}catch(ignore){}});
+    try{if(old.settings===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,old.settings);}catch(ignore){}
+    $('migrationMsg').textContent='Restore could not be completed because browser storage rejected a write. Existing data was rolled back.';return;
+  }
+  names.forEach(function(k){store_(k).mem=next[k];idbPut(k,JSON.stringify(next[k]));emit(k);});
+  if(nextSettings){resetState();applyObj(nextSettings);clean();save();setAllInputs();update();}
+  renderLog();renderBeanList();renderSavedRecipes();renderBkInfo();renderDataSummary();
+  pendingRestore=null;$('backupPreviewPanel').hidden=true;$('backupText').value='';
+  $('migrationMsg').textContent='Restore complete. Added '+added.drinks+' drinks, '+added.beans+' beans, '+added.customdrinks+' custom drinks, '+added.addins+' pantry items and '+added.recipes+' recipes.';
+  showToast('Shot Ledger data restored.');
+}
+function backupDownload(){
+  try{var obj=backupObj(),dt=new Date(),pad=function(x){return String(x).padStart(2,'0');};
+    var name='shot-ledger-backup-'+dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+'.json';
+    var blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);setLast();$('migrationMsg').textContent='Backup download started. Store the file outside this browser.';renderDataSummary();
+  }catch(err){$('migrationMsg').textContent='Could not create the backup file. Try another browser or device.';}
+}
+function renderDataSummary(){
+  var el=$('dataSummary');if(!el)return;var c=backupCounts(backupObj().stores);
+  el.textContent=c.drinks+' saved drinks · '+c.beans+' bean records · '+c.addins+' pantry items · '+c.recipes+' saved recipes · '+c.customdrinks+' custom drinks';
+}
+function importStableData(){
+  try{
+    var names={drinks:'shotLedger.drinks.v1',beans:'shotLedger.beans.v1',customdrinks:'shotLedger.customdrinks.v1',addins:'shotLedger.addins.v1'};
+    var plan={settings:null,recipes:{}},rawSettings=localStorage.getItem('shotLedger.v1');
+    if(rawSettings){var settings=JSON.parse(rawSettings);if(settings&&typeof settings==='object'&&!Array.isArray(settings))plan.settings=settings;}
+    Object.keys(names).forEach(function(k){var raw=localStorage.getItem(names[k]),value=raw?JSON.parse(raw):{};if(!validMap(value))throw new Error('The released app '+k+' data is malformed.');plan[k]=value;});
+    if(!Object.keys(plan.drinks).length&&!Object.keys(plan.beans).length&&!Object.keys(plan.customdrinks).length&&!Object.keys(plan.addins).length&&!plan.settings){
+      $('migrationMsg').textContent='No released-app data was found in this browser origin. Export a backup from the released app and restore that file here.';return;
+    }
+    pendingRestore=plan;var c=backupCounts(plan);$('backupPreviewTitle').textContent='Released app data found';
+    $('backupPreviewSummary').textContent='Found '+c.drinks+' saved drinks, '+c.beans+' beans, '+c.customdrinks+' custom drinks and '+c.addins+' pantry items. Your development data will be kept if you choose Merge.';
+    $('backupPreviewPanel').hidden=false;$('backupPreviewPanel').scrollIntoView({block:'nearest',behavior:'smooth'});
+  }catch(err){$('migrationMsg').textContent='Could not read released-app data: '+err.message;}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+  if(b.id==='backupDownload'){backupDownload();return;}
+  if(b.id==='backupChoose'){$('backupFile').click();return;}
+  if(b.id==='backupPreview'){stageBackup($('backupText').value,'Pasted backup ready to restore');return;}
+  if(b.id==='restoreMerge'){applyRestore('merge');return;}
+  if(b.id==='restoreReplace'){applyRestore('replace');return;}
+  if(b.id==='restoreCancel'){pendingRestore=null;$('backupPreviewPanel').hidden=true;return;}
+  if(b.id==='importStableData'){importStableData();return;}
+});
+
 /* ---------- start ---------- */
 var hadSettings=false,had={drinks:false,beans:false};
 try{hadSettings=localStorage.getItem(KEY)!==null;had.drinks=localStorage.getItem(LKEYS.drinks)!==null;had.beans=localStorage.getItem(LKEYS.beans)!==null;}catch(e){}
@@ -3208,20 +3462,18 @@ $('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+
 $('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
 setAllInputs();
 update();
-setTab('make');
+setTab('overview');
 renderLog();
 initDb();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
 try{if(!localStorage.getItem(TOUR_KEY))setTimeout(function(){if(!$('tourTip').classList.contains('show'))tourShow(0);},800);}catch(e){}
-$('bkFile').addEventListener('change',function(){
-  var f=this.files&&this.files[0], inp=this;
-  if(!f)return;
-  if(f.size>2000000){setMsg('logMsg','That file is too big to be a backup.','bad');return;}
-  var r=new FileReader();
-  r.onload=function(){restoreText(String(r.result||'').trim());inp.value='';};
-  r.onerror=function(){setMsg('logMsg','Could not read that file.','bad');};
-  r.readAsText(f);
+$('backupFile').addEventListener('change',function(){
+  var file=this.files&&this.files[0],input=this;if(!file)return;
+  if(file.size>5000000){$('migrationMsg').textContent='That file is larger than 5 MB.';input.value='';return;}
+  var reader=new FileReader();reader.onload=function(){stageBackup(String(reader.result||''),'Backup file ready to restore');input.value='';};
+  reader.onerror=function(){$('migrationMsg').textContent='Could not read that file.';};reader.readAsText(file);
 });
+renderDataSummary();renderBkInfo();
 /* second copy: if the browser dropped the main store but kept the mirror, bring it back */
 idbOpen(function(){
   ['drinks','beans'].forEach(function(n){
