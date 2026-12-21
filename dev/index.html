@@ -2940,7 +2940,7 @@ function saveBeanDialog(){
   var editing=(dlgMode==='edit'&&dlgBeanId);
   var ex=editing?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:null;
   if(ex){
-    data.history=ex.history;
+    data.history=ex.history||[];
     bcol.doc(ex.id).update(data).then(done).catch(fail);
   }else{
     if(beanEntries.length>=200){busy=false;setMsg('beanDlgMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
@@ -2950,8 +2950,10 @@ function saveBeanDialog(){
   function done(){
     busy=false;
     if(!editing){
-      var found=dlgBeanId?beanEntries.filter(function(x){return x.id===dlgBeanId;})[0]:findBean(nm);
-      if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();setAllInputs();}
+      s.beanId=dlgBeanId||'';s.bean=nm;s.brand=brand;s.beanType=data.beanType||'';s.bestBy=data.bestBy||'';s.roast=data.roast||'';s.caf=data.caf||'regular';
+      if(data.grind!==null&&data.grind!==undefined)s.grind=data.grind;
+      if(data.dose)s.dose=data.dose;
+      save();setAllInputs();
     }
     hideModalDlg('beanDlg');
     buzz(HAP.ok);setMsg('beanMsg',(editing?'Updated ':'Saved ')+nm+'.','ok');
