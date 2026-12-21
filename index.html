@@ -733,7 +733,14 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   <dialog id="addinDlg" class="scan">
     <h2 class="label" id="aiTitle" style="margin:0 0 12px">Add an add-in</h2>
     <datalist id="aiMfgList"></datalist><datalist id="aiNameList"></datalist>
-    <div class="field"><label for="aiCategory" class="small muted">Category</label><select id="aiCategory"><option value="syrup">Syrup</option><option value="sauce">Sauce</option><option value="creamer">Creamer</option><option value="other">Other</option></select></div>
+    <div class="field">
+      <span class="small muted">Category</span>
+      <select id="aiCategory" hidden><option value="syrup">Syrup</option><option value="sauce">Sauce</option><option value="creamer">Creamer</option><option value="other">Other</option></select>
+      <div class="seg" role="group" aria-label="Add-in category">
+        <button type="button" data-aicat="syrup">Syrup</button><button type="button" data-aicat="sauce">Sauce</button><button type="button" data-aicat="creamer">Creamer</button><button type="button" data-aicat="other">Other</button>
+      </div>
+      <p class="foot" style="margin:0">Pick a different one to move this add-in.</p>
+    </div>
     <div class="field" id="aiListWrap"><span class="small muted" id="aiListLabel">Saved in this category</span><div id="aiList" class="chips"></div></div>
     <div class="field"><label for="aiMfg" class="small muted">Manufacturer</label><input id="aiMfg" class="txt" list="aiMfgList" maxlength="40" placeholder="e.g. Hershey's"></div>
     <div class="field"><label for="aiName" class="small muted">Name</label><input id="aiName" class="txt" list="aiNameList" maxlength="60" placeholder="e.g. Caramel sauce"></div>
@@ -1104,10 +1111,15 @@ function stepAddin(id,delta){
   }
   s.touched=true;save();update();
 }
+function syncAiCatButtons(){
+  var bs=document.querySelectorAll('button[data-aicat]'), v=$('aiCategory').value;
+  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i].dataset.aicat===v?'true':'false');
+}
 function renderAiList(){
   var box=$('aiList');if(!box)return;
   box.textContent='';
   var cat=$('aiCategory').value;
+  syncAiCatButtons();
   $('aiListWrap').hidden=false;
   addins.filter(function(a){return a.category===cat;}).forEach(function(a){
     var b=el('button',null,addinLabel(a));
@@ -1138,21 +1150,14 @@ function openAddinDlg(cat,id){
   $('aiMfg').value=a?a.mfg:'';$('aiName').value=a?a.name:'';
   $('aiKcal').value=a?String(a.kcal):'';
   $('aiAmount').value=a?nn(a.amount):'';$('aiUnit').value=a?a.unit:'tbsp';
-  $('aiDelete').hidden=!a;renderAiList();setMsg('aiMsg','');showModalDlg('addinDlg');
+  $('aiDelete').hidden=!a;syncAiCatButtons();renderAiList();setMsg('aiMsg','');showModalDlg('addinDlg');
 }
 function saveAddinDlg(){
   var name=$('aiName').value.trim(), kcal=parseFloat(String($('aiKcal').value).replace(',','.')), amt=parseFloat(String($('aiAmount').value).replace(',','.'));
   if(!name){setMsg('aiMsg','Give this add-in a name.','bad');return;}
   if(!isFinite(kcal)||kcal<0){setMsg('aiMsg','Enter the calories per serving.','bad');return;}
   if(!isFinite(amt)||amt<=0){setMsg('aiMsg','Enter a serving size greater than zero.','bad');return;}
-  var cat=$('aiCategory').value;
-  if(!aiEditId){
-    var words=(name+' '+$('aiMfg').value).toLowerCase();
-    if(cat==='syrup'&&(words.indexOf('sauce')>=0||words.indexOf('drizzle')>=0))cat='sauce';
-    else if(cat==='sauce'&&words.indexOf('syrup')>=0)cat='syrup';
-    else if(cat!=='creamer'&&(words.indexOf('creamer')>=0||words.indexOf('cream')>=0))cat='creamer';
-  }
-  var data={name:name.slice(0,60),mfg:$('aiMfg').value.trim().slice(0,40),category:cat,
+  var data={name:name.slice(0,60),mfg:$('aiMfg').value.trim().slice(0,40),category:$('aiCategory').value,
     kcal:Math.min(2000,Math.round(kcal)),amount:Math.min(1000,amt),unit:$('aiUnit').value,updatedAt:Date.now()};
   if(!acol){setMsg('aiMsg','Add-ins are not available here.','bad');return;}
   var pr;
@@ -2291,6 +2296,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
   if(b.dataset.addinStep){stepAddin(b.dataset.addinStep,+b.dataset.d);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
+  if(b.dataset.aicat){$('aiCategory').value=b.dataset.aicat;syncAiCatButtons();renderAiList();return;}
   if(b.dataset.aiEdit){var ae=findAddin(b.dataset.aiEdit);if(ae)openAddinDlg(ae.category,ae.id);return;}
   if(b.dataset.help){openHelp(b.dataset.help);return;}
   if(b.id==='helpClose'){hideModalDlg('helpDlg');return;}
