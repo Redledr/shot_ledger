@@ -3344,7 +3344,7 @@ function setTab(name){
     pg.classList.remove('motion-enter');void pg.offsetWidth;pg.classList.add('motion-enter');
     pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
   }
-  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);setTimeout(function(){window.dispatchEvent(new Event('scroll'));},250);
+  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);
 }
 (function(){
   var nav=document.querySelector('.tabs');if(!nav)return;
@@ -3376,9 +3376,10 @@ function setTab(name){
       if(!pages.length)return;
       var track=pagesEl();
       var current=pages[0].dataset.page||'overview';
-      if(track&&track.scrollWidth>track.clientWidth+8){
-        /* Compare viewport-space rectangles. offsetLeft and scrollLeft can
-           have different offset parents/origins, so do not mix them. */
+      var layout=track&&window.getComputedStyle?window.getComputedStyle(track).flexDirection:'column';
+      var vertical=layout.indexOf('column')===0;
+      if(!vertical){
+        /* Horizontal page tracks: compare page centers in viewport coordinates. */
         var trackRect=track.getBoundingClientRect();
         var center=trackRect.left+track.clientWidth/2,best=Infinity;
         for(var h=0;h<pages.length;h++){
@@ -3388,19 +3389,26 @@ function setTab(name){
           if(distance<best){best=distance;current=pages[h].dataset.page||current;}
         }
       }else{
+        /* Stacked layout: choose the page crossing a stable line in the viewport.
+           Do not infer layout direction from scrollWidth; child content can overflow
+           horizontally even when the pages themselves are stacked vertically. */
         var scroller=document.scrollingElement||document.documentElement;
         var scrollTop=scroller.scrollTop||window.pageYOffset||0;
         var viewport=window.innerHeight||document.documentElement.clientHeight||700;
         var maxScroll=Math.max(0,scroller.scrollHeight-viewport);
-        var atBottom=scrollTop>=maxScroll-8;
-        if(atBottom){
+        if(scrollTop>=maxScroll-8){
           current=pages[pages.length-1].dataset.page||current;
         }else{
-          var anchor=scrollTop+Math.min(220,Math.max(120,viewport*.28));
-          for(var i=1;i<pages.length;i++){
-            var top=pages[i].getBoundingClientRect().top+scrollTop;
-            if(top>anchor)break;
-            current=pages[i].dataset.page||current;
+          var anchor=Math.min(240,Math.max(110,viewport*.32));
+          var bestDistance=Infinity;
+          for(var i=0;i<pages.length;i++){
+            var rect=pages[i].getBoundingClientRect();
+            var distance=rect.top<=anchor&&rect.bottom>=anchor?0:
+              (anchor<rect.top?rect.top-anchor:anchor-rect.bottom);
+            if(distance<bestDistance){
+              bestDistance=distance;
+              current=pages[i].dataset.page||current;
+            }
           }
         }
       }
