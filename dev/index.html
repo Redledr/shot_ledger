@@ -1493,7 +1493,8 @@ function renderSavedRecipes(){
   box.innerHTML=recipes.slice().sort(function(a,b){return (b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt);}).map(function(r){
     var ing=r.ingredients.map(function(x){return '<div class="recipe-ingredient"><span>'+esc(x.name)+(x.volume?'<span class="recipe-volume">'+esc(x.volume)+'</span>':'')+'</span><strong>'+(x.grams!==null?nn(x.grams)+' g':'—')+'</strong></div>';}).join('');
     var method=r.steps.length?'<p class="recipe-method">'+esc(r.steps.map(function(x,i){return (i+1)+'. '+x;}).join('\n'))+'</p>':'';
-    return '<article class="saved-recipe" data-recipe-card="'+esc(r.id)+'"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(r.name)+'</h3><span class="small muted">'+r.ingredients.length+' ingredients</span></div><div class="recipe-ingredients">'+ing+'</div>'+method+'<div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="mini main" data-recipe-share="'+esc(r.id)+'">Share recipe</button><button type="button" class="mini" data-recipe-edit="'+esc(r.id)+'">Edit</button><button type="button" class="mini danger" data-recipe-delete="'+esc(r.id)+'">Delete</button></div></article>';
+    var notes=r.notes?'<p class="recipe-method"><strong>Private notes:</strong> '+esc(r.notes)+'</p>':'';
+    return '<article class="saved-recipe" data-recipe-card="'+esc(r.id)+'"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(r.name)+'</h3><span class="small muted">'+r.ingredients.length+' ingredients</span></div><div class="recipe-ingredients">'+ing+'</div>'+method+notes+'<div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="mini main" data-recipe-share="'+esc(r.id)+'">Share recipe</button><button type="button" class="mini" data-recipe-edit="'+esc(r.id)+'">Edit</button><button type="button" class="mini danger" data-recipe-delete="'+esc(r.id)+'">Delete</button></div></article>';
   }).join('');
 }
 function recipeIngredientRow(item){
@@ -3318,15 +3319,17 @@ function backupObj(){
 function backupCounts(plan){var out={};['drinks','beans','customdrinks','addins','recipes'].forEach(function(k){out[k]=Object.keys(plan[k]||{}).length;});return out;}
 function validMap(v){
   if(!v||typeof v!=='object'||Array.isArray(v))return false;
-  var keys=Object.keys(v);return keys.length<=3000&&keys.every(function(id){return /^[A-Za-z0-9_-]{1,80}$/.test(id)&&v[id]&&typeof v[id]==='object'&&!Array.isArray(v[id]);});
+  var keys=Object.keys(v);return keys.length<=3000&&keys.every(function(id){return id!=='__proto__'&&id!=='constructor'&&id!=='prototype'&&/^[A-Za-z0-9_-]{1,80}$/.test(id)&&v[id]&&typeof v[id]==='object'&&!Array.isArray(v[id]);});
 }
 function parseBackup(raw){
   if(typeof raw!=='string'||!raw.trim()||raw.length>5000000)throw new Error('Backup is empty or larger than 5 MB.');
   var o;try{o=JSON.parse(raw);}catch(e){throw new Error('That file is not valid JSON.');}
   if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='shot-ledger')throw new Error('This is not a Shot Ledger backup.');
-  var src=o.stores&&typeof o.stores==='object'?o.stores:o,plan={settings:src.settings&&typeof src.settings==='object'&&!Array.isArray(src.settings)?src.settings:null};
+  var src=o.stores&&typeof o.stores==='object'?o.stores:o;
+  if(src.settings!==undefined&&(!src.settings||typeof src.settings!=='object'||Array.isArray(src.settings)))throw new Error('The settings section is malformed.');
+  var plan={settings:src.settings||null};
   ['drinks','beans','customdrinks','addins','recipes'].forEach(function(k){var v=src[k]||{};if(!validMap(v))throw new Error('The '+k+' section is malformed. Nothing has been changed.');plan[k]=v;});
-  if(o.schemaVersion!==undefined&&(+o.schemaVersion<1||+o.schemaVersion>3))throw new Error('This backup uses a newer or unsupported data format.');
+  if(o.schemaVersion!==undefined&&(!isFinite(+o.schemaVersion)||+o.schemaVersion<1||+o.schemaVersion>3))throw new Error('This backup uses a newer or unsupported data format.');
   return plan;
 }
 function stageBackup(raw,label){
