@@ -266,6 +266,8 @@ img{max-width:100%}
 .devbar b{color:var(--warm)}
 .devbar a{color:var(--accent);font-weight:700}
 .tabs{display:flex;justify-content:center;gap:6px;overflow-x:auto;padding-bottom:4px}
+.wrap section[data-group]{animation:tabIn .26s ease both !important}
+@keyframes tabIn{from{opacity:0;transform:translateX(var(--tabdir,20px))}to{opacity:1;transform:none}}
 .tabs button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--frame);border-radius:999px;background:var(--raise);font-weight:600}
 .tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hist{border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
@@ -369,10 +371,27 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button type="button" data-tab="make" aria-pressed="true">Make</button>
     <button type="button" data-tab="rate" aria-pressed="false">Drinks</button>
+    <button type="button" data-tab="pantry" aria-pressed="false">Pantry</button>
     <button type="button" data-tab="setup" aria-pressed="false">Beans</button>
-  </nav>
+    </nav>
 
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
+
+  <section class="panel" data-group="pantry" aria-labelledby="h-pantry">
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <h2 id="h-pantry" class="label" style="margin:0">Pantry</h2>
+      <button type="button" class="helpq" data-help="pantry" title="About the pantry" aria-label="About the pantry">?</button>
+    </div>
+    <p class="small muted" style="margin:0">Everything coffee-related you have at home. Recipes pull matching items from here automatically.</p>
+    <div class="addincats">
+          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="syrup" title="Add a syrup" aria-label="Add a syrup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Syrups</span></div><div id="pantrySyrup" class="chips"></div></div>
+          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="sauce" title="Add a sauce" aria-label="Add a sauce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Sauces</span></div><div id="pantrySauce" class="chips"></div></div>
+          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="creamer" title="Add a creamer" aria-label="Add a creamer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Creamers</span></div><div id="pantryCreamer" class="chips"></div></div>
+          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="milk" title="Add a milk" aria-label="Add a milk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Milks</span></div><div id="pantryMilk" class="chips"></div></div>
+          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="other" title="Add another add-in" aria-label="Add another add-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Other</span></div><div id="pantryOther" class="chips"></div></div>
+    </div>
+    <p class="foot">Use + and − to set how many servings you have on hand. Tap the name to add or clear it in the drink builder, or the pencil to edit an item.</p>
+  </section>
 
   <section class="panel" data-group="setup" aria-labelledby="h-beans">
     <div class="row" style="justify-content:space-between;gap:8px">
@@ -507,18 +526,21 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
         <button type="button" class="helpq" data-help="drinks" title="About drinks and recipes" aria-label="About drinks and recipes">?</button>
       </div>
     </div>
-    <div class="row" style="justify-content:flex-start">
-      <p class="small muted" style="margin:0">Your own recipes sit alongside the standard menu.</p>
-      <button type="button" id="customNew" class="mini">+ Custom drink</button>
-      <button type="button" id="customEdit" class="mini" hidden>Edit this recipe</button>
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <p class="small muted" style="margin:0">Recipes use matching items from your Pantry.</p>
+      <button type="button" id="buildOpen" class="mini main">Build the drink</button>
     </div>
     <div id="drinkChips" class="chips scroll" role="group" aria-label="Choose a drink"></div>
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
 
-<section class="panel" data-group="rate" aria-labelledby="h-build">
+<dialog id="buildDlg" class="scan">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-build" class="label" style="margin:0">Build the drink</h2><button type="button" class="helpq" data-help="build" title="About building a drink" aria-label="About building a drink">?</button>
+      <div class="seg mode" role="group" aria-label="Hot or iced">
+        <button type="button" data-set="mode" data-val="hot" title="Hot" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-2-6-4-8 0 3-4 6-4 12 0 4 3 7 7 7z"/><path d="M12 22c2 0 3-1.5 3-3.5 0-1.5-1-2.5-2-3.5 0 2-2 2-2 4 0 1 .5 2 1 3z"/></svg></button>
+        <button type="button" data-set="mode" data-val="iced" title="Iced" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"/></svg></button>
+      </div>
     </div>
     <div class="field">
       <span class="small muted">Size</span>
@@ -540,6 +562,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
           <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="syrup" title="Add a syrup" aria-label="Add a syrup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Syrups</span></div><div id="addinSyrup" class="chips"></div></div>
           <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="sauce" title="Add a sauce" aria-label="Add a sauce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Sauces</span></div><div id="addinSauce" class="chips"></div></div>
           <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="creamer" title="Add a creamer" aria-label="Add a creamer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Creamers</span></div><div id="addinCreamer" class="chips"></div></div>
+          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="milk" title="Add a milk" aria-label="Add a milk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Milks</span></div><div id="addinMilk" class="chips"></div></div>
           <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="iconbtn" data-addincat="other" title="Add another add-in" aria-label="Add another add-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="small muted">Other</span></div><div id="addinOther" class="chips"></div></div>
         </div>
         <p class="foot">Use + and − for servings. Tap the name to add or clear it, or the pencil to edit.</p>
@@ -553,7 +576,8 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
         </div>
       </div>
     </div>
-  </section>
+  <div class="row" style="justify-content:flex-start;margin-top:14px"><button type="button" id="buildClose" class="mini main">Done</button></div>
+</dialog>
 
   <section class="panel" data-group="rate" aria-labelledby="h-save">
     <div class="row" style="justify-content:space-between;gap:8px">
@@ -668,31 +692,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     </div>
   </dialog>
 
-  <dialog id="customDlg" class="scan">
-    <h2 class="label" id="customDlgTitle" style="margin:0 0 12px">Add a custom drink</h2>
-    <div class="field"><label for="cuName" class="small muted">Drink name</label><input id="cuName" class="txt" maxlength="60" placeholder="e.g. Sunday morning special"></div>
-    <div class="field"><label for="cuShots" class="small muted">Espresso shots</label><input id="cuShots" class="txt" inputmode="numeric" value="2"></div>
-    <div class="field">
-      <span class="small muted">Build the drink</span>
-      <div id="cuBuildSummary" class="small" style="margin:4px 0 8px"></div>
-      <button type="button" id="cuUseBuild" class="mini">Use current build</button>
-    </div>
-    <div class="field">
-      <span class="small muted">Custom fields</span>
-      <div id="cuFields"></div>
-      <button type="button" id="cuAddField" class="mini">+ Add field</button>
-    </div>
-    <div class="field"><label for="cuTags" class="small muted">Tags (comma separated)</label><input id="cuTags" class="txt" maxlength="200" placeholder="e.g. favorite, morning"></div>
-    <p class="small muted">Fields and tags travel with the drink when you save and rate it.</p>
-    <div class="row" style="justify-content:flex-start">
-      <button type="button" id="cuSave" class="mini main">Save drink</button>
-      <button type="button" id="cuDelete" class="mini danger" hidden>Delete</button>
-      <button type="button" id="cuCancel" class="mini">Cancel</button>
-    </div>
-    <p id="cuMsg" class="msg" aria-live="polite"></p>
-  </dialog>
-
-  <dialog id="helpDlg" class="scan">
+    <dialog id="helpDlg" class="scan">
     <h2 class="label" id="helpTitle" style="margin:0 0 12px"></h2>
     <div id="helpBody" class="small"></div>
     <div class="row" style="justify-content:flex-start;margin-top:16px"><button type="button" id="helpClose" class="mini main">Got it</button></div>
@@ -718,7 +718,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <span class="small muted">Category</span>
       <select id="aiCategory" hidden><option value="syrup">Syrup</option><option value="sauce">Sauce</option><option value="creamer">Creamer</option><option value="other">Other</option></select>
       <div class="seg" role="group" aria-label="Add-in category">
-        <button type="button" data-aicat="syrup">Syrup</button><button type="button" data-aicat="sauce">Sauce</button><button type="button" data-aicat="creamer">Creamer</button><button type="button" data-aicat="other">Other</button>
+        <button type="button" data-aicat="syrup">Syrup</button><button type="button" data-aicat="sauce">Sauce</button><button type="button" data-aicat="creamer">Creamer</button><button type="button" data-aicat="milk">Milk</button><button type="button" data-aicat="other">Other</button>
       </div>
       <p class="foot" style="margin:0">Pick a different one to move this add-in.</p>
     </div>
@@ -1029,7 +1029,7 @@ function addinLabel(a){return (a.mfg?a.mfg+' \u00B7 ':'')+a.name;}
 function cleanAddin(snap){
   var o=snap.data()||{}, kcal=Math.round(+o.kcal), amt=+o.amount;
   return {id:snap.id,name:String(o.name||'Add-in').slice(0,60),mfg:String(o.mfg||'').slice(0,40),
-    category:['syrup','sauce','creamer','other'].indexOf(o.category)>=0?o.category:'other',
+    category:['syrup','sauce','creamer','milk','other'].indexOf(o.category)>=0?o.category:'other',
     kcal:(isFinite(kcal)&&kcal>=0)?Math.min(2000,kcal):0,
     amount:(isFinite(amt)&&amt>0)?Math.min(1000,amt):1,
     unit:AI_UNITS[o.unit]?o.unit:'tbsp',savedAt:+o.savedAt||0};
@@ -1046,14 +1046,28 @@ function chosenAddins(){
   }
   return out;
 }
+function pantryAutoFor(d){
+  var tok=String((d&&d.syrup)||'').toLowerCase().trim();
+  if(!tok)return [];
+  var out=[];
+  addins.forEach(function(a){
+    if(['syrup','sauce','milk','creamer'].indexOf(a.category)<0)return;
+    var hay=(String(a.mfg||'')+' '+String(a.name||'')).toLowerCase();
+    if(hay.indexOf(tok)>=0)out.push({a:a,servings:1});
+  });
+  return out.slice(0,2);
+}
 function servingMl(a){return a.amount*AI_UNITS[a.unit];}
 function servingText(a,n){
   var amt=f1(servingMl(a)/AI_UNITS[a.unit]*n);
   return nn(a.amount*n)+' '+AI_LABEL[a.unit];
 }
 function renderAddins(){
-  var map={syrup:'addinSyrup',sauce:'addinSauce',creamer:'addinCreamer',other:'addinOther'};
-  for(var cat in map){
+  var maps=[{syrup:'addinSyrup',sauce:'addinSauce',creamer:'addinCreamer',milk:'addinMilk',other:'addinOther'},
+    {syrup:'pantrySyrup',sauce:'pantrySauce',creamer:'pantryCreamer',milk:'pantryMilk',other:'pantryOther'}];
+  for(var mi=0;mi<maps.length;mi++){
+    var map=maps[mi];
+    for(var cat in map){
     var box=$(map[cat]);if(!box)continue;
     box.textContent='';
     addins.filter(function(a){return a.category===cat;}).forEach(function(a){
@@ -1072,6 +1086,7 @@ function renderAddins(){
       var edit=el('button','chip-edit','\u270E');edit.type='button';edit.dataset.aiEdit=a.id;edit.title='Edit this add-in';wrap.appendChild(edit);
       box.appendChild(wrap);
     });
+    }
   }
   var ml=$('aiMfgList'), nl=$('aiNameList');
   if(ml&&nl){
@@ -1120,15 +1135,16 @@ function renderAiList(){
 var HELP={
   shot:'Weigh the dose going into the basket and the espresso coming out. The ratio is out divided by in. Set your target ratio and good time window here; the advice underneath turns your shot time into a grind suggestion. Log this shot saves it to the bag selected above.',
   grind:'Add each grinder you own — a hand grinder and an electric one, for example. Each keeps its own dial range, step size, direction, dosing method and target shot window. The grind number and run time live on each bag; dial-in advice is in Your shot.',
-  build:'Pick a size, a drink, milk and any add-ins. The ticket on the next panel turns those choices into grams and steps you can follow at the machine.',
-  drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. The table below compares every drink at this size. Copy sends the recipe as plain text.',
+  build:'This is where you set up a drink: size, hot or iced, milk, ice and pantry items. Tap Build the drink in Drinks to open it. The recipe ticket turns those choices into grams and steps you can follow at the machine.',
+  drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. Standard recipes automatically pull matching items from your Pantry. Build the drink opens the full builder dialog.',
+  pantry:'Everything coffee-related you have at home lives here — syrups, sauces, creamers, milk and other add-ins. Add each item with its brand, name, calories and serving size. When a standard recipe calls for a flavor you own, the app adds your pantry item to the drink automatically.',
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
   save:'Give the drink a name, rate it and add notes or taste tags. Everything above is saved with it so you can see later why it tasted the way it did.',
   log:'Every saved drink lives here. Load settings puts its numbers back above, and the share icon sends that one drink to another device.',
   table:'A quick comparison of shots, milk, water, ice and estimated calories for every drink at the size you selected. Calories are estimates from typical ingredients.'
 };
 function openHelp(key){
-  $('helpTitle').textContent=key==='shot'?'Your shot':key==='grind'?'Grind dial-in':key==='build'?'Build the drink':key==='drinks'?'Drinks and recipes':key==='beans'?'Bean ledger':key==='save'?'Save and rate':key==='log'?'Drink ledger':'All drinks at this size';
+  $('helpTitle').textContent=key==='shot'?'Your shot':key==='grind'?'Grind dial-in':key==='build'?'Build the drink':key==='drinks'?'Drinks and recipes':key==='pantry'?'Pantry':key==='beans'?'Bean ledger':key==='save'?'Save and rate':key==='log'?'Drink ledger':'All drinks at this size';
   $('helpBody').textContent=HELP[key]||'';
   showModalDlg('helpDlg');
 }
@@ -1175,7 +1191,7 @@ function customAsDrink(c){
   return {id:'custom:'+c.id,name:c.name,kind:'custom',desc:'Your own recipe.',
     shots:{short:c.shots,tall:c.shots,grande:c.shots,venti:c.shots},fields:c.fields||[],tags:c.tags||[],build:c.build||null};
 }
-function list(){var base=(s.mode==='iced'?ICED:HOT).slice();return base.concat(customDrinks.map(customAsDrink));}
+function list(){return (s.mode==='iced'?ICED:HOT).slice();}
 function cupOz(){return s.size==='short'?8:s.size==='tall'?12:s.size==='grande'?16:(s.mode==='iced'?24:20);}
 function shotsFor(d){var t=d.shots;return t[s.size]||t.tall;}
 
@@ -1189,7 +1205,10 @@ function build(d){
   var lvl=s.caramel; if(d.drizzle&&lvl==='off')lvl='regular';
   var cr=CARAMEL[lvl], cx=CREAMERS[s.creamerType], cm=cx.rate[s.creamer];
   var syrupMl=0;
-  var addinsUsed=chosenAddins(), addinMl=0, addinKcal=0;
+  var addinsUsed=chosenAddins(), pantryUsed=pantryAutoFor(d), addinMl=0, addinKcal=0;
+  pantryUsed.forEach(function(pu){
+    if(!addinsUsed.some(function(x){return x.a.id===pu.a.id;}))addinsUsed.push(pu);
+  });
   for(var ai=0;ai<addinsUsed.length;ai++){addinMl+=servingMl(addinsUsed[ai].a)*addinsUsed[ai].servings;addinKcal+=addinsUsed[ai].a.kcal*addinsUsed[ai].servings;}
   var iceG=0, milkMl=0, waterMl=0, caramelMl=0, creamerMl=0, warn='', basis;
   if(d.kind==='shot'){
@@ -1218,7 +1237,7 @@ function build(d){
   var kcal=milkMl*m.k+caramelG*3+creamerG*cx.k+E*0.05+addinKcal;
   return {shots:shots,pulls:pulls,yieldPull:yieldPull,E:E,beans:beans,iceG:iceG,milkMl:milkMl,milkG:milkG,
     waterMl:waterMl,waterG:waterMl,caramelMl:caramelMl,caramelG:caramelG,creamerMl:creamerMl,creamerG:creamerG,creamerName:cx.n,
-    addins:addinsUsed,totalMl:totalMl,kcal:kcal,warn:warn};
+    addins:addinsUsed,pantryUsed:pantryUsed,totalMl:totalMl,kcal:kcal,warn:warn};
 }
 
 function ratioInfo(r){
@@ -1247,6 +1266,7 @@ function beanLine(){
 function steps(d,b){
   var st=[], iced=s.mode==='iced', mk=MILKS[s.milk].n.toLowerCase(), id=d.id.replace('iced-','');
   var pull='Pull '+b.shots+' shot'+(b.shots>1?'s':'')+' of espresso: '+f1(b.beans)+' g in, '+f1(b.E)+' g out'+(d.ristretto?' (ristretto, so stop the pull early)':'')+'.';
+  if(b.pantryUsed&&b.pantryUsed.length)st.push('Use '+b.pantryUsed.map(function(x){return addinLabel(x.a);}).join(' and ')+' from your pantry.');
   var ice=b.iceG>0?(g(b.iceG)+' g of ice'):'';
   var milkAmt=g(b.milkG)+' g '+mk;
   var sauce=function(){return g(b.caramelG)+' g caramel sauce ('+spoon(b.caramelMl/TBSP)+')';};
@@ -1430,6 +1450,7 @@ function renderDrinks(){
   var d=L.filter(function(x){return x.id===s.drink;})[0], b=build(d), html='<div class="stack ticket">';
   html+='<div class="tk-head"><span>Order ticket</span><span>'+(iced?'Iced':'Hot')+' \u00B7 '+cupOz()+' oz</span></div>';
   html+='<div><h3>'+SIZE_LABEL[s.size]+' '+d.name+'</h3><p class="desc">'+d.desc+'</p>'+
+    (b.pantryUsed&&b.pantryUsed.length?'<p class="desc">Using your pantry: '+b.pantryUsed.map(function(x){return esc(addinLabel(x.a));}).join(', ')+'.</p>':'')+
     '</div>';
   html+='<div class="rows">';
   html+=row('Espresso shots',b.shots+' shot'+(b.shots>1?'s':''),g(b.beans)+' g of beans');
@@ -2321,8 +2342,8 @@ document.addEventListener('click',function(e){
   if(b.id==='shareItemClose'){hideModalDlg('shareItemDlg');return;}
   if(b.id==='toastUndo'){var fn=toastUndo;hideToast();if(fn)fn();return;}
   if(b.id==='toastClose'){hideToast();return;}
-  if(b.id==='customNew'){openCustomDlg();return;}
-  if(b.id==='customEdit'){openCustomDlg(b.dataset.customId);return;}
+  if(b.id==='buildOpen'){showModalDlg('buildDlg');return;}
+  if(b.id==='buildClose'){hideModalDlg('buildDlg');return;}
   if(b.id==='cuAddField'){$('cuFields').appendChild(cuFieldRow('',''));return;}
   if(b.classList.contains('cuRemove')){b.parentNode.remove();return;}
   if(b.id==='cuSave'){saveCustomDlg();return;}
@@ -2408,10 +2429,10 @@ $('aiCategory').addEventListener('change',renderAiList);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
-['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+['beanDlg','scanDlg','buildDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 
 function syncModalClass(){
-  var any=['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].some(function(id){var d=$(id);return d&&d.open;});
+  var any=['beanDlg','scanDlg','buildDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].some(function(id){var d=$(id);return d&&d.open;});
   if(any)document.body.classList.add('modal');else document.body.classList.remove('modal');
 }
 function showModalDlg(id){
@@ -2590,13 +2611,34 @@ function tourShow(i){
 function tourNext(){if(TOUR_STEP>=TOUR.length-1){tourEnd();return;}tourShow(TOUR_STEP+1);}
 function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}}
 var curTab='make', scanStream=null, scanTimer=null;
-function setTab(name){
+function setTab(name,dir){
   curTab=name;
+  var wrap=document.querySelector('.wrap');
+  if(wrap)wrap.style.setProperty('--tabdir',(dir||0)<0?'-22px':'22px');
   var secs=document.querySelectorAll('section[data-group]');
-  for(var i=0;i<secs.length;i++)secs[i].hidden=(secs[i].dataset.group!==name);
+  for(var i=0;i<secs.length;i++){
+    secs[i].hidden=(secs[i].dataset.group!==name);
+    if(!secs[i].hidden){secs[i].style.animation='none';void secs[i].offsetWidth;secs[i].style.animation='';}
+  }
   var tb=document.querySelectorAll('button[data-tab]');
   for(var j=0;j<tb.length;j++)tb[j].setAttribute('aria-pressed',tb[j].dataset.tab===name?'true':'false');
 }
+var swipeX=0,swipeY=0,swipeTarget=null,swiping=false;
+document.addEventListener('touchstart',function(e){
+  if(e.touches.length!==1)return;
+  swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;swipeTarget=e.target;swiping=true;
+},{passive:true});
+document.addEventListener('touchend',function(e){
+  if(!swiping)return;swiping=false;
+  if(document.querySelector('dialog[open]'))return;
+  if(swipeTarget&&swipeTarget.closest&&swipeTarget.closest('.tabs,.chips,.tablewrap'))return;
+  var t=e.changedTouches[0],dx=t.clientX-swipeX,dy=t.clientY-swipeY;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.4)return;
+  var order=['make','rate','pantry','setup'],i=order.indexOf(curTab);
+  if(i<0)return;
+  var ni=i+(dx<0?1:-1);
+  if(ni>=0&&ni<order.length)setTab(order[ni],dx<0?1:-1);
+},{passive:true});
 function copyText(txt,msgId,okMsg){
   function fallback(){
     var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
