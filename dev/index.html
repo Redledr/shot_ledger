@@ -462,6 +462,10 @@ body{padding-left:96px;padding-right:24px}
         <div class="entry"><div class="eh"><h3>Bean and grinder setup</h3><button type="button" class="mini" data-go-page="setup">Open setup</button></div><p class="em">Store bean details, grinder profiles and shot history.</p></div>
       </div>
     </section>
+    <section class="panel" aria-labelledby="h-pantry-alerts">
+      <h2 id="h-pantry-alerts" class="label" style="margin:0">Pantry attention</h2>
+      <div id="overviewPantryAlerts" class="empty">No low-stock or upcoming expiry alerts.</div>
+    </section>
   </div>
   <div class="page" id="page-make" data-page="make" role="region" aria-labelledby="tab-make">
   <section class="panel" data-group="make" aria-labelledby="h-shot">
@@ -1607,7 +1611,7 @@ function renderDrinks(){
     (b.pantryUsed&&b.pantryUsed.length?'<p class="desc">Using your pantry: '+b.pantryUsed.map(function(x){return esc(addinLabel(x.a));}).join(', ')+'.</p>':'')+
     '</div>';
   html+='<div class="rows">';
-  html+=row('Espresso shots',b.shots+' shot'+(b.shots>1?'s':''),g(b.beans)+' g of beans');
+  html+=row('Espresso shots',b.shots+' shot'+(b.shots>1?'s':''),'');
   html+=row('Beans, dry',g(b.beans)+' g',beanLine());
   html+=row(d.ristretto?'Ristretto out':'Espresso out',f1(b.E)+' g',oz(b.E)+' oz');
   if(b.milkG>0)html+=row(d.kind==='dollop'?'Milk foam':MILKS[s.milk].n,g(b.milkG)+' g',oz(b.milkMl)+' oz cold');
@@ -2430,6 +2434,21 @@ function renderOverview(){
   var p=pulls[pulls.length-1];
   box.className='entry';
   box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="score">'+(p.time?nn(p.time):'—')+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">Brew ratio 1 : '+(p.yield/p.dose).toFixed(2)+'</p>';
+  var alerts=addins.filter(function(a){
+    var low=a.stock!==null&&a.stock<=a.lowAt, soon=false;
+    if(a.bestBy){var diff=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);soon=diff<=14;}
+    return low||soon;
+  });
+  var alertBox=$('overviewPantryAlerts');
+  if(alertBox){
+    if(!alerts.length){alertBox.className='empty';alertBox.textContent='Nothing needs attention right now.';}
+    else{alertBox.className='list';alertBox.innerHTML=alerts.map(function(a){
+      var msg=[];
+      if(a.stock!==null&&a.stock<=a.lowAt)msg.push('Low stock · '+nn(a.stock)+' servings left');
+      if(a.bestBy){var days=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);if(days<0)msg.push('Expired · '+a.bestBy);else if(days<=14)msg.push('Best by '+a.bestBy);}
+      return '<div class="entry"><h3>'+esc(addinLabel(a))+'</h3><p class="em">'+esc(msg.join(' · '))+'</p></div>';
+    }).join('');}
+  }
 }
 function trendChart(target,values,label,unit){
   var box=$(target);if(!box)return;
@@ -2884,13 +2903,15 @@ function setTab(name){
   function syncRail(){var on=nav.classList.contains('expanded');toggle.setAttribute('aria-label',on?'Collapse navigation':'Expand navigation');toggle.title=on?'Collapse navigation':'Expand navigation';var label=toggle.querySelector('.nav-label');if(label)label.textContent=on?'Collapse navigation':'Expand navigation';}
   toggle.addEventListener('click',function(){nav.classList.toggle('expanded');syncRail();try{localStorage.setItem('shotLedger.dev.rail',nav.classList.contains('expanded')?'expanded':'collapsed');}catch(e){}});
   syncRail();
-  if('IntersectionObserver' in window){
-    var observer=new IntersectionObserver(function(entries){
-      var visible=entries.filter(function(x){return x.isIntersecting;}).sort(function(a,b){return b.intersectionRatio-a.intersectionRatio;});
-      if(visible.length){var name=visible[0].target.dataset.page;if(name&&name!==curTab)markTab(name);}
-    },{rootMargin:'-110px 0px -62% 0px',threshold:[0,.1,.25,.5]});
-    document.querySelectorAll('.pages>.page').forEach(function(pg){observer.observe(pg);});
-  }
+  var ticking=false;
+  window.addEventListener('scroll',function(){
+    if(ticking)return;ticking=true;
+    requestAnimationFrame(function(){
+      ticking=false;var current='overview';
+      document.querySelectorAll('.pages>.page').forEach(function(pg){if(pg.getBoundingClientRect().top<=170)current=pg.dataset.page;});
+      if(current&&current!==curTab)markTab(current);
+    });
+  },{passive:true});
 })();
 function copyText(txt,msgId,okMsg){
   function fallback(){
