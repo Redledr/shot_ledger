@@ -1296,6 +1296,7 @@ function load(){
 }
 function applyObj(o){
   try{
+    if(!Array.isArray(o.machines)&&o.machine&&typeof o.machine==='object'&&o.machine.name){s.machines=[{id:'mlegacy',name:o.machine.name,portafilter:o.machine.portafilter,basketType:o.machine.basketType,basketCapacity:o.machine.basketCapacity,doseMin:o.machine.doseMin,doseMax:o.machine.doseMax}];s.machineId='mlegacy';}
     for(var k in DEFAULTS){
       if(!(k in o))continue;
       var v=o[k];
