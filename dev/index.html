@@ -2430,10 +2430,12 @@ function renderOverview(){
   $('overviewPantryCount').textContent=addins.length;
   $('overviewPullCount').textContent=pulls.length;
   var box=$('overviewLastPull');
-  if(!pulls.length){box.className='empty';box.textContent='No espresso pulls logged yet. Choose your beans, dial in a shot, and log it to start your history.';return;}
-  var p=pulls[pulls.length-1];
-  box.className='entry';
-  box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="score">'+(p.time?nn(p.time):'—')+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">Brew ratio 1 : '+(p.yield/p.dose).toFixed(2)+'</p>';
+  if(!pulls.length){box.className='empty';box.textContent='No espresso pulls logged yet. Choose your beans, dial in a shot, and log it to start your history.';}
+  else{
+    var p=pulls[pulls.length-1];
+    box.className='entry';
+    box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="score">'+(p.time?nn(p.time):'—')+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">Brew ratio 1 : '+(p.yield/p.dose).toFixed(2)+'</p>';
+  }
   var alerts=addins.filter(function(a){
     var low=a.stock!==null&&a.stock<=a.lowAt, soon=false;
     if(a.bestBy){var diff=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);soon=diff<=14;}
