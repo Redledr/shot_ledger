@@ -3377,9 +3377,13 @@ function setTab(name){
       var track=pagesEl();
       var current=pages[0].dataset.page||'overview';
       if(track&&track.scrollWidth>track.clientWidth+8){
-        var center=track.scrollLeft+track.clientWidth/2,best=Infinity;
+        /* Compare viewport-space rectangles. offsetLeft and scrollLeft can
+           have different offset parents/origins, so do not mix them. */
+        var trackRect=track.getBoundingClientRect();
+        var center=trackRect.left+track.clientWidth/2,best=Infinity;
         for(var h=0;h<pages.length;h++){
-          var pageCenter=pages[h].offsetLeft+pages[h].offsetWidth/2;
+          var pageRect=pages[h].getBoundingClientRect();
+          var pageCenter=pageRect.left+pageRect.width/2;
           var distance=Math.abs(pageCenter-center);
           if(distance<best){best=distance;current=pages[h].dataset.page||current;}
         }
@@ -3406,7 +3410,10 @@ function setTab(name){
   }
   window.addEventListener('scroll',updateScrollTab,{passive:true});
   var pageTrack=pagesEl();
-  if(pageTrack)pageTrack.addEventListener('scroll',updateScrollTab,{passive:true});
+  if(pageTrack){
+    pageTrack.addEventListener('scroll',updateScrollTab,{passive:true});
+    if('onscrollend' in pageTrack)pageTrack.addEventListener('scrollend',updateScrollTab,{passive:true});
+  }
   document.addEventListener('scroll',updateScrollTab,{passive:true,capture:true});
   window.addEventListener('resize',updateScrollTab,{passive:true});
   if('ResizeObserver' in window){
