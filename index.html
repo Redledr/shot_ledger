@@ -2156,19 +2156,19 @@ $('settingsOpen').addEventListener('click',function(){showModalDlg('settingsDlg'
 $('settingsClose').addEventListener('click',function(){hideModalDlg('settingsDlg');});
 $('settingsDlg').addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
-  if(b.id==='gEdit'){openSetup(s.grinderId);}
-  else if(b.id==='gNew'){openSetup();}
-  else if(b.id==='gDelete'){deleteGrinder();}
-  else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);}
-  else if(b.id==='gSave'){saveGrinder();}
-  else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();}
-  else if(b.id==='mNew'){openMachineSetup();}
-  else if(b.id==='mEdit'){openMachineSetup(s.machineId);}
-  else if(b.id==='mDelete'){deleteMachine();}
-  else if(b.id==='mCancel'){machineEditing=false;editingMachineId=null;renderMachine();}
-  else if(b.dataset.machineSel){selectMachine(b.dataset.machineSel);}
-  else if(b.id==='mSave'){saveMachine();}
-});
+  if(b.id==='gEdit'){e.preventDefault();openSetup(s.grinderId);}
+  else if(b.id==='gNew'){e.preventDefault();openSetup();}
+  else if(b.id==='gDelete'){e.preventDefault();deleteGrinder();}
+  else if(b.dataset.grinderSel){e.preventDefault();selectGrinder(b.dataset.grinderSel);}
+  else if(b.id==='gSave'){e.preventDefault();saveGrinder();}
+  else if(b.id==='gCancel'){e.preventDefault();gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();}
+  else if(b.id==='mNew'){e.preventDefault();openMachineSetup();}
+  else if(b.id==='mEdit'){e.preventDefault();openMachineSetup(s.machineId);}
+  else if(b.id==='mDelete'){e.preventDefault();deleteMachine();}
+  else if(b.id==='mCancel'){e.preventDefault();machineEditing=false;editingMachineId=null;renderMachine();}
+  else if(b.dataset.machineSel){e.preventDefault();selectMachine(b.dataset.machineSel);}
+  else if(b.id==='mSave'){e.preventDefault();saveMachine();}
+},true);
 
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;
@@ -3328,7 +3328,7 @@ function setTab(name){
     pg.classList.remove('motion-enter');void pg.offsetWidth;pg.classList.add('motion-enter');
     pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
   }
-  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);
+  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});currentPage=name;markTab(name);setTimeout(function(){window.dispatchEvent(new Event('scroll'));},250);
 }
 (function(){
   var nav=document.querySelector('.tabs');if(!nav)return;
@@ -3349,20 +3349,27 @@ function setTab(name){
   function updateScrollTab(){
     if(ticking)return;ticking=true;
     requestAnimationFrame(function(){
-      ticking=false;var current='overview',line=190;
-      document.querySelectorAll('.pages>.page').forEach(function(pg){
-        var r=pg.getBoundingClientRect();
-        if(r.top<=line&&r.bottom>line)current=pg.dataset.page;
-        else if(r.top<=line)current=pg.dataset.page;
-      });
+      ticking=false;
+      var pages=document.querySelectorAll('.pages>.page');
+      if(!pages.length)return;
+      var anchor=Math.max(100,Math.min((window.innerHeight||700)*0.38,260));
+      var current=pages[0].dataset.page||'overview',best=-Infinity;
+      for(var i=0;i<pages.length;i++){
+        var r=pages[i].getBoundingClientRect();
+        if(r.top<=anchor&&r.bottom>anchor){current=pages[i].dataset.page;best=Infinity;break;}
+        if(r.top<=anchor&&r.top>best){best=r.top;current=pages[i].dataset.page;}
+      }
       currentPage=current;
-      current=navTabFor(current);
       if(current&&current!==curTab)markTab(current);
     });
   }
   window.addEventListener('scroll',updateScrollTab,{passive:true});
   document.addEventListener('scroll',updateScrollTab,{passive:true,capture:true});
   window.addEventListener('resize',updateScrollTab,{passive:true});
+  if('ResizeObserver' in window){
+    var pageResizeObserver=new ResizeObserver(updateScrollTab);
+    document.querySelectorAll('.pages>.page').forEach(function(pg){pageResizeObserver.observe(pg);});
+  }
   updateScrollTab();
 })();
 function copyText(txt,msgId,okMsg){
