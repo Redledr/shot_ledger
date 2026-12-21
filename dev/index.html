@@ -117,7 +117,7 @@ h2{margin:0}
 .lcd{background:var(--lcd-bg);color:var(--lcd-fg);border-radius:6px;padding:10px 12px 12px;min-width:0;border:2px solid var(--frame);box-shadow:var(--lcd-shadow)}
 .lcd:focus-within{outline:2px solid var(--lcd-fg);outline-offset:2px}
 .lcd label{display:block;font:600 .7rem/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--lcd-dim)}
-.lcd .val{display:flex;align-items:baseline;gap:4px;margin-top:4px}
+.lcd .val{display:flex;align-items:baseline;gap:2px;margin-top:4px}
 .lcd input{background:transparent;border:0;outline:0;color:inherit;font:700 2rem/1.1 var(--mono);width:5ch;field-sizing:content;flex:0 0 auto;min-width:3ch;padding:0;font-variant-numeric:tabular-nums}
 #time{min-width:2ch}
 @media (min-width:561px){.lcd.wide .steps{flex-wrap:wrap}.lcd.wide .step{flex:1 1 calc(50% - 4px);min-width:0}}
@@ -1410,10 +1410,19 @@ function syncUi(){
   $('milk').value=s.milk;
 }
 
+function fitReadouts(){
+  ['dose','yield','time'].forEach(function(f){
+    var el=$(f);if(!el)return;
+    var len=String(el.value||'').length;
+    el.style.minWidth='0';
+    el.style.width=Math.max(1,len+0.3)+'ch';
+  });
+}
 function setInput(f){
   var v=s[f], el=$(f);
   if(f==='dose'||f==='yield'||f==='tRatio')el.value=(v==null?'':f1(v));
   else el.value=(v==null?'':nn(v));
+  if(f==='dose'||f==='yield'||f==='time')fitReadouts();
 }
 function setAllInputs(){['dose','yield','time','grind','tRatio','tMin','tMax','gAmt'].forEach(setInput);}
 
@@ -1520,8 +1529,9 @@ document.addEventListener('click',function(e){
     var raw=String(this.value).replace(',','.').trim(), v=parseFloat(raw);
     if(raw===''&&(f==='time'||f==='gAmt')){s[f]=null;}
     else if(isFinite(v)&&v>=BOUNDS[f][0]&&v<=BOUNDS[f][1]){s[f]=v;}
-    else return;
+    else { setInput(f); return; }
     afterEdit(f);
+    fitReadouts();
     s.touched=true;save();update();
   });
 });
