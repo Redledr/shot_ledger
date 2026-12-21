@@ -386,6 +386,7 @@ body{padding-left:96px;padding-right:24px}
  .devbar{font-size:.75rem}
 }
 @media(prefers-reduced-motion:reduce){.tabs .rail-toggle svg{transition:none}}
+ .stock-pill{display:inline-flex;align-items:center;white-space:nowrap;font-size:.68rem;line-height:1.35;padding:3px 7px;border-radius:999px;background:var(--warm-soft);color:var(--muted);font-weight:650}.stock-pill.low{background:var(--accent-soft);color:var(--warn)}.stock-pill.expired{background:var(--accent-soft);color:var(--bad);font-weight:750}
 </style>
 </head>
 <body>
@@ -848,6 +849,13 @@ body{padding-left:96px;padding-right:24px}
         <select id="aiUnit" style="width:auto;min-width:110px" aria-label="Serving unit"><option value="tsp">tsp</option><option value="tbsp" selected>tbsp</option><option value="floz">fl oz</option><option value="ml">ml</option><option value="g">g</option></select>
       </div>
     </div>
+    <div class="field"><label for="aiDensity" class="small muted">Density (g/ml, optional)</label><input id="aiDensity" class="txt" inputmode="decimal" placeholder="Use category estimate"></div>
+    <div class="beanfields">
+      <div class="field"><label for="aiStock" class="small muted">Servings on hand</label><input id="aiStock" class="txt" inputmode="decimal" placeholder="Unknown"></div>
+      <div class="field"><label for="aiLowAt" class="small muted">Low stock alert at</label><input id="aiLowAt" class="txt" inputmode="decimal" value="2"></div>
+      <div class="field"><label for="aiBestBy" class="small muted">Best by / expiry</label><input id="aiBestBy" class="txt" type="date"></div>
+    </div>
+    <p class="foot">Stock is counted in the serving size above. Set density if you know the product’s weight per milliliter; otherwise the app uses a category estimate.</p>
     <div class="row" style="justify-content:flex-start">
       <button type="button" id="aiSave" class="mini main">Save add-in</button>
       <button type="button" id="aiDelete" class="mini danger" hidden>Delete</button>
@@ -1140,12 +1148,17 @@ var AI_UNITS={tsp:4.929,tbsp:14.787,floz:29.5735,ml:1,g:1};
 var AI_LABEL={tsp:'tsp',tbsp:'tbsp',floz:'fl oz',ml:'ml',g:'g'};
 function addinLabel(a){return (a.mfg?a.mfg+' \u00B7 ':'')+a.name;}
 function cleanAddin(snap){
-  var o=snap.data()||{}, kcal=Math.round(+o.kcal), amt=+o.amount;
+  var o=snap.data()||{}, kcal=Math.round(+o.kcal), amt=+o.amount, stock=(o.stock===null||o.stock===undefined||o.stock==='')?null:+o.stock, low=+o.lowAt, density=+o.density;
   return {id:snap.id,name:String(o.name||'Add-in').slice(0,60),mfg:String(o.mfg||'').slice(0,40),
     category:['syrup','sauce','creamer','milk','other'].indexOf(o.category)>=0?o.category:'other',
     kcal:(isFinite(kcal)&&kcal>=0)?Math.min(2000,kcal):0,
     amount:(isFinite(amt)&&amt>0)?Math.min(1000,amt):1,
-    unit:AI_UNITS[o.unit]?o.unit:'tbsp',savedAt:+o.savedAt||0};
+    unit:AI_UNITS[o.unit]?o.unit:'tbsp',
+    stock:(stock!==null&&isFinite(stock)&&stock>=0)?Math.min(999,stock):null,
+    lowAt:(isFinite(low)&&low>=0)?Math.min(999,low):2,
+    density:(isFinite(density)&&density>0)?Math.min(5,density):null,
+    bestBy:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
+    savedAt:+o.savedAt||0};
 }
 function findAddin(id){
   for(var i=0;i<addins.length;i++)if(addins[i].id===id)return addins[i];
@@ -1172,7 +1185,7 @@ function pantryAutoFor(d){
 }
 function servingMl(a){return a.amount*AI_UNITS[a.unit];}
 function servingText(a,n){return nn(a.amount*n)+' '+AI_LABEL[a.unit];}
-function addinDensity(a){return a.category==='syrup'?1.25:a.category==='sauce'?1.2:a.category==='creamer'?1.02:a.category==='milk'?1.03:1;}
+function addinDensity(a){if(a.density>0)return a.density;return a.category==='syrup'?1.25:a.category==='sauce'?1.2:a.category==='creamer'?1.02:a.category==='milk'?1.03:1;}
 function servingGrams(a,n){return a.unit==='g'?a.amount*n:servingMl(a)*n*addinDensity(a);}
 function renderAddins(){
   var maps=[{syrup:'addinSyrup',sauce:'addinSauce',creamer:'addinCreamer',milk:'addinMilk',other:'addinOther'},
@@ -1190,6 +1203,19 @@ function renderAddins(){
       name.type='button';name.dataset.addin=a.id;name.setAttribute('aria-pressed',n?'true':'false');
       name.title='Tap to '+(n?'clear':'add')+' \u00B7 '+a.kcal+' kcal / '+nn(a.amount)+' '+AI_LABEL[a.unit];
       wrap.appendChild(name);
+      if(mi===1){
+        var stockText=a.stock===null?'Set stock':nn(a.stock)+' servings';
+        var stockBadge=el('span','stock-pill',stockText);
+        if(a.stock!==null&&a.stock<=a.lowAt)stockBadge.className='stock-pill low';
+        wrap.appendChild(stockBadge);
+        if(a.bestBy){
+          var expiry=el('span','stock-pill', 'Best by '+a.bestBy);
+          var dayDiff=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);
+          if(dayDiff<0)expiry.className='stock-pill expired';
+          else if(dayDiff<=14)expiry.className='stock-pill low';
+          wrap.appendChild(expiry);
+        }
+      }
       if(n){
         var minus=el('button','chip-step','\u2212');minus.type='button';minus.dataset.addinStep=a.id;minus.dataset.d='-1';minus.title='One serving less';wrap.appendChild(minus);
         wrap.appendChild(el('span','chip-count',String(n)));
@@ -1269,15 +1295,24 @@ function openAddinDlg(cat,id){
   $('aiMfg').value=a?a.mfg:'';$('aiName').value=a?a.name:'';
   $('aiKcal').value=a?String(a.kcal):'';
   $('aiAmount').value=a?nn(a.amount):'';$('aiUnit').value=a?a.unit:'tbsp';
+  $('aiDensity').value=a&&a.density?nn(a.density):'';
+  $('aiStock').value=a&&a.stock!==null?nn(a.stock):'';
+  $('aiLowAt').value=a?nn(a.lowAt):'2';$('aiBestBy').value=a?a.bestBy:'';
   $('aiDelete').hidden=!a;syncAiCatButtons();renderAiList();setMsg('aiMsg','');showModalDlg('addinDlg');
 }
 function saveAddinDlg(){
   var name=$('aiName').value.trim(), kcal=parseFloat(String($('aiKcal').value).replace(',','.')), amt=parseFloat(String($('aiAmount').value).replace(',','.'));
+  var densityRaw=$('aiDensity').value.trim(),stockRaw=$('aiStock').value.trim(),lowRaw=$('aiLowAt').value.trim();
+  var density=densityRaw?parseFloat(densityRaw.replace(',','.')):null,stock=stockRaw?parseFloat(stockRaw.replace(',','.')):null,lowAt=lowRaw?parseFloat(lowRaw.replace(',','.')):2;
   if(!name){setMsg('aiMsg','Give this add-in a name.','bad');return;}
   if(!isFinite(kcal)||kcal<0){setMsg('aiMsg','Enter the calories per serving.','bad');return;}
   if(!isFinite(amt)||amt<=0){setMsg('aiMsg','Enter a serving size greater than zero.','bad');return;}
+  if(densityRaw&&(!isFinite(density)||density<=0||density>5)){setMsg('aiMsg','Density must be between 0 and 5 g/ml.','bad');return;}
+  if(stockRaw&&(!isFinite(stock)||stock<0||stock>999)){setMsg('aiMsg','Stock must be between 0 and 999 servings.','bad');return;}
+  if(!isFinite(lowAt)||lowAt<0||lowAt>999){setMsg('aiMsg','Low stock threshold must be between 0 and 999.','bad');return;}
   var data={name:name.slice(0,60),mfg:$('aiMfg').value.trim().slice(0,40),category:$('aiCategory').value,
-    kcal:Math.min(2000,Math.round(kcal)),amount:Math.min(1000,amt),unit:$('aiUnit').value,updatedAt:Date.now()};
+    kcal:Math.min(2000,Math.round(kcal)),amount:Math.min(1000,amt),unit:$('aiUnit').value,
+    density:density,stock:stock,lowAt:lowAt,bestBy:$('aiBestBy').value,updatedAt:Date.now()};
   if(!acol){setMsg('aiMsg','Add-ins are not available here.','bad');return;}
   var pr;
   if(aiEditId)pr=acol.doc(aiEditId).update(data);
@@ -1579,6 +1614,7 @@ function renderDrinks(){
   }
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
+  if(b.addins.length)html+='<p class="foot">Pantry add-in weights use your entered density or a category estimate. Set the serving unit to grams in Pantry for a directly weighed amount.</p>';
   var inCup=(d.kind==='fill'||d.kind==='shaken');
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
   html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&b.iceG>0?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
