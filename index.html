@@ -2164,7 +2164,7 @@ function deleteBean(id){
 function sparkline(hist){
   var pts=hist.slice(-12), times=[];
   pts.forEach(function(h){if(h.time>0)times.push(h.time);});
-  if(times.length<2)return document.createTextNode('');
+  if(times.length<2)return el('p','sparkcap','Log at least two timed shots to see the trend.');
   var W=280,H=90,pad=10;
   var ymin=Math.min.apply(null,times), ymax=Math.max.apply(null,times);
   if(ymax===ymin)ymax=ymin+1;
@@ -2187,6 +2187,7 @@ function sparkline(hist){
   var wrap=el('div');wrap.innerHTML=svg;return wrap.firstChild;
 }
 function historyBox(b){
+  var wrap=el('div');
   var d=el('details','hist');
   d.appendChild(el('summary',null,'Pull history ('+b.history.length+')'));
   var ul=el('ul','histlist');
@@ -2196,9 +2197,10 @@ function historyBox(b){
     li.appendChild(el('span',null,'\u00B7 '+(h.time?nn(h.time)+' s':'no time')+(h.grind!==null?' \u00B7 grind '+nn(h.grind):'')));
     ul.appendChild(li);
   });
-  d.appendChild(ul);d.appendChild(sparkline(b.history));
-  d.appendChild(el('p','sparkcap','Shot time per pull — older on the left, newer on the right. The shaded strip is your target window.'));
-  return d;
+  d.appendChild(ul);wrap.appendChild(d);
+  wrap.appendChild(sparkline(b.history));
+  wrap.appendChild(el('p','sparkcap','Shot time per pull — older on the left, newer on the right. The shaded strip is your target window.'));
+  return wrap;
 }
 function logPull(){
   if(!bcol||bBusy||readOnly){setMsg('shotMsg','The bean ledger is not ready yet.','bad');return;}
