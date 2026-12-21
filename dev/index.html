@@ -2562,7 +2562,8 @@ function logPull(){
   if(!valid()){setMsg('shotMsg','Enter a dose and a yield first.','bad');return;}
   var nm=(s.bean||'').trim();
   if(!nm){setMsg('shotMsg','Pick beans above first, then log the shot.','bad');return;}
-  var b=findBean(nm);
+  var b=s.beanId?beanEntries.filter(function(x){return x.id===s.beanId;})[0]:null;
+  if(!b)b=findBean(nm);
   var rec={dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()};
   function done(){bBusy=false;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
   function fail(){bBusy=false;setMsg('shotMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
@@ -2603,12 +2604,13 @@ function renderOverview(){
     if(a.bestBy){var diff=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);soon=diff<=14;}
     return low||soon;
   });
+  var beanAlerts=beanEntries.filter(function(b){return b.remainingG!=null&&b.rebuyAtG!=null&&+b.remainingG<=+b.rebuyAtG;});
   var alertBox=$('overviewPantryAlerts');
   if(alertBox){
-    var alertPanel=$('overviewPantryAlertPanel');
-    if(alertPanel)alertPanel.hidden=!alerts.length;
-    if(!alerts.length){alertBox.innerHTML='';}
-    else{alertBox.className='list';alertBox.innerHTML=alerts.map(function(a){
+    var alertPanel=$('overviewPantryAlertPanel'), totalAlerts=alerts.length+beanAlerts.length;
+    if(alertPanel)alertPanel.hidden=!totalAlerts;
+    if(!totalAlerts){alertBox.innerHTML='';}
+    else{alertBox.className='list';alertBox.innerHTML=beanAlerts.map(function(b){return '<div class="entry"><h3>'+esc((b.brand?b.brand+' · ':'')+(b.coffee||b.name))+'</h3><p class="em">Rebuy reminder · '+nn(b.remainingG)+' g remaining'+(b.bagWeight?' of '+nn(b.bagWeight)+' g':'')+'</p></div>';}).join('')+alerts.map(function(a){
       var msg=[];
       if(a.stock!==null&&a.stock<=a.lowAt)msg.push('Low stock · '+nn(a.stock)+' servings left');
       if(a.bestBy){var days=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);if(days<0)msg.push('Expired · '+a.bestBy);else if(days<=14)msg.push('Best by '+a.bestBy);}
