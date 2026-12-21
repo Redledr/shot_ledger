@@ -394,6 +394,48 @@ body.nav-expanded{padding-left:250px}
 .stock-pill{display:inline-flex;align-items:center;white-space:nowrap;font-size:.68rem;line-height:1.35;padding:3px 7px;border-radius:999px;background:var(--warm-soft);color:var(--muted);font-weight:650}
 .stock-pill.low{background:var(--accent-soft);color:var(--warn)}
 .stock-pill.expired{background:var(--accent-soft);color:var(--bad);font-weight:750}
+
+/* Motion system: quick response, soft landings, and tactile press states. */
+:root{
+  --motion-fast:140ms;
+  --motion-base:190ms;
+  --motion-slow:260ms;
+  --motion-ease:cubic-bezier(.2,.75,.25,1);
+  --motion-spring:cubic-bezier(.2,.85,.25,1.18);
+}
+@media (prefers-reduced-motion:no-preference){
+  button,.panel,.entry,.tabs,.tabs button,.tt-knob,.seg button,
+  input,select,textarea,.recipe,.stock-pill{
+    transition:
+      background-color var(--motion-base) var(--motion-ease),
+      border-color var(--motion-base) var(--motion-ease),
+      color var(--motion-base) var(--motion-ease),
+      box-shadow var(--motion-base) var(--motion-ease),
+      transform var(--motion-fast) var(--motion-ease),
+      opacity var(--motion-base) var(--motion-ease);
+  }
+  button:active:not(:disabled){transform:scale(.975)}
+  .tabs button:active:not(:disabled){transform:scale(.96)}
+  .panel{transform:translateZ(0)}
+  .panel:has(button:hover){box-shadow:inset 0 0 0 4px var(--surface),inset 0 0 0 5px var(--line),0 5px 16px rgba(30,18,10,.07)}
+  .tabs button[aria-current="page"]{box-shadow:0 3px 10px rgba(30,18,10,.14)}
+  input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--accent-soft)}
+  dialog[open]{animation:dialog-arrive var(--motion-slow) var(--motion-ease) both}
+  dialog[open]::backdrop{animation:backdrop-arrive var(--motion-base) ease-out both}
+  .page.motion-enter>.panel{animation:page-arrive 240ms var(--motion-ease) both}
+  .page.motion-enter>.panel:nth-child(2){animation-delay:25ms}
+  .page.motion-enter>.panel:nth-child(3){animation-delay:45ms}
+  .page.motion-enter>.panel:nth-child(4){animation-delay:65ms}
+  .page.motion-enter>.panel:nth-child(5){animation-delay:85ms}
+  @keyframes page-arrive{from{opacity:.72;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes dialog-arrive{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes backdrop-arrive{from{opacity:0}to{opacity:1}}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  button:active:not(:disabled){transform:none}
+}
+
 </style>
 </head>
 <body>
@@ -2894,6 +2936,12 @@ function markTab(name){
 function setTab(name){
   var pg=$('page-'+name);if(!pg)return;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!reduce&&name!==curTab){
+    pg.classList.remove('motion-enter');
+    void pg.offsetWidth;
+    pg.classList.add('motion-enter');
+    pg.addEventListener('animationend',function(){pg.classList.remove('motion-enter');},{once:true});
+  }
   pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
   markTab(name);
 }
