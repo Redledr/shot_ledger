@@ -128,6 +128,10 @@ h2{margin:0}
 .lcd label{text-align:center}
 .lcd .val{justify-content:center}
 .lcd .auto{text-align:center}
+.beanpick{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--frame);border-radius:6px;background:var(--raise);text-align:left;white-space:normal;line-height:1.25;font-size:.95rem}
+.beanpick span{overflow-wrap:anywhere}
+#beanPickList{display:flex;flex-direction:column;gap:8px}
+.beanopt{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--frame);border-radius:6px;background:var(--raise);text-align:left;white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .ratio-nums{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:8px}
 .rn-target{font-weight:700;color:var(--ok)}
 .rn-sep{color:var(--muted)}
@@ -361,6 +365,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <div class="row" style="justify-content:flex-end;gap:8px">
         <button type="button" id="importBeans" class="iconbtn" title="Import beans" aria-label="Import beans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
         <button type="button" id="beanQuickLedger" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" class="helpq" data-help="beans" title="About the bean ledger" aria-label="About the bean ledger">?</button>
       </div>
     </div>
     <div class="row" style="justify-content:flex-start;gap:8px">
@@ -377,10 +382,11 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="make" aria-labelledby="h-shot">
-    <h2 id="h-shot" class="label">Your shot</h2>
+    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-shot" class="label" style="margin:0">Your shot</h2><button type="button" class="helpq" data-help="shot" title="About your shot" aria-label="About your shot">?</button></div>
     <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:nowrap">
       <span class="label">Beans used</span>
-      <select id="beanPick" style="width:auto;min-width:0;flex:1;max-width:100%" aria-label="Choose beans for this drink"></select>
+      <button type="button" id="beanPickBtn" class="beanpick" aria-label="Choose beans for this drink"><span id="beanPickName">Custom / not saved</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <select id="beanPick" hidden aria-label="Choose beans for this drink"></select>
       <button type="button" id="beanAddInline" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
     <div class="lcds">
@@ -417,7 +423,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="setup" aria-labelledby="h-grind">
-    <h2 id="h-grind" class="label">Grind dial-in</h2>
+    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-grind" class="label" style="margin:0">Grind dial-in</h2><button type="button" class="helpq" data-help="grind" title="About grind dial-in" aria-label="About grind dial-in">?</button></div>
     <div id="gSetup" class="gsetup" hidden>
       <p class="note">Set up your grinder once. Look at its dial for the lowest and highest number, and how far one click or notch moves it. Your settings stay in this browser.</p>
       <div class="grind-grid">
@@ -489,7 +495,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
 
   <section class="panel" data-group="make" aria-labelledby="h-build">
     <div class="row" style="justify-content:space-between;gap:8px">
-      <h2 id="h-build" class="label" style="margin:0">Build the drink</h2>
+      <h2 id="h-build" class="label" style="margin:0">Build the drink</h2><button type="button" class="helpq" data-help="build" title="About building a drink" aria-label="About building a drink">?</button>
       <div class="seg mode" role="group" aria-label="Hot or iced">
         <button type="button" data-set="mode" data-val="hot" title="Hot" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-2-6-4-8 0 3-4 6-4 12 0 4 3 7 7 7z"/><path d="M12 22c2 0 3-1.5 3-3.5 0-1.5-1-2.5-2-3.5 0 2-2 2-2 4 0 1 .5 2 1 3z"/></svg></button>
         <button type="button" data-set="mode" data-val="iced" title="Iced" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"/></svg></button>
@@ -545,6 +551,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <h2 id="h-drinks" class="label" style="margin:0">Drinks</h2>
       <div class="row" style="justify-content:flex-end;gap:8px">
         <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+        <button type="button" class="helpq" data-help="drinks" title="About drinks and recipes" aria-label="About drinks and recipes">?</button>
       </div>
     </div>
     <div class="row" style="justify-content:flex-start">
@@ -561,6 +568,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <h2 id="h-save" class="label" style="margin:0">Save and rate</h2>
       <div class="row" style="justify-content:flex-end;gap:8px">
         <button type="button" id="importSettings" class="iconbtn" title="Import settings" aria-label="Import settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+        <button type="button" class="helpq" data-help="save" title="About saving and rating" aria-label="About saving and rating">?</button>
       </div>
     </div>
     <p id="saveNone" class="note">Connecting to your drink ledger&hellip;</p>
@@ -602,6 +610,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <h2 id="h-log" class="label" style="margin:0">Drink ledger</h2>
       <div class="row" style="justify-content:flex-end;gap:8px">
         <button type="button" id="importDrinks" class="iconbtn" title="Import a drink" aria-label="Import a drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg></button>
+        <button type="button" class="helpq" data-help="log" title="About the drink ledger" aria-label="About the drink ledger">?</button>
       </div>
     </div>
     <div class="row">
@@ -634,7 +643,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
   </section>
 
   <section class="panel" data-group="make" aria-labelledby="h-all">
-    <h2 id="h-all" class="label">All drinks at this size</h2>
+    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-all" class="label" style="margin:0">All drinks at this size</h2><button type="button" class="helpq" data-help="table" title="About this table" aria-label="About this table">?</button></div>
     <div id="allTable" class="tablewrap"></div>
     <p class="foot">Shot counts and syrup pumps follow standard U.S. Starbucks sizes. Flat white counts were not confirmed in every source. Flavor syrup uses Starbucks pump counts (2, 3, 4, 5 for a hot Venti, 6 for an iced Venti), treats a pump as about half a tablespoon, and is left out of plain espresso and macchiato. Sugar-free syrup would have fewer calories than shown. Calories are estimates. Italian Sweet Cream uses its label (35 kcal per tablespoon, about 15 g). Heavy cream and half and half use typical values, so check your carton. One gram of espresso is treated as one milliliter.</p>
   </section>
@@ -684,6 +693,18 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <button type="button" id="cuCancel" class="mini">Cancel</button>
     </div>
     <p id="cuMsg" class="msg" aria-live="polite"></p>
+  </dialog>
+
+  <dialog id="helpDlg" class="scan">
+    <h2 class="label" id="helpTitle" style="margin:0 0 12px"></h2>
+    <div id="helpBody" class="small"></div>
+    <div class="row" style="justify-content:flex-start;margin-top:16px"><button type="button" id="helpClose" class="mini main">Got it</button></div>
+  </dialog>
+
+  <dialog id="beanPickDlg" class="scan">
+    <h2 class="label" style="margin:0 0 12px">Choose beans</h2>
+    <div id="beanPickList"></div>
+    <div class="row" style="justify-content:flex-start;margin-top:14px"><button type="button" id="beanPickClose" class="mini">Cancel</button></div>
   </dialog>
 
   <dialog id="ratioHelpDlg" class="scan">
@@ -1046,6 +1067,21 @@ function renderAiList(){
     b.type='button';b.dataset.aiEdit=a.id;b.title='Edit this add-in';box.appendChild(b);
   });
   $('aiListWrap').hidden=box.children.length===0;
+}
+var HELP={
+  shot:'Weigh the dose going into the basket and the espresso coming out. The ratio is out divided by in. The numbers update the recipe and drink table as you type.',
+  grind:'Tell the app your grinder dial once, then use the shot time to get a suggestion. Sour or fast usually means grind finer; bitter or slow usually means grind coarser. Change one step at a time.',
+  build:'Pick a size, a drink, milk and any add-ins. The ticket on the next panel turns those choices into grams and steps you can follow at the machine.',
+  drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. The table below compares every drink at this size. Copy sends the recipe as plain text.',
+  beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
+  save:'Give the drink a name, rate it and add notes or taste tags. Everything above is saved with it so you can see later why it tasted the way it did.',
+  log:'Every saved drink lives here. Load settings puts its numbers back above, and the share icon sends that one drink to another device.',
+  table:'A quick comparison of shots, milk, water, ice and estimated calories for every drink at the size you selected. Calories are estimates from typical ingredients.'
+};
+function openHelp(key){
+  $('helpTitle').textContent=key==='shot'?'Your shot':key==='grind'?'Grind dial-in':key==='build'?'Build the drink':key==='drinks'?'Drinks and recipes':key==='beans'?'Bean ledger':key==='save'?'Save and rate':key==='log'?'Drink ledger':'All drinks at this size';
+  $('helpBody').textContent=HELP[key]||'';
+  showModalDlg('helpDlg');
 }
 function openAddinDlg(cat,id){
   var a=id?findAddin(id):null;
@@ -2090,6 +2126,20 @@ function renderBeanPicker(){
     var o=document.createElement('option');o.value=b.id;o.textContent=(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name);sel.appendChild(o);
   });
   sel.value=cur;
+  var opt=sel.options[sel.selectedIndex];
+  $('beanPickName').textContent=opt?opt.textContent:'Custom / not saved';
+}
+function renderBeanPickList(){
+  var box=$('beanPickList');if(!box)return;
+  box.textContent='';
+  var rows=[['','Custom / not saved']];
+  beanEntries.slice().sort(function(a,b){
+    var x=((a.brand||'')+' '+(a.coffee||a.name)).toLowerCase(), y=((b.brand||'')+' '+(b.coffee||b.name)).toLowerCase();
+    return x<y?-1:x>y?1:0;
+  }).forEach(function(b){rows.push([b.id,(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name)]);});
+  rows.forEach(function(row){
+    var b=el('button','beanopt',row[1]);b.type='button';b.dataset.beanpick=row[0];box.appendChild(b);
+  });
 }
 function renderBeanList(){
   renderBeanSave();renderBeanNames();renderBeanPicker();
@@ -2171,6 +2221,11 @@ document.addEventListener('click',function(e){
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
   if(b.dataset.aiEdit){openAddinDlg($('aiCategory').value,b.dataset.aiEdit);return;}
+  if(b.dataset.help){openHelp(b.dataset.help);return;}
+  if(b.id==='helpClose'){hideModalDlg('helpDlg');return;}
+  if(b.id==='beanPickBtn'){renderBeanPickList();showModalDlg('beanPickDlg');return;}
+  if(b.id==='beanPickClose'){hideModalDlg('beanPickDlg');return;}
+  if(b.dataset.beanpick!==undefined){var bp=$('beanPick');bp.value=b.dataset.beanpick;bp.dispatchEvent(new Event('change'));hideModalDlg('beanPickDlg');return;}
   if(b.id==='ratioHelp'){showModalDlg('ratioHelpDlg');return;}
   if(b.id==='ratioHelpClose'){hideModalDlg('ratioHelpDlg');return;}
   if(b.dataset.impmode){setImportMode(b.dataset.impmode);return;}
@@ -2227,10 +2282,10 @@ $('aiCategory').addEventListener('change',renderAiList);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
-['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 
 function syncModalClass(){
-  var any=['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg'].some(function(id){var d=$(id);return d&&d.open;});
+  var any=['beanDlg','scanDlg','customDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].some(function(id){var d=$(id);return d&&d.open;});
   if(any)document.body.classList.add('modal');else document.body.classList.remove('modal');
 }
 function showModalDlg(id){
