@@ -2325,59 +2325,6 @@ function localStore(n){
   };
   return c;
 }
-function backupObj(){return {app:'shot-ledger',version:2,exported:Date.now(),drinks:readAll('drinks'),beans:readAll('beans'),customdrinks:readAll('customdrinks')};}
-function backupCopy(){
-  var txt=JSON.stringify(backupObj()), ta=$('bk');
-  ta.value=txt;
-  function manual(){ta.focus();ta.select();setMsg('logMsg','Select the text in the box below and copy it.','');}
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(function(){setMsg('logMsg','Backup copied. Paste it somewhere safe, like a note to yourself.','ok');setLast();},manual);
-  }else manual();
-}
-function backupRestore(){restoreText($('bk').value.trim());}
-function mergeIn(n,src,keys,ok){
-  var m=readAll(n), c=0;
-  Object.keys(src).slice(0,1000).forEach(function(id){
-    var d=src[id];
-    if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)||!d||typeof d!=='object'||Array.isArray(d)||m[id]||!ok(d))return;
-    var o={};keys.forEach(function(k){if(k in d)o[k]=d[k];});m[id]=o;c++;
-  });
-  if(c){writeAll(n);emit(n);}
-  return c;
-}
-function restoreText(raw){
-  var o;
-  try{o=JSON.parse(raw);}catch(e){o=null;}
-  if(!o||typeof o!=='object'||Array.isArray(o)||raw.length>2000000){setMsg('logMsg','That is not a backup. Paste the whole copied text into the box first.','bad');return;}
-  var dr=o, be={};
-  if(o.app==='shot-ledger'){
-    dr=(o.drinks&&typeof o.drinks==='object'&&!Array.isArray(o.drinks))?o.drinks:{};
-    be=(o.beans&&typeof o.beans==='object'&&!Array.isArray(o.beans))?o.beans:{};
-  }
-  var nd=mergeIn('drinks',dr,['name','drink','drinkName','rating','tags','notes','savedAt','editedAt','settings','summary'],function(d){return d.settings&&typeof d.settings==='object';});
-  var nb=mergeIn('beans',be,['name','barcode','brand','coffee','bestBy','beanType','roast','caf','grind','gAmt','gUnit','dose','savedAt','updatedAt','history'],function(d){return typeof d.name==='string';});
-  var cd=mergeIn('customdrinks',(o.customdrinks&&typeof o.customdrinks==='object'&&!Array.isArray(o.customdrinks))?o.customdrinks:{},['name','shots','fields','tags','savedAt'],function(d){return typeof d.name==='string';});
-  if(!nd&&!nb&&!cd){setMsg('logMsg','Nothing new to restore. Those entries are already here.','');return;}
-  var p=[];
-  if(nd)p.push(nd+' drink'+(nd>1?'s':''));
-  if(nb)p.push(nb+' bean'+(nb>1?'s':''));
-  if(cd)p.push(cd+' custom drink'+(cd>1?'s':''));
-  setMsg('logMsg','Restored '+p.join(' and ')+'.','ok');
-}
-function backupDownload(){
-  var n=Object.keys(readAll('drinks')).length+Object.keys(readAll('beans')).length;
-  if(!n){setMsg('logMsg','Nothing to back up yet. Save a drink or beans first.','');return;}
-  var dt=new Date(), pad=function(x){return (x<10?'0':'')+x;};
-  var name='shot-ledger-backup-'+dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+'.json';
-  try{
-    var blob=new Blob([JSON.stringify(backupObj())],{type:'application/json'});
-    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.hidden=true;
-    document.body.appendChild(a);a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
-    setLast();
-    setMsg('logMsg','Backup file downloaded. Look in your Downloads folder, or the Files app on an iPhone.','ok');
-  }catch(e){setMsg('logMsg','Your browser would not make a file. Use Copy backup under "Restore or copy as text" instead.','bad');}
-}
 function initDb(){
   col=localStore('drinks');bcol=localStore('beans');ccol=localStore('customdrinks');rcol=localStore('recipes');
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
@@ -2841,9 +2788,6 @@ document.addEventListener('click',function(e){
     else if(a==='ask'){confirmId=id;focusKey=id+':delete';renderLog();}
     else if(a==='cancel'){confirmId=null;focusKey=id+':ask';renderLog();}
     else if(a==='delete')deleteEntry(id);
-  }else if(b.id==='bkDownload'){backupDownload();
-  }else if(b.id==='bkCopy'){backupCopy();
-  }else if(b.id==='bkRestore'){backupRestore();
   }else if(b.dataset.bact){
     var ba=b.dataset.bact, bid=b.dataset.id;
     if(ba==='use'){var be=beanEntries.filter(function(x){return x.id===bid;})[0];if(be){lastBean='';applyBean(be,true);}}
