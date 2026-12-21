@@ -265,7 +265,7 @@ img{max-width:100%}
 .devbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border:1px dashed var(--frame);border-radius:6px;background:var(--raise);font-size:.85rem}
 .devbar b{color:var(--warm)}
 .devbar a{color:var(--accent);font-weight:700}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs{display:flex;justify-content:center;gap:6px;overflow-x:auto;padding-bottom:4px}
 .tabs button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--frame);border-radius:999px;background:var(--raise);font-weight:600}
 .tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hist{border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
@@ -304,7 +304,7 @@ dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
 .seg.five button:last-child{border-bottom-right-radius:5px}
 .customrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;align-items:center;margin-bottom:6px}
 html{scroll-behavior:smooth}
-#beanLog,#logList{max-height:min(62vh,600px);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;scroll-behavior:smooth;padding-right:4px}
+#beanLog,#logList{max-height:min(62vh,600px);overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:thin}
 .chips.scroll{-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:thin}
 #beanLog::-webkit-scrollbar,#logList::-webkit-scrollbar,.chips.scroll::-webkit-scrollbar{width:8px;height:8px}
 #beanLog::-webkit-scrollbar-thumb,#logList::-webkit-scrollbar-thumb,.chips.scroll::-webkit-scrollbar-thumb{background:var(--frame);border-radius:999px}
@@ -327,7 +327,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
 #tourText.tour-text-in{animation:tourFade .35s ease both}
 @keyframes tourFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tourtip,.tourtip.show{transition:none;transform:none}.tour-hi,#tourText.tour-text-in{animation:none}}
-.entrytitle{border:0;background:transparent;padding:0;font:700 1.3rem/1.15 var(--display);color:inherit;text-align:left;overflow-wrap:anywhere}
+.entrytitle{width:100%;border:0;background:transparent;padding:0;font:700 1.3rem/1.15 var(--display);color:inherit;text-align:left;overflow-wrap:anywhere}
 .byok{color:var(--ok)}.bysoon{color:var(--warn)}.bypast{color:var(--bad);font-weight:700}
 .why{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
 .why summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -435,14 +435,9 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       </div>
     </div>
     <div id="ratioBox" class="ratio" aria-live="polite"></div>
-    <div class="targets">
-      <label>Target ratio 1 :<input id="tRatio" inputmode="decimal" autocomplete="off" aria-label="Target ratio"></label>
-      <label>Shot time<input id="tMin" inputmode="decimal" autocomplete="off" aria-label="Fastest good shot time in seconds"> to <input id="tMax" inputmode="decimal" autocomplete="off" aria-label="Slowest good shot time in seconds"> s</label>
-    </div>
     <div id="grindBox" class="advice" aria-live="polite"></div>
     <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
     <p id="shotMsg" class="msg" aria-live="polite"></p>
-    <p class="foot" style="margin:0">Adds to the pull history of the beans picked above.</p>
   </section>
 
   <section class="panel" data-group="setup" aria-labelledby="h-grind">
@@ -475,8 +470,14 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
         <div class="field"><label for="gMax" class="small muted">Highest setting</label><input id="gMax" class="txt" inputmode="decimal" autocomplete="off" placeholder="e.g. 40"></div>
         <div class="field"><label for="gStep" class="small muted">One step moves</label><input id="gStep" class="txt" inputmode="decimal" autocomplete="off" placeholder="1"></div>
       </div>
+      <div class="grind-grid">
+        <div class="field"><label for="tRatio" class="small muted">Target ratio 1 :</label><input id="tRatio" class="txt" inputmode="decimal" autocomplete="off" placeholder="2"></div>
+        <div class="field"><label for="tMin" class="small muted">Good shot from (s)</label><input id="tMin" class="txt" inputmode="decimal" autocomplete="off" placeholder="25"></div>
+        <div class="field"><label for="tMax" class="small muted">Good shot to (s)</label><input id="tMax" class="txt" inputmode="decimal" autocomplete="off" placeholder="30"></div>
+      </div>
       <div class="row" style="justify-content:flex-start">
         <button type="button" id="gSave" class="primary">Save grinder</button>
+        <button type="button" id="gDelete" class="mini danger" hidden>Delete grinder</button>
         <button type="button" id="gCancel" class="reset" hidden>Cancel</button>
       </div>
       <p id="gMsg" class="msg" aria-live="polite"></p>
@@ -484,9 +485,13 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <div id="gMain" class="gmain">
     <div class="row">
       <p id="gSummary" class="small muted" style="margin:0"></p>
-      <button type="button" id="gEdit" class="mini">Edit grinder</button>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" id="gNew" class="iconbtn" title="Add another grinder" aria-label="Add another grinder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="gEdit" class="mini">Edit</button>
+      </div>
     </div>
-    <p class="foot" style="margin:0">This is your grinder's hardware. The grind number and run time live on each bag, and the dial-in advice is in Your shot.</p>
+    <div id="grinderChips" class="chips"></div>
+    <p class="foot" style="margin:0">The grind number and run time live on each bag. Dial-in advice is in Your shot.</p>
     </div>
   </section>
 
@@ -881,7 +886,7 @@ var ICED=[
 ];
 
 var DEFAULTS={theme:'dark',mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
-  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',addins:[],drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',beanFocus:'none',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
+  size:'grande',flavor:'default',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',addins:[],grinders:[],grinderId:'',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',beanFocus:'none',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
 var BOUNDS={dose:[1,60],yield:[1,300],time:[1,300],grind:[0,200],gAmt:[0.1,600],tRatio:[0.5,6],tMin:[1,300],tMax:[1,300]};
 var s={};
 
@@ -964,6 +969,7 @@ function applyObj(o){
     for(var k in DEFAULTS){
       if(!(k in o))continue;
       var v=o[k];
+      if(k==='grinders'&&Array.isArray(v)){s.grinders=v.slice(0,12).filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:String(x.id||('g'+Math.random().toString(36).slice(2,8))).slice(0,40),name:String(x.name||'Grinder').slice(0,40),min:+x.min||0,max:(+x.max>0?+x.max:30),step:(+x.step>0?+x.step:1),dir:(x.dir==='finer'?'finer':'coarser'),unit:(['sec','cups','none'].indexOf(x.unit)>=0?x.unit:'sec'),target:(+x.target>0?+x.target:2),tMin:(+x.tMin>0?+x.tMin:25),tMax:(+x.tMax>0?+x.tMax:30)};});continue;}
       if(k==='addins'&&Array.isArray(v)){s.addins=v.slice(0,20).filter(function(x){return x&&typeof x.id==='string'&&x.servings>0;}).map(function(x){return {id:x.id.slice(0,40),servings:Math.min(9,Math.round(+x.servings))};});continue;}
       if((k==='time'||k==='gAmt')&&v===null){s[k]=null;continue;}
       if(k==='gAmt'&&typeof v==='number'&&isFinite(v)){s[k]=v;continue;}
@@ -977,7 +983,16 @@ function clean(){
   s.gName=String(s.gName||'').slice(0,40);
   if(['sec','cups','none'].indexOf(s.gUnit)<0)s.gUnit='sec';
   if(s.gAmt!==null&&!(s.gAmt>0))s.gAmt=null;
-  if(!(s.gMax>s.gMin)||!(s.gStep>0)){s.gSet=false;s.gMin=0;s.gMax=30;s.gStep=1;}
+  if(!Array.isArray(s.grinders))s.grinders=[];
+  if(!s.grinders.length&&s.gSet&&s.gMax>s.gMin){
+    s.grinders=[{id:'g'+Date.now().toString(36),name:s.gName||'Grinder',min:s.gMin,max:s.gMax,step:s.gStep,dir:s.dir,unit:s.gUnit,target:s.tRatio,tMin:s.tMin,tMax:s.tMax}];
+    s.grinderId=s.grinders[0].id;
+  }
+  if(s.grinders.length){
+    if(!s.grinderId||!s.grinders.some(function(x){return x.id===s.grinderId;}))s.grinderId=s.grinders[0].id;
+    var ag=s.grinders.filter(function(x){return x.id===s.grinderId;})[0];
+    s.gSet=true;s.gName=ag.name;s.gMin=ag.min;s.gMax=ag.max;s.gStep=ag.step;s.dir=ag.dir;s.gUnit=ag.unit;s.tRatio=ag.target;s.tMin=ag.tMin;s.tMax=ag.tMax;
+  }else{s.gSet=false;}
   BOUNDS.grind=[s.gMin,s.gMax];
   if(s.gSet)s.grind=Math.min(s.gMax,Math.max(s.gMin,s.grind));
   if(!MILKS[s.milk])s.milk='whole';
@@ -1110,7 +1125,7 @@ function renderAiList(){
 }
 var HELP={
   shot:'Weigh the dose going into the basket and the espresso coming out. The ratio is out divided by in. Set your target ratio and good time window here; the advice underneath turns your shot time into a grind suggestion. Log this shot saves it to the bag selected above.',
-  grind:'Set up your grinder hardware once: its dial range, how far one step moves, which way is coarser, and how it doses. The grind number and run time live on each bag; the dial-in advice is in Your shot.',
+  grind:'Add each grinder you own — a hand grinder and an electric one, for example. Each keeps its own dial range, step size, direction, dosing method and target shot window. The grind number and run time live on each bag; dial-in advice is in Your shot.',
   build:'Pick a size, a drink, milk and any add-ins. The ticket on the next panel turns those choices into grams and steps you can follow at the machine.',
   drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. The table below compares every drink at this size. Copy sends the recipe as plain text.',
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
@@ -1345,32 +1360,68 @@ function renderShot(){
   if(Math.abs(diff)<=0.5)msg='On target for 1 : '+f1(s.tRatio)+'.';
   else msg='For 1 : '+f1(s.tRatio)+', stop at '+f1(tgt)+' g. You are '+f1(Math.abs(diff))+' g '+(diff>0?'over':'under')+'.';
   var ncls=Math.abs(diff)<=0.5?'ok':(diff>0?'over':'under');
-  box.innerHTML='<div class="ratio-main"><span class="big">1 : '+r.toFixed(2)+'</span><span class="pill '+info.c+'">'+info.t+'</span></div>'+
-    '<div class="ratio-nums"><span class="rn-target">'+f1(tgt)+' g target</span><span class="rn-sep">·</span><span class="rn-actual '+ncls+'">'+f1(s.yield)+' g out</span><button type="button" id="ratioHelp" class="helpq" title="What do these numbers mean?" aria-label="What do these numbers mean?">?</button></div>';
+  box.innerHTML='<div class="ratio-main"><span class="pill '+info.c+'">'+info.t+'</span></div>'+
+    '<div class="ratio-nums"><span class="rn-target">'+f1(tgt)+' g target</span><span class="rn-sep">\u00B7</span><span class="rn-actual '+ncls+'">'+f1(s.yield)+' g out</span><button type="button" id="ratioHelp" class="helpq" title="What do these numbers mean?" aria-label="What do these numbers mean?">?</button></div>';
 }
 
-var gEditing=false;
-function renderGrinder(){
-  var showSetup=!s.gSet||gEditing;
-  $('gSetup').hidden=!showSetup;$('gMain').hidden=showSetup;
-  $('gCancel').hidden=!s.gSet;
-  $('gSummary').textContent=(s.gName?s.gName:'Grinder')+': dial '+nn(s.gMin)+' to '+nn(s.gMax)+', one step = '+nn(s.gStep);
+var gEditing=false, editingGrinderId=null;
+function activeGrinder(){return s.grinders.filter(function(x){return x.id===s.grinderId;})[0]||null;}
+function syncGrinder(){
+  var g=activeGrinder();
+  if(!g){s.gSet=false;return;}
+  s.gSet=true;s.gName=g.name;s.gMin=g.min;s.gMax=g.max;s.gStep=g.step;s.dir=g.dir;s.gUnit=g.unit;s.tRatio=g.target;s.tMin=g.tMin;s.tMax=g.tMax;
+  BOUNDS.grind=[s.gMin,s.gMax];
+  s.grind=Math.min(s.gMax,Math.max(s.gMin,s.grind));
 }
-function openSetup(){
-  gEditing=true;
-  $('gName').value=s.gName;$('gMin').value=s.gSet?nn(s.gMin):'';$('gMax').value=s.gSet?nn(s.gMax):'';$('gStep').value=s.gSet?nn(s.gStep):'';
+function renderGrinder(){
+  var showSetup=!s.grinders.length||gEditing;
+  $('gSetup').hidden=!showSetup;$('gMain').hidden=showSetup;
+  $('gCancel').hidden=!s.grinders.length;
+  $('gDelete').hidden=!editingGrinderId;
+  var g=activeGrinder();
+  $('gSummary').textContent=g?(g.name+': dial '+nn(g.min)+' to '+nn(g.max)+', one step = '+nn(g.step)):'Set up a grinder';
+  var box=$('grinderChips');if(!box)return;
+  box.textContent='';
+  s.grinders.forEach(function(x){
+    var b=el('button',null,x.name);b.type='button';b.dataset.grinderSel=x.id;
+    b.setAttribute('aria-pressed',x.id===s.grinderId?'true':'false');box.appendChild(b);
+  });
+}
+function openSetup(id){
+  gEditing=true;editingGrinderId=id||null;
+  var g=id?s.grinders.filter(function(x){return x.id===id;})[0]:null;
+  $('gName').value=g?g.name:'';
+  $('gMin').value=g?nn(g.min):'';$('gMax').value=g?nn(g.max):'';$('gStep').value=g?nn(g.step):'';
+  $('tRatio').value=g?nn(g.target):nn(s.tRatio);$('tMin').value=g?nn(g.tMin):nn(s.tMin);$('tMax').value=g?nn(g.tMax):nn(s.tMax);
+  if(g){s.dir=g.dir;s.gUnit=g.unit;}
   setMsg('gMsg','');renderGrinder();
+}
+function selectGrinder(id){
+  s.grinderId=id;syncGrinder();save();setAllInputs();update();
+}
+function deleteGrinder(){
+  if(!editingGrinderId)return;
+  s.grinders=s.grinders.filter(function(x){return x.id!==editingGrinderId;});
+  if(s.grinderId===editingGrinderId)s.grinderId=s.grinders.length?s.grinders[0].id:'';
+  editingGrinderId=null;gEditing=false;syncGrinder();save();setAllInputs();update();
 }
 function numVal(id){return parseFloat(String($(id).value).replace(',','.').trim());}
 function saveGrinder(){
   var mn=numVal('gMin'), mx=numVal('gMax'), st=($('gStep').value.trim()==='')?1:numVal('gStep');
+  var tr=numVal('tRatio'), lo=numVal('tMin'), hi=numVal('tMax');
   if(!isFinite(mn)||!isFinite(mx)){setMsg('gMsg','Enter the lowest and highest number on your grinder dial.','bad');return;}
   if(mx<=mn){setMsg('gMsg','The highest setting must be bigger than the lowest.','bad');return;}
   if(!(st>0)||st>mx-mn){setMsg('gMsg','One step must be more than 0 and no bigger than the whole range.','bad');return;}
-  s.gName=$('gName').value.trim().slice(0,40);s.gMin=mn;s.gMax=mx;s.gStep=st;s.gSet=true;gEditing=false;
-  BOUNDS.grind=[mn,mx];
+  if(!isFinite(tr)||tr<0.5||tr>6){setMsg('gMsg','Enter a target ratio between 0.5 and 6.','bad');return;}
+  if(!isFinite(lo)||!isFinite(hi)||lo<=0||hi<lo){setMsg('gMsg','Enter a good shot time window, low to high.','bad');return;}
+  var data={id:editingGrinderId||('g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),
+    name:$('gName').value.trim().slice(0,40)||'Grinder',min:mn,max:mx,step:st,dir:s.dir,unit:s.gUnit,target:tr,tMin:lo,tMax:hi};
+  if(editingGrinderId){
+    for(var i=0;i<s.grinders.length;i++)if(s.grinders[i].id===editingGrinderId)s.grinders[i]=data;
+  }else s.grinders.push(data);
+  s.grinderId=data.id;syncGrinder();
   if(s.grind<mn||s.grind>mx)s.grind=Math.round(((mn+mx)/2)*100)/100;
-  s.touched=true;save();setMsg('gMsg','');update();
+  s.touched=true;gEditing=false;editingGrinderId=null;save();setMsg('gMsg','');setAllInputs();update();
 }
 function renderGrind(){$('grindBox').innerHTML=grindAdvice();}
 
@@ -2332,9 +2383,12 @@ document.addEventListener('click',function(e){
   }else if(b.id==='qScan'){startScan('product');
   }else if(b.id==='qLookup'){lookupBarcode();
   }else if(b.id==='qCancel'){hideModalDlg('beanDlg');setMsg('beanDlgMsg','');
-  }else if(b.id==='gEdit'){openSetup();
+  }else if(b.id==='gEdit'){openSetup(s.grinderId);
+  }else if(b.id==='gNew'){openSetup();
+  }else if(b.id==='gDelete'){deleteGrinder();
+  }else if(b.dataset.grinderSel){selectGrinder(b.dataset.grinderSel);
   }else if(b.id==='gSave'){saveGrinder();
-  }else if(b.id==='gCancel'){gEditing=false;renderGrinder();
+  }else if(b.id==='gCancel'){gEditing=false;editingGrinderId=null;syncGrinder();setAllInputs();renderGrinder();
   }else if(b.id==='saveBtn'){
     if(editId)updateDrink();else saveDrink();
   }else if(b.id==='cancelEdit'){
