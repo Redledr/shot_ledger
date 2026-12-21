@@ -128,8 +128,12 @@ h2{margin:0}
 .lcd label{text-align:center}
 .lcd .val{justify-content:center}
 .lcd .auto{text-align:center}
-.beanpick{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--frame);border-radius:6px;background:var(--raise);text-align:left;white-space:normal;line-height:1.25;font-size:.95rem}
-.beanpick span{overflow-wrap:anywhere}
+.beanpick{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:7px 10px;border:1px solid var(--frame);border-radius:6px;background:var(--raise);text-align:left}
+.beanpick .bp-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bp-brand{display:block;font:600 .68rem/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-coffee{display:block;font:700 .95rem/1.25 var(--body);color:var(--ink);overflow-wrap:anywhere}
+.beanpick>svg{flex:none;color:var(--muted)}
+.beanopt{display:flex;flex-direction:column;gap:2px;align-items:stretch}
 #beanPickList{display:flex;flex-direction:column;gap:8px}
 .beanopt{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--frame);border-radius:6px;background:var(--raise);text-align:left;white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .ratio-nums{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:8px}
@@ -385,7 +389,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-shot" class="label" style="margin:0">Your shot</h2><button type="button" class="helpq" data-help="shot" title="About your shot" aria-label="About your shot">?</button></div>
     <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:nowrap">
       <span class="label">Beans used</span>
-      <button type="button" id="beanPickBtn" class="beanpick" aria-label="Choose beans for this drink"><span id="beanPickName">Custom / not saved</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" id="beanPickBtn" class="beanpick" aria-label="Choose beans for this drink"><span class="bp-text"><span class="bp-brand" id="beanPickBrand" hidden></span><span class="bp-coffee" id="beanPickCoffee">Custom / not saved</span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <select id="beanPick" hidden aria-label="Choose beans for this drink"></select>
       <button type="button" id="beanAddInline" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
@@ -2136,19 +2140,25 @@ function renderBeanPicker(){
     var o=document.createElement('option');o.value=b.id;o.textContent=(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name);sel.appendChild(o);
   });
   sel.value=cur;
-  var opt=sel.options[sel.selectedIndex];
-  $('beanPickName').textContent=opt?opt.textContent:'Custom / not saved';
+  var chosen=beanEntries.filter(function(x){return x.id===cur;})[0];
+  var brand=$('beanPickBrand'), coffee=$('beanPickCoffee');
+  brand.hidden=!chosen||!chosen.brand;
+  brand.textContent=chosen&&chosen.brand?chosen.brand:'';
+  coffee.textContent=chosen?(chosen.coffee||chosen.name):'Custom / not saved';
 }
 function renderBeanPickList(){
   var box=$('beanPickList');if(!box)return;
   box.textContent='';
-  var rows=[['','Custom / not saved']];
+  var rows=[['','','Custom / not saved']];
   beanEntries.slice().sort(function(a,b){
     var x=((a.brand||'')+' '+(a.coffee||a.name)).toLowerCase(), y=((b.brand||'')+' '+(b.coffee||b.name)).toLowerCase();
     return x<y?-1:x>y?1:0;
-  }).forEach(function(b){rows.push([b.id,(b.brand?b.brand+' \u00B7 ':'')+(b.coffee||b.name)]);});
+  }).forEach(function(b){rows.push([b.id,b.brand||'',b.coffee||b.name]);});
   rows.forEach(function(row){
-    var b=el('button','beanopt',row[1]);b.type='button';b.dataset.beanpick=row[0];box.appendChild(b);
+    var bt=document.createElement('button');bt.type='button';bt.className='beanopt';bt.dataset.beanpick=row[0];
+    if(row[1])bt.appendChild(el('span','bp-brand',row[1]));
+    bt.appendChild(el('span','bp-coffee',row[2]));
+    box.appendChild(bt);
   });
 }
 function renderBeanList(){
