@@ -427,6 +427,8 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
     </div>
     <div id="ratioBox" class="ratio" aria-live="polite"></div>
     <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
+    <p id="shotMsg" class="msg" aria-live="polite"></p>
+    <p class="foot" style="margin:0">Adds to the pull history of the beans picked above.</p>
   </section>
 
   <section class="panel" data-group="setup" aria-labelledby="h-grind">
@@ -1544,7 +1546,7 @@ document.addEventListener('click',function(e){
 });
 $('beanPick').addEventListener('change',function(){
   var id=this.value;
-  if(!id){s.beanId='';save();renderBeanPicker();return;}
+  if(!id){s.beanId='';s.bean='';s.touched=true;save();update();return;}
   var b=beanEntries.filter(function(x){return x.id===id;})[0];
   if(b){lastBean='';applyBean(b,true);}
 });
@@ -2112,19 +2114,19 @@ function historyBox(b){
   return d;
 }
 function logPull(){
-  if(!bcol||bBusy||readOnly){setMsg('pullMsg','The bean ledger is not ready yet.','bad');return;}
-  if(!valid()){setMsg('pullMsg','Enter a dose and a yield first.','bad');return;}
+  if(!bcol||bBusy||readOnly){setMsg('shotMsg','The bean ledger is not ready yet.','bad');return;}
+  if(!valid()){setMsg('shotMsg','Enter a dose and a yield first.','bad');return;}
   var nm=(s.bean||'').trim();
-  if(!nm){setMsg('pullMsg','Type the bean name above first, then log the pull.','bad');return;}
+  if(!nm){setMsg('shotMsg','Pick beans above first, then log the shot.','bad');return;}
   var b=findBean(nm);
   var rec={dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()};
-  function done(){bBusy=false;lastBean=nm.toLowerCase();setMsg('pullMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
-  function fail(){bBusy=false;setMsg('pullMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
+  function done(){bBusy=false;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
+  function fail(){bBusy=false;setMsg('shotMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
   if(b){
     var hist=b.history.slice();hist.push(rec);if(hist.length>40)hist=hist.slice(-40);
     bBusy=true;bcol.doc(b.id).update({history:hist,updatedAt:Date.now()}).then(done).catch(fail);
   }else{
-    if(beanEntries.length>=200){setMsg('pullMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
+    if(beanEntries.length>=200){setMsg('shotMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
     var brand=(s.brand||'').trim().slice(0,40);
     var full=((brand?brand+' \u00B7 ':'')+nm).slice(0,100);
     var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
@@ -2239,7 +2241,7 @@ document.addEventListener('click',function(e){
   if(b.id==='tourNext'){tourNext();return;}
   if(b.id==='tourSkip'){tourEnd();return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
-  if(b.id==='logShotBottom'){setTab('rate');if(!$('saveName').value)$('saveName').value=defaultName();$('saveName').focus();var hs=$('h-save');if(hs&&hs.scrollIntoView)hs.scrollIntoView({block:'center'});return;}
+  if(b.id==='logShotBottom'){logPull();return;}
   if(b.id==='beanAddInline'){openBeanDlg();return;}
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
@@ -2260,7 +2262,6 @@ document.addEventListener('click',function(e){
   if(b.id==='importClose'){hideModalDlg('importDlg');return;}
   if(b.id==='scanStop'){stopScan();}
   else if(b.id==='recipeCopy'){recipeCopy();}
-  else if(b.id==='pullLog'){logPull();}
   else if(b.dataset.tag){
     var i=draftTags.indexOf(b.dataset.tag);
     if(i>=0)draftTags.splice(i,1);else draftTags.push(b.dataset.tag);
