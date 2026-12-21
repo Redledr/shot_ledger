@@ -402,6 +402,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <span class="label">Beans used</span>
       <button type="button" id="beanPickBtn" class="beanpick" aria-label="Choose beans for this drink"><span class="bp-text"><span class="bp-brand" id="beanPickBrand" hidden></span><span class="bp-coffee" id="beanPickCoffee">Custom / not saved</span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <select id="beanPick" hidden aria-label="Choose beans for this drink"></select>
+      <button type="button" id="beanWrite" class="iconbtn" title="Save current settings to this bag" aria-label="Save current settings to this bag"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3z"/><path d="M7 3v6h10V3M7 21v-7h10v7"/></svg></button>
       <button type="button" id="beanAddInline" class="iconbtn" title="Add a bean" aria-label="Add a bean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
     <div class="lcds">
@@ -434,13 +435,18 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       </div>
     </div>
     <div id="ratioBox" class="ratio" aria-live="polite"></div>
+    <div class="targets">
+      <label>Target ratio 1 :<input id="tRatio" inputmode="decimal" autocomplete="off" aria-label="Target ratio"></label>
+      <label>Shot time<input id="tMin" inputmode="decimal" autocomplete="off" aria-label="Fastest good shot time in seconds"> to <input id="tMax" inputmode="decimal" autocomplete="off" aria-label="Slowest good shot time in seconds"> s</label>
+    </div>
+    <div id="grindBox" class="advice" aria-live="polite"></div>
     <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
     <p id="shotMsg" class="msg" aria-live="polite"></p>
     <p class="foot" style="margin:0">Adds to the pull history of the beans picked above.</p>
   </section>
 
   <section class="panel" data-group="setup" aria-labelledby="h-grind">
-    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-grind" class="label" style="margin:0">Grind dial-in</h2><button type="button" class="helpq" data-help="grind" title="About grind dial-in" aria-label="About grind dial-in">?</button></div>
+    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-grind" class="label" style="margin:0">Grinder setup</h2><button type="button" class="helpq" data-help="grind" title="About grind dial-in" aria-label="About grind dial-in">?</button></div>
     <div id="gSetup" class="gsetup" hidden>
       <p class="note">Set up your grinder once. Look at its dial for the lowest and highest number, and how far one click or notch moves it. Your settings stay in this browser.</p>
       <div class="grind-grid">
@@ -480,33 +486,7 @@ section[data-group]:not([hidden]){animation:panelIn .22s ease both}
       <p id="gSummary" class="small muted" style="margin:0"></p>
       <button type="button" id="gEdit" class="mini">Edit grinder</button>
     </div>
-    <div class="grind-grid">
-      <div class="field">
-        <label for="grind" class="small muted">Grind setting now</label>
-        <div class="num">
-          <button type="button" class="step" data-f="grind" data-d="-1" aria-label="Lower the grind number by one">&minus;</button>
-          <input id="grind" inputmode="decimal" autocomplete="off">
-          <button type="button" class="step" data-f="grind" data-d="1" aria-label="Raise the grind number by one">+</button>
-        </div>
-      </div>
-      <div class="field" id="gAmtWrap">
-        <label for="gAmt" id="gAmtLabel" class="small muted">Grinder run time for this dose (seconds)</label>
-        <input id="gAmt" class="txt" inputmode="decimal" autocomplete="off" placeholder="e.g. 16.5">
-      </div>
-      <div class="field">
-        <span class="small muted" id="dirLabel">On the dial, a higher number is</span>
-        <div class="seg" role="group" aria-labelledby="dirLabel">
-          <button type="button" data-set="dir" data-val="coarser">Coarser</button>
-          <button type="button" data-set="dir" data-val="finer">Finer</button>
-        </div>
-      </div>
-    </div>
-    <div class="targets">
-      <label>Target ratio 1 :<input id="tRatio" inputmode="decimal" autocomplete="off" aria-label="Target ratio"></label>
-      <label>Shot time<input id="tMin" inputmode="decimal" autocomplete="off" aria-label="Fastest good shot time in seconds"> to <input id="tMax" inputmode="decimal" autocomplete="off" aria-label="Slowest good shot time in seconds"> s</label>
-    </div>
-    <div id="grindBox" class="advice" aria-live="polite"></div>
-    <p class="foot">Check the direction once: turn the dial and see which way the grind moves. A step is a rule of thumb for how far to move, so change one step, then time the next shot.</p>
+    <p class="foot" style="margin:0">This is your grinder's hardware. The grind number and run time live on each bag, and the dial-in advice is in Your shot.</p>
     </div>
   </section>
 
@@ -1129,8 +1109,8 @@ function renderAiList(){
   $('aiListWrap').hidden=box.children.length===0;
 }
 var HELP={
-  shot:'Weigh the dose going into the basket and the espresso coming out. The ratio is out divided by in. The numbers update the recipe and drink table as you type.',
-  grind:'Tell the app your grinder dial once, then use the shot time to get a suggestion. Sour or fast usually means grind finer; bitter or slow usually means grind coarser. Change one step at a time.',
+  shot:'Weigh the dose going into the basket and the espresso coming out. The ratio is out divided by in. Set your target ratio and good time window here; the advice underneath turns your shot time into a grind suggestion. Log this shot saves it to the bag selected above.',
+  grind:'Set up your grinder hardware once: its dial range, how far one step moves, which way is coarser, and how it doses. The grind number and run time live on each bag; the dial-in advice is in Your shot.',
   build:'Pick a size, a drink, milk and any add-ins. The ticket on the next panel turns those choices into grams and steps you can follow at the machine.',
   drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. The table below compares every drink at this size. Copy sends the recipe as plain text.',
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
@@ -1374,10 +1354,6 @@ function renderGrinder(){
   var showSetup=!s.gSet||gEditing;
   $('gSetup').hidden=!showSetup;$('gMain').hidden=showSetup;
   $('gCancel').hidden=!s.gSet;
-  $('gAmtWrap').hidden=(s.gUnit==='none');
-  $('gAmtLabel').textContent=s.gUnit==='cups'?'Grinder amount for this dose (cups)':'Grinder run time for this dose (seconds)';
-  var gb=document.querySelectorAll('button[data-f="grind"]');
-  for(var i=0;i<gb.length;i++){var up=parseFloat(gb[i].dataset.d)>0;gb[i].textContent=(up?'+':'\u2212')+nn(s.gStep);gb[i].setAttribute('aria-label',(up?'Raise':'Lower')+' the grind setting by '+nn(s.gStep));}
   $('gSummary').textContent=(s.gName?s.gName:'Grinder')+': dial '+nn(s.gMin)+' to '+nn(s.gMax)+', one step = '+nn(s.gStep);
 }
 function openSetup(){
@@ -1394,7 +1370,7 @@ function saveGrinder(){
   s.gName=$('gName').value.trim().slice(0,40);s.gMin=mn;s.gMax=mx;s.gStep=st;s.gSet=true;gEditing=false;
   BOUNDS.grind=[mn,mx];
   if(s.grind<mn||s.grind>mx)s.grind=Math.round(((mn+mx)/2)*100)/100;
-  s.touched=true;save();setInput('grind');setMsg('gMsg','');update();
+  s.touched=true;save();setMsg('gMsg','');update();
 }
 function renderGrind(){$('grindBox').innerHTML=grindAdvice();}
 
@@ -1484,7 +1460,7 @@ function setInput(f){
   else el.value=(v==null?'':nn(v));
   if(f==='dose'||f==='yield'||f==='time')fitReadouts();
 }
-function setAllInputs(){['dose','yield','time','grind','tRatio','tMin','tMax','gAmt'].forEach(setInput);}
+function setAllInputs(){['dose','yield','time','tRatio','tMin','tMax'].forEach(setInput);}
 
 function renderYieldNote(){
   var el=$('yieldAuto'); if(!el)return;
@@ -1584,7 +1560,7 @@ document.addEventListener('click',function(e){
   }
 });
 
-['dose','yield','time','grind','tRatio','tMin','tMax','gAmt'].forEach(function(f){
+['dose','yield','time','tRatio','tMin','tMax'].forEach(function(f){
   $(f).addEventListener('input',function(){
     var raw=String(this.value).replace(',','.').trim(), v=parseFloat(raw);
     if(raw===''&&(f==='time'||f==='gAmt')){s[f]=null;}
@@ -2078,6 +2054,16 @@ function beanMeta(b){
   if(b.dose)p.push(f1(b.dose)+'g dose');
   return p.join(' \u00B7 ');
 }
+function saveSettingsToBean(){
+  if(!bcol||bBusy||readOnly){showToast('Bean ledger is not ready yet.');return;}
+  var b=s.beanId?beanEntries.filter(function(x){return x.id===s.beanId;})[0]:findBean((s.bean||'').trim());
+  if(!b){showToast('Pick a bag above first.');return;}
+  var data={grind:s.grind,dose:s.dose,roast:s.roast,caf:s.caf,gUnit:s.gUnit,
+    gAmt:(s.gUnit==='none'?null:(s.gAmt>0?s.gAmt:b.gAmt)),updatedAt:Date.now()};
+  bBusy=true;bcol.doc(b.id).update(data).then(function(){
+    bBusy=false;showToast('Saved settings to '+b.name+'.');renderBeanList();renderBeanPicker();
+  }).catch(function(){bBusy=false;showToast('Could not save to that bag.');});
+}
 function applyBean(b,say){
   s.bean=b.coffee||b.name;s.beanId=b.id||'';s.brand=b.brand||'';s.beanType=b.beanType;s.bestBy=b.bestBy||'';s.roast=b.roast;s.caf=b.caf;
   if(b.grind!==null)s.grind=s.gSet?Math.min(s.gMax,Math.max(s.gMin,b.grind)):b.grind;
@@ -2293,6 +2279,7 @@ document.addEventListener('click',function(e){
   if(b.id==='tourSkip'){tourEnd();return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
   if(b.id==='logShotBottom'){logPull();return;}
+  if(b.id==='beanWrite'){saveSettingsToBean();return;}
   if(b.id==='beanAddInline'){openBeanDlg();return;}
   if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
   if(b.dataset.addinStep){stepAddin(b.dataset.addinStep,+b.dataset.d);return;}
@@ -2426,7 +2413,7 @@ function saveBeanDialog(){
     busy=false;
     if(!editing){
       var found=findBean(nm);
-      if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();}
+      if(found){s.beanId=found.id;s.bean=found.coffee||found.name;s.brand=found.brand||'';s.beanType=found.beanType||'';s.bestBy=found.bestBy||'';s.roast=found.roast||'';s.caf=found.caf||'regular';if(found.grind!==null&&found.grind!==undefined)s.grind=found.grind;if(found.dose)s.dose=found.dose;save();setAllInputs();}
     }
     hideModalDlg('beanDlg');
     buzz(HAP.ok);setMsg('beanMsg',(editing?'Updated ':'Saved ')+nm+'.','ok');
@@ -2495,8 +2482,8 @@ function deleteCustom(){
 var TOUR_KEY='shotLedger.dev.tourSeen', TOUR_STEP=-1;
 var TOUR=[
   {tab:'make',el:'h-shot',text:'Start here. Put your dose in and the yield out — the ratio and recipe update as you type.'},
-  {tab:'make',el:'beanPick',text:'Pick the bag you used from Beans used, or add a new one. Its grind and dose fill in for you.'},
-  {tab:'setup',el:'h-beans',text:'Beans and the grinder live in Setup. Tap a bag any time to edit it.'},
+  {tab:'make',el:'beanPickBtn',text:'Pick the bag you used from Beans used, or add a new one. Its grind and dose fill in for you.'},
+  {tab:'setup',el:'h-beans',text:'Each bag keeps its own grind and dose. Tap a bag any time to edit it.'},
   {tab:'rate',el:'h-log',text:'When you taste the drink, rate it here. The full reason it tasted that way is saved with it.'}
 ];
 var tourTimer=null;
