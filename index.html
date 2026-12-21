@@ -301,18 +301,28 @@ img{max-width:100%}
 .code-details{margin-top:8px}
 .code-details summary{cursor:pointer;font-size:.85rem;color:var(--muted);min-height:32px}
 .qrtext{overflow-wrap:anywhere;user-select:all}
-dialog.scan{border:1px solid var(--frame);border-radius:8px;background:var(--surface);color:var(--ink);padding:18px;max-width:min(440px,94vw);width:100%;max-height:86vh;overflow-y:auto}
+dialog.scan{
+  position:fixed;inset:0;margin:auto;
+  border:1px solid var(--frame);border-radius:8px;
+  background:var(--surface);color:var(--ink);padding:24px 18px 18px;
+  max-width:min(440px,94vw);width:100%;
+  max-height:min(86vh,calc(100dvh - 24px - env(safe-area-inset-bottom,0px)));
+  overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
 dialog.scan .field{gap:9px}
 dialog.scan .field+.field{margin-top:10px}
-dialog.scan{position:relative;padding-top:24px}
 dialog.scan h2.label{margin-bottom:16px;padding-right:36px}
 dialog.scan > .dlgx + .row{padding-right:34px}
 .dlgx{position:absolute;top:8px;right:8px;width:32px;min-height:32px;padding:0;border:1px solid var(--frame);border-radius:6px;background:var(--raise);color:var(--ink);font:700 1.1rem var(--body);line-height:1;z-index:3}
 #addinDlg>.row{margin-top:16px}
 dialog.scan video{width:100%;border-radius:6px;background:#000}
-body.modal{position:fixed;left:0;right:0;width:100%;overflow:hidden}
-body.modal .wrap > *:not(dialog){filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
-dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px)}
+/* Native modal dialogs already make the page behind them inert. Avoid
+   disabling pointer events on ancestors or fixing the body on touch devices. */
+body.modal{overflow:hidden}
+body.modal .wrap{filter:blur(5px);opacity:.55;user-select:none}
+dialog::backdrop{background:rgba(12,6,3,.55);backdrop-filter:blur(2px);overscroll-behavior:contain}
 .beanfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px}
 .beanfields input[type=date]{min-height:44px}
 .weight-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:9px}
@@ -3067,7 +3077,7 @@ $('aiCategory').addEventListener('change',renderAiList);
 $('beanSearch').addEventListener('input',renderBeanList);
 $('beanSort').addEventListener('change',renderBeanList);
 $('logSearch').addEventListener('input',renderLog);
-['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
+['settingsDlg','beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'].forEach(function(id){var d=$(id);if(d)d.addEventListener('close',syncModalClass);});
 var ALL_DLGS=['beanDlg','scanDlg','buildDlg','rateDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'];
 ALL_DLGS.forEach(function(id){
   var d=$(id);if(!d)return;
@@ -3084,10 +3094,12 @@ ALL_DLGS.forEach(function(id){
   }
 });
 
-var modalScrollY=0,modalScrollLocked=false;
+var modalScrollY=0,modalScrollLocked=false,modalHtmlOverflow='',modalBodyOverflow='';
 function restoreModalScroll(){
   if(!modalScrollLocked)return;
-  document.body.classList.remove('modal');document.body.style.top='';
+  document.body.classList.remove('modal');
+  document.documentElement.style.overflow=modalHtmlOverflow;
+  document.body.style.overflow=modalBodyOverflow;
   modalScrollLocked=false;
   window.scrollTo({top:modalScrollY,left:0,behavior:'instant'});
 }
@@ -3095,24 +3107,29 @@ function syncModalClass(){
   var any=!!document.querySelector('dialog[open]');
   if(any&&!modalScrollLocked){
     modalScrollY=window.scrollY||window.pageYOffset||0;
-    document.body.style.top='-'+modalScrollY+'px';
+    modalHtmlOverflow=document.documentElement.style.overflow;
+    modalBodyOverflow=document.body.style.overflow;
+    document.documentElement.style.overflow='hidden';
+    document.body.style.overflow='hidden';
     document.body.classList.add('modal');modalScrollLocked=true;
   }else if(!any&&modalScrollLocked){restoreModalScroll();}
 }
 function showModalDlg(id){
   var d=$(id);if(!d||d.open)return;
-  if(!modalScrollLocked){
-    modalScrollY=window.scrollY||window.pageYOffset||0;
-    document.body.style.top='-'+modalScrollY+'px';
-    document.body.classList.add('modal');modalScrollLocked=true;
+  if(!modalScrollLocked)syncModalClass();
+  try{
+    if(typeof d.showModal==='function')d.showModal();
+    else d.setAttribute('open','');
+  }catch(err){
+    if(!document.querySelector('dialog[open]'))restoreModalScroll();
+    throw err;
   }
-  try{if(d.showModal)d.showModal();else d.setAttribute('open','');}
-  catch(err){if(!document.querySelector('dialog[open]'))restoreModalScroll();throw err;}
   syncModalClass();
 }
 function hideModalDlg(id){
   var d=$(id);if(!d||!d.open)return;
-  if(d.close)d.close();else d.removeAttribute('open');
+  if(typeof d.close==='function')d.close();
+  else d.removeAttribute('open');
   syncModalClass();
 }
 var dlgMode='add', dlgBeanId='', beanAutofillLock=false;
