@@ -556,7 +556,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <button type="button" id="tab-more" data-tab="more" title="More and data" aria-label="More and data" aria-controls="page-more" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="nav-label">More</span></button>
     </nav>
 
-  <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
+  <p id="exNote" class="example" hidden>Example numbers are loaded. Change any value and they become yours.</p>
 
 <div class="pages">
    <div class="page" id="page-overview" data-page="overview" role="region" aria-labelledby="h-overview">
@@ -627,8 +627,8 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
         <div class="auto" id="yieldAuto" aria-live="polite"></div>
       </div>
     </div>
-    <div id="ratioBox" class="ratio" aria-live="polite"></div>
-    <div id="grindBox" class="advice" aria-live="polite"></div>
+    <div id="ratioBox" class="ratio" aria-live="polite" hidden></div>
+    <div id="grindBox" class="advice" aria-live="polite" hidden></div>
     <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
     <p id="shotMsg" class="msg" aria-live="polite"></p>
   </section>
@@ -1744,10 +1744,11 @@ function grindAdvice(){
 function renderShot(){
   var box=$('ratioBox');
   if(!valid()){
-    box.innerHTML='<p class="muted">Enter a dose and a yield in grams.</p>';
+    box.hidden=true;box.innerHTML='';
     $('beansLine').textContent='';
     return;
   }
+  box.hidden=false;
   var r=s.yield/s.dose, info=ratioInfo(r), tgt=s.dose*s.tRatio, diff=s.yield-tgt, msg;
   if(Math.abs(diff)<=0.5)msg='On target for 1 : '+f1(s.tRatio)+'.';
   else msg='For 1 : '+f1(s.tRatio)+', stop at '+f1(tgt)+' g. You are '+f1(Math.abs(diff))+' g '+(diff>0?'over':'under')+'.';
@@ -1815,7 +1816,13 @@ function saveGrinder(){
   if(s.grind<mn||s.grind>mx)s.grind=Math.round(((mn+mx)/2)*100)/100;
   s.touched=true;gEditing=false;editingGrinderId=null;save();setMsg('gMsg','');setAllInputs();update();
 }
-function renderGrind(){$('grindBox').innerHTML=grindAdvice();}
+function renderGrind(){
+  var box=$('grindBox'),lo=Math.min(s.tMin,s.tMax),hi=Math.max(s.tMin,s.tMax);
+  var timeIssue=s.time>0&&(s.time<lo||s.time>hi);
+  var yieldIssue=valid()&&Math.abs(s.yield-s.dose*s.tRatio)>1;
+  box.hidden=!(timeIssue||yieldIssue);
+  box.innerHTML=box.hidden?'':grindAdvice();
+}
 
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function row(label,main,sub){
@@ -2872,7 +2879,7 @@ ALL_DLGS.forEach(function(id){
 
 var modalScrollY=0,modalScrollLocked=false;
 function syncModalClass(){
-  var any=['beanDlg','scanDlg','buildDlg','shareItemDlg','importDlg','addinDlg','ratioHelpDlg','helpDlg','beanPickDlg','recipeDlg'].some(function(id){var d=$(id);return d&&d.open;});
+  var any=!!document.querySelector('dialog[open]');
   if(any&&!modalScrollLocked){
     modalScrollY=window.scrollY||window.pageYOffset||0;
     document.body.style.top='-'+modalScrollY+'px';
