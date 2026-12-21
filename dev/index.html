@@ -632,11 +632,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
     <p id="shotMsg" class="msg" aria-live="polite"></p>
   </section>
-  <section class="panel" data-group="make" aria-labelledby="h-all">
-    <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-all" class="label" style="margin:0">All drinks at this size</h2><button type="button" class="helpq" data-help="table" title="About this table" aria-label="About this table">?</button></div>
-    <div id="allTable" class="tablewrap"></div>
-    <p class="foot">Shot counts follow standard U.S. Starbucks sizes. Flat white counts were not confirmed in every source. Calories are estimates. Italian Sweet Cream uses its label (35 kcal per tablespoon, about 15 g). Heavy cream and half and half use typical values, so check your carton. One gram of espresso is treated as one milliliter.</p>
-  </section>
   </div>
   <div class="page" id="page-rate" data-page="rate" role="region" aria-labelledby="tab-rate">
   <section class="panel" data-group="rate" aria-labelledby="h-drinks">
@@ -1463,10 +1458,9 @@ var HELP={
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
   save:'Give the drink a name, rate it and add notes or taste tags. Everything above is saved with it so you can see later why it tasted the way it did.',
   log:'Every saved drink lives here as a single row with its size, name and rating. Tap the row to expand all the saved details. Load settings puts its numbers back above, and the share icon sends that one drink to another device.',
-  table:'A quick comparison of shots, milk, water, ice and estimated calories for every drink at the size you selected. Calories are estimates from typical ingredients.'
 };
 function openHelp(key){
-  $('helpTitle').textContent=key==='shot'?'Your shot':key==='grind'?'Grind dial-in':key==='build'?'Build the drink':key==='drinks'?'Drinks and recipes':key==='pantry'?'Pantry':key==='beans'?'Bean ledger':key==='save'?'Save and rate':key==='log'?'Drink ledger':'All drinks at this size';
+  $('helpTitle').textContent=key==='shot'?'Your shot':key==='grind'?'Grind dial-in':key==='build'?'Build the drink':key==='drinks'?'Drinks and recipes':key==='pantry'?'Pantry':key==='beans'?'Bean ledger':key==='save'?'Save and rate':key==='log'?'Drink ledger':'Help';
   $('helpBody').textContent=HELP[key]||'';
   showModalDlg('helpDlg');
 }
@@ -1832,8 +1826,8 @@ function renderDrinks(){
   }).join('');
   var ce=$('customEdit');
   if(ce){var cur=L.filter(function(x){return x.id===s.drink;})[0];var isCustom=!!(cur&&cur.id.indexOf('custom:')===0);ce.hidden=!isCustom;ce.dataset.customId=isCustom?cur.id.slice(7):'';}
-  var rec=$('recipe'), tbl=$('allTable');
-  if(!valid()){rec.innerHTML='<p class="muted">Enter a dose and a yield to see recipes.</p>';tbl.innerHTML='';return;}
+  var rec=$('recipe');
+  if(!valid()){rec.innerHTML='<p class="muted">Enter a dose and a yield to see recipes.</p>';return;}
 
   var d=L.filter(function(x){return x.id===s.drink;})[0], b=build(d), html='<div class="stack ticket">';
   html+='<div class="tk-head"><span>Order ticket</span><span>'+(iced?'Iced':'Hot')+' \u00B7 '+cupOz()+' oz</span></div>';
@@ -1866,12 +1860,6 @@ function renderDrinks(){
   rec.innerHTML=html;
   if(lastDrinkId!==s.drink){rec.classList.remove('ticket-in');void rec.offsetWidth;rec.classList.add('ticket-in');lastDrinkId=s.drink;}
 
-  var t='<table><thead><tr><th>Drink</th><th>Shots</th><th>Milk g</th><th>Water g</th>'+(iced?'<th>Ice g</th>':'')+'<th>kcal</th></tr></thead><tbody>';
-  L.forEach(function(x){
-    var y=build(x);
-    t+='<tr class="'+(x.id===s.drink?'sel':'')+'"><th scope="row"><button type="button" data-drink="'+x.id+'">'+x.name+'</button></th><td>'+y.shots+'</td><td>'+dash(y.milkG)+'</td><td>'+dash(y.waterG)+'</td>'+(iced?'<td>'+dash(y.iceG)+'</td>':'')+'<td>'+(Math.round(y.kcal/5)*5)+'</td></tr>';
-  });
-  tbl.innerHTML=t+'</tbody></table>';
 }
 
 function syncUi(){
