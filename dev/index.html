@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shot Ledger (Dev)</title>
 <meta name="description" content="Espresso and coffee tracking. Weigh your shot, dial in the grind, build drinks and save ratings — all in your browser.">
-<script>try{var t=localStorage.getItem('shotLedger.dev.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script>try{var t=localStorage.getItem('shotLedger.dev.theme');if(['light','dark','matcha','strawberry','blueberry','lavender'].indexOf(t)>=0)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <meta name="theme-color" content="#1B1411">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
@@ -526,6 +526,12 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 #overviewPantryAlertPanel[hidden]{display:none!important}.msg:empty{display:none}
 @media(max-width:620px){body{padding-top:12px}.panel{padding:18px 15px}.page-heading h2,.page-title{font-size:1.6rem}}
 
+/* Cozy colour palettes */
+:root[data-theme="matcha"]{--bg:#EEF2E5;--surface:#FBFDF6;--raise:#E2EAD7;--ink:#28382B;--muted:#687965;--line:#CBD7C3;--frame:#91A783;--accent:#587A4D;--accent-ink:#FFFDF5;--accent-soft:#DCE8D2;--warm:#C28B55;--warm-ink:#2E271D;--warm-soft:#F0E3CE;--ok:#39744A;--warn:#98601F;--bad:#A9433B;--lcd-bg:#E1EBCF;--lcd-fg:#35563A;--lcd-dim:#718A68;--lcd-shadow:inset 0 1px 4px rgba(48,76,45,.14);--grain:rgba(45,75,48,.055);--t-bg:#F8F8EC;--t-ink:#293A2D;--t-muted:#66745F;--t-line:#CBD7C3;--t-warm-soft:#F0E3CE;--t-accent-soft:#DCE8D2;color-scheme:light}
+:root[data-theme="strawberry"]{--bg:#F8E9E8;--surface:#FFF8F5;--raise:#F5D9D7;--ink:#492C31;--muted:#89666A;--line:#E8C5C3;--frame:#CE9296;--accent:#C05E70;--accent-ink:#FFF9F5;--accent-soft:#F3D4D8;--warm:#D79A62;--warm-ink:#3E2B24;--warm-soft:#F7E4D0;--ok:#477B5B;--warn:#A36A27;--bad:#A83E4C;--lcd-bg:#F9E0D7;--lcd-fg:#873F51;--lcd-dim:#B77C83;--lcd-shadow:inset 0 1px 4px rgba(120,50,60,.13);--grain:rgba(105,45,55,.045);--t-bg:#FFF7F1;--t-ink:#492C31;--t-muted:#89666A;--t-line:#E8C5C3;--t-warm-soft:#F7E4D0;--t-accent-soft:#F3D4D8;color-scheme:light}
+:root[data-theme="blueberry"]{--bg:#E9EEF8;--surface:#F8FAFF;--raise:#DCE4F4;--ink:#28334D;--muted:#66728F;--line:#C5D0E8;--frame:#899CC7;--accent:#536DA8;--accent-ink:#FFF;--accent-soft:#DCE4F4;--warm:#C58B65;--warm-ink:#33251F;--warm-soft:#F1E1D5;--ok:#477B67;--warn:#9A6A2E;--bad:#A84955;--lcd-bg:#E0E8FA;--lcd-fg:#3E568D;--lcd-dim:#8295BD;--lcd-shadow:inset 0 1px 4px rgba(40,55,100,.13);--grain:rgba(45,60,100,.045);--t-bg:#F7F8FE;--t-ink:#28334D;--t-muted:#66728F;--t-line:#C5D0E8;--t-warm-soft:#F1E1D5;--t-accent-soft:#DCE4F4;color-scheme:light}
+:root[data-theme="lavender"]{--bg:#F0EAF5;--surface:#FCF9FF;--raise:#E6DCEF;--ink:#3C3049;--muted:#796A89;--line:#D6C8E2;--frame:#A995BD;--accent:#82639D;--accent-ink:#FFF;--accent-soft:#E8DDF0;--warm:#C69A6D;--warm-ink:#392B20;--warm-soft:#F3E7D6;--ok:#527A63;--warn:#9B6B35;--bad:#A54D5B;--lcd-bg:#E9DFF2;--lcd-fg:#60477B;--lcd-dim:#9A86AE;--lcd-shadow:inset 0 1px 4px rgba(70,45,95,.13);--grain:rgba(70,45,95,.045);--t-bg:#FBF7FF;--t-ink:#3C3049;--t-muted:#796A89;--t-line:#D6C8E2;--t-warm-soft:#F3E7D6;--t-accent-soft:#E8DDF0;color-scheme:light}
+:root[data-theme="matcha"] body,:root[data-theme="strawberry"] body,:root[data-theme="blueberry"] body,:root[data-theme="lavender"] body{background-image:radial-gradient(var(--grain) 1px,transparent 1.2px),radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.55),transparent 48%);background-size:16px 16px,100% 100%;background-attachment:fixed}
 </style>
 </head>
 <body>
@@ -534,15 +540,12 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   <div class="awning" aria-hidden="true"></div>
   <header class="top">
     <div class="row" style="justify-content:flex-start;gap:12px">
-    <div class="tt" role="group" aria-label="Colour theme">
-      <span class="tt-knob" aria-hidden="true"></span>
-      <button type="button" data-set="theme" data-val="light" aria-label="Light theme" title="Light theme">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
-      </button>
-      <button type="button" data-set="theme" data-val="dark" aria-label="Dark theme" title="Dark theme">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
-      </button>
-    </div>
+      <label class="small muted" for="themePick">Theme</label>
+      <select id="themePick" class="txt" aria-label="Choose colour theme" style="width:auto;min-width:150px">
+        <option value="light">Oat Milk</option><option value="dark">Espresso</option>
+        <option value="matcha">Matcha Garden</option><option value="strawberry">Strawberry Cream</option>
+        <option value="blueberry">Blueberry Muffin</option><option value="lavender">Lavender Latte</option>
+      </select>
     </div>
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
@@ -1986,9 +1989,11 @@ function renderYieldNote(){
 }
 
 function applyTheme(){
-  var t=(s.theme==='light')?'light':'dark';
-  if(document.documentElement.getAttribute('data-theme')!==t)document.documentElement.setAttribute('data-theme',t);
-  try{if(localStorage.getItem(THEME_KEY)!==t)localStorage.setItem(THEME_KEY,t);}catch(e){}
+  var allowed=['light','dark','matcha','strawberry','blueberry','lavender'];
+  if(allowed.indexOf(s.theme)<0)s.theme='light';
+  if(document.documentElement.getAttribute('data-theme')!==s.theme)document.documentElement.setAttribute('data-theme',s.theme);
+  if($('themePick'))$('themePick').value=s.theme;
+  try{if(localStorage.getItem(THEME_KEY)!==s.theme)localStorage.setItem(THEME_KEY,s.theme);}catch(e){}
 }
 function update(){applyTheme();renderAddins();syncUi();renderYieldNote();renderGrinder();renderMachine();renderShot();renderGrind();renderDrinks();renderSave();}
 
@@ -2012,47 +2017,10 @@ document.addEventListener('pointerup',stopStep);
 document.addEventListener('pointercancel',stopStep);
 window.addEventListener('blur',stopStep);
 
-var ttDrag=null, ttSuppressClick=false;
-function initThemeDrag(){
-  var tt=document.querySelector('.tt');if(!tt)return;
-  tt.addEventListener('pointerdown',function(e){
-    if(e.button!==undefined&&e.button!==0)return;
-    ttDrag={x:e.clientX,theme:s.theme,moved:false};
-    if(tt.setPointerCapture)try{tt.setPointerCapture(e.pointerId);}catch(err){}
-  });
-  tt.addEventListener('pointermove',function(e){
-    if(!ttDrag)return;
-    var dx=e.clientX-ttDrag.x;
-    if(Math.abs(dx)>6)ttDrag.moved=true;
-    if(ttDrag.moved){
-      var knob=tt.querySelector('.tt-knob'), base=(ttDrag.theme==='dark')?42:0;
-      knob.style.transition='none';knob.style.transform='translateX('+Math.max(0,Math.min(42,base+dx))+'px)';
-    }
-  });
-  tt.addEventListener('pointerup',function(e){
-    if(!ttDrag)return;
-    var moved=ttDrag.moved, dx=e.clientX-ttDrag.x, start=ttDrag.theme;
-    ttDrag=null;
-    var knob=tt.querySelector('.tt-knob');knob.style.transition='';knob.style.transform='';
-    if(moved){
-      var next=(dx>6?'dark':(dx<-6?'light':(start==='light'?'dark':'light')));
-      if(next!==s.theme){s.theme=next;buzz(HAP.flip);save();update();}
-      ttSuppressClick=true;setTimeout(function(){ttSuppressClick=false;},100);
-    }
-  });
-  tt.addEventListener('pointercancel',function(){
-    ttDrag=null;var knob=tt.querySelector('.tt-knob');knob.style.transition='';knob.style.transform='';
-  });
-}
-initThemeDrag();
-
+$('themePick').addEventListener('change',function(){s.theme=this.value;buzz(HAP.flip);save();update();});
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button'):null;
   if(!b)return;
-  if(b.closest('.tt')){
-    if(ttSuppressClick)return;
-    s.theme=(s.theme==='light')?'dark':'light';buzz(HAP.flip);save();update();return;
-  }
   if(b.dataset.set){
     var k=b.dataset.set, v=b.dataset.val;
     s[k]=v;
