@@ -349,6 +349,43 @@ html{scroll-behavior:smooth}
 .why summary{cursor:pointer;font-weight:600;min-height:32px}
 .why .em{margin:4px 0 0}
 .win{border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700}
+
+/* Coffee studio pass: persistent vertical navigation, stacked sections and quieter spacing */
+body{padding-left:96px;padding-right:24px}
+.wrap{max-width:780px;margin:0 auto;gap:16px}
+.tabs{position:fixed;z-index:100;left:14px;top:118px;bottom:18px;width:64px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;overflow-y:auto;overflow-x:hidden;padding:10px 7px;border:1px solid var(--frame);border-radius:8px;background:var(--surface);box-shadow:0 8px 24px rgba(20,10,4,.16);scrollbar-width:thin}
+.tabs.expanded{width:218px;padding:12px}
+.tabs button{flex:none;width:100%;min-height:46px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);font:600 .9rem var(--body);text-align:left}
+.tabs button svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs button:hover:not([aria-current="page"]){background:var(--accent-soft)}
+.tabs:not(.expanded) .nav-label{display:none}
+.tabs.expanded button{justify-content:flex-start}
+.tabs .rail-toggle{margin-bottom:8px;border-color:var(--line);background:var(--raise);color:var(--muted)}
+.tabs.expanded .rail-toggle svg{transform:rotate(180deg)}
+.tabs .rail-toggle svg{transition:transform .18s ease}
+.pages{display:flex;flex-direction:column;gap:18px;overflow:visible;scroll-snap-type:none;overscroll-behavior:auto}
+.pages>.page{flex:0 0 auto;width:100%;min-width:0;scroll-snap-align:none;scroll-margin-top:16px}
+.pages>.page .panel{scroll-margin-top:16px}
+#page-overview .opts,#page-analytics .opts{grid-template-columns:repeat(3,minmax(0,1fr))}
+#page-overview .entry{min-width:0}
+#page-overview .entry h3{font-size:1rem}
+#page-overview .entry .em{margin:0}
+.analytics-chart{display:block;width:100%;height:auto;max-height:180px}
+.analytics-chart text{fill:var(--muted);font:10px var(--body)}
+.analytics-chart .gridline{stroke:var(--line);stroke-width:1}
+.analytics-chart .trend{fill:none;stroke:var(--warm);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.analytics-chart .point{fill:var(--accent)}
+@media(max-width:620px){
+ body{padding-left:76px;padding-right:10px;padding-top:12px;padding-bottom:30px}
+ .tabs{left:7px;top:94px;bottom:10px;width:56px;padding:7px 5px}
+ .tabs.expanded{width:194px;padding:10px}
+ .wrap{gap:12px}
+ .tabs button{min-height:44px;padding:0 8px}
+ #page-overview .opts,#page-analytics .opts{grid-template-columns:1fr 1fr}
+ .devbar{font-size:.75rem}
+}
+@media(prefers-reduced-motion:reduce){.tabs .rail-toggle svg{transition:none}}
 </style>
 </head>
 <body>
@@ -382,18 +419,44 @@ html{scroll-behavior:smooth}
   </header>
 
   <div class="devbar"><b>DEV BUILD</b><span>Testing ground — saved drinks and beans here are separate from the stable page.</span><a href="../">Open stable page</a></div>
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" id="tab-make" data-tab="make" aria-selected="true" aria-controls="page-make" tabindex="0">Make</button>
-    <button type="button" role="tab" id="tab-rate" data-tab="rate" aria-selected="false" aria-controls="page-rate" tabindex="-1">Drinks</button>
-    <button type="button" role="tab" id="tab-pantry" data-tab="pantry" aria-selected="false" aria-controls="page-pantry" tabindex="-1">Pantry</button>
-    <button type="button" role="tab" id="tab-history" data-tab="history" aria-selected="false" aria-controls="page-history" tabindex="-1">History</button>
-    <button type="button" role="tab" id="tab-setup" data-tab="setup" aria-selected="false" aria-controls="page-setup" tabindex="-1">Beans</button>
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" id="railToggle" class="rail-toggle" aria-label="Expand navigation" title="Expand navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="nav-label">Expand navigation</span></button>
+    <button type="button" id="tab-overview" data-tab="overview" aria-current="page" aria-controls="page-overview" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg><span class="nav-label">Overview</span></button>
+    <button type="button" id="tab-make" data-tab="make" aria-controls="page-make" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"/><path d="M17 11h2a3 3 0 0 1 0 6h-2M8 5c-2-2 2-2 0-4"/></svg><span class="nav-label">Espresso</span></button>
+    <button type="button" id="tab-rate" data-tab="rate" aria-controls="page-rate" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="nav-label">Recipes</span></button>
+    <button type="button" id="tab-pantry" data-tab="pantry" aria-controls="page-pantry" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v13H4zM3 4h18v4H3zM9 12h6"/></svg><span class="nav-label">Pantry</span></button>
+    <button type="button" id="tab-history" data-tab="history" aria-controls="page-history" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v17H4zM8 8h8M8 12h8M8 16h5"/></svg><span class="nav-label">Journal</span></button>
+    <button type="button" id="tab-setup" data-tab="setup" aria-controls="page-setup" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c6 0 9 5 8 10s-5 8-9 8-7-4-7-9 3-9 8-9Z"/><path d="M7 18c5-3 7-8 10-13"/></svg><span class="nav-label">Beans & grinders</span></button>
+    <button type="button" id="tab-analytics" data-tab="analytics" aria-controls="page-analytics" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M7 15l4-4 3 2 6-7"/></svg><span class="nav-label">Analytics</span></button>
+    <button type="button" id="tab-learn" data-tab="learn" aria-controls="page-learn" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C7 4 10 5 12 7v14c-2-2-5-3-9-1zM21 5.5C17 4 14 5 12 7v14c2-2 5-3 9-1z"/></svg><span class="nav-label">Learn</span></button>
     </nav>
 
   <p id="exNote" class="example">Example numbers are loaded. Change any value and they become yours.</p>
 
 <div class="pages">
-  <div class="page" id="page-make" data-page="make" role="tabpanel" aria-labelledby="tab-make">
+   <div class="page" id="page-overview" data-page="overview" role="region" aria-labelledby="h-overview">
+    <section class="panel" aria-labelledby="h-overview">
+      <div class="row" style="justify-content:space-between;gap:8px"><div><div class="label">Your coffee workspace</div><h2 id="h-overview" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none;margin-top:5px">Today at your coffee bar</h2></div></div>
+      <div class="opts">
+        <div class="entry"><span class="label">Saved beans</span><strong id="overviewBeanCount" style="font:700 1.8rem var(--mono)">0</strong></div>
+        <div class="entry"><span class="label">Pantry items</span><strong id="overviewPantryCount" style="font:700 1.8rem var(--mono)">0</strong></div>
+        <div class="entry"><span class="label">Espresso pulls</span><strong id="overviewPullCount" style="font:700 1.8rem var(--mono)">0</strong></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-latest-pull">
+      <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-latest-pull" class="label" style="margin:0">Latest espresso</h2><button type="button" class="mini main" data-go-page="make">Log a shot</button></div>
+      <div id="overviewLastPull" class="empty">Your latest logged espresso will appear here.</div>
+    </section>
+    <section class="panel" aria-labelledby="h-shortcuts">
+      <h2 id="h-shortcuts" class="label" style="margin:0">Your coffee setup</h2>
+      <div class="list">
+        <div class="entry"><div class="eh"><h3>Recipes</h3><button type="button" class="mini" data-go-page="rate">Open recipes</button></div><p class="em">Build drinks with your saved milk, syrups, sauces and add-ins.</p></div>
+        <div class="entry"><div class="eh"><h3>Pantry</h3><button type="button" class="mini" data-go-page="pantry">Manage pantry</button></div><p class="em">Keep track of what you have on hand and what is running low.</p></div>
+        <div class="entry"><div class="eh"><h3>Bean and grinder setup</h3><button type="button" class="mini" data-go-page="setup">Open setup</button></div><p class="em">Store bean details, grinder profiles and shot history.</p></div>
+      </div>
+    </section>
+  </div>
+  <div class="page" id="page-make" data-page="make" role="region" aria-labelledby="tab-make">
   <section class="panel" data-group="make" aria-labelledby="h-shot">
     <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-shot" class="label" style="margin:0">Your shot</h2><button type="button" class="helpq" data-help="shot" title="About your shot" aria-label="About your shot">?</button></div>
     <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:nowrap">
@@ -443,7 +506,7 @@ html{scroll-behavior:smooth}
     <p class="foot">Shot counts follow standard U.S. Starbucks sizes. Flat white counts were not confirmed in every source. Calories are estimates. Italian Sweet Cream uses its label (35 kcal per tablespoon, about 15 g). Heavy cream and half and half use typical values, so check your carton. One gram of espresso is treated as one milliliter.</p>
   </section>
   </div>
-  <div class="page" id="page-rate" data-page="rate" role="tabpanel" aria-labelledby="tab-rate">
+  <div class="page" id="page-rate" data-page="rate" role="region" aria-labelledby="tab-rate">
   <section class="panel" data-group="rate" aria-labelledby="h-drinks">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-drinks" class="label" style="margin:0">Drinks</h2>
@@ -474,11 +537,11 @@ html{scroll-behavior:smooth}
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
   </div>
-  <div class="page" id="page-pantry" data-page="pantry" role="tabpanel" aria-labelledby="tab-pantry">
+  <div class="page" id="page-pantry" data-page="pantry" role="region" aria-labelledby="tab-pantry">
   <section class="panel" data-group="pantry" aria-labelledby="h-pantry">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-pantry" class="label" style="margin:0">Pantry</h2>
-      <button type="button" class="helpq" data-help="pantry" title="About the pantry" aria-label="About the pantry">?</button>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" id="pantryAdd" class="mini main">＋ Add item</button><button type="button" class="helpq" data-help="pantry" title="About the pantry" aria-label="About the pantry">?</button></div>
     </div>
     <p class="small muted" style="margin:0">Everything coffee-related you have at home. Recipes pull matching items from here automatically.</p>
     <div class="addincats">
@@ -491,7 +554,7 @@ html{scroll-behavior:smooth}
     <p class="foot">Use + and − to set how many servings you have on hand. Tap the name to add or clear it in the drink builder, or the pencil to edit an item.</p>
   </section>
   </div>
-  <div class="page" id="page-history" data-page="history" role="tabpanel" aria-labelledby="tab-history">
+  <div class="page" id="page-history" data-page="history" role="region" aria-labelledby="tab-history">
   <section class="panel" data-group="history" aria-labelledby="h-log">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-log" class="label" style="margin:0">Drink ledger</h2>
@@ -529,7 +592,7 @@ html{scroll-behavior:smooth}
     </details>
   </section>
   </div>
-  <div class="page" id="page-setup" data-page="setup" role="tabpanel" aria-labelledby="tab-setup">
+  <div class="page" id="page-setup" data-page="setup" role="region" aria-labelledby="tab-setup">
   <section class="panel" data-group="setup" aria-labelledby="h-beans">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-beans" class="label" style="margin:0">Bean ledger</h2>
@@ -604,6 +667,28 @@ html{scroll-behavior:smooth}
     <p class="foot" style="margin:0">The grind number and run time live on each bag. Dial-in advice is in Your shot.</p>
     </div>
   </section>
+  <div class="page" id="page-analytics" data-page="analytics" role="region" aria-labelledby="h-analytics">
+    <section class="panel" aria-labelledby="h-analytics">
+      <div class="label">Shot performance</div><h2 id="h-analytics" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Espresso analytics</h2>
+      <p class="small muted" style="margin:0">Trends are calculated from the pull history saved to your bean ledger. Log at least two shots to see a line.</p>
+      <div class="opts">
+        <div class="entry"><span class="label">Total pulls</span><strong id="analyticsTotal" style="font:700 1.6rem var(--mono)">0</strong></div>
+        <div class="entry"><span class="label">Average time</span><strong id="analyticsAvgTime" style="font:700 1.6rem var(--mono)">—</strong></div>
+        <div class="entry"><span class="label">Average ratio</span><strong id="analyticsAvgRatio" style="font:700 1.6rem var(--mono)">—</strong></div>
+      </div>
+    </section>
+    <section class="panel"><h2 class="label" style="margin:0">Shot time</h2><div id="analyticsTime" class="empty">No shot history yet.</div></section>
+    <section class="panel"><h2 class="label" style="margin:0">Brew ratio</h2><div id="analyticsRatio" class="empty">No shot history yet.</div></section>
+    <section class="panel"><h2 class="label" style="margin:0">Dose and yield</h2><div id="analyticsDose" class="empty">No shot history yet.</div><div id="analyticsYield" class="empty">No shot history yet.</div></section>
+  </div>
+  <div class="page" id="page-learn" data-page="learn" role="region" aria-labelledby="h-learn">
+    <section class="panel"><div class="label">Coffee fundamentals</div><h2 id="h-learn" class="label" style="font-size:1.55rem;color:var(--ink);letter-spacing:0;text-transform:none">Learn the basics</h2>
+      <div class="entry"><h3>Dose, yield and ratio</h3><p class="em">Ratio is beverage weight divided by dry coffee dose. An 18 g dose and 36 g yield is 1:2. Keep the dose steady while testing yield.</p></div>
+      <div class="entry"><h3>Grind and extraction</h3><p class="em">Finer grind usually slows flow; coarser grind usually speeds it up. Change one variable at a time and use taste alongside time.</p></div>
+      <div class="entry"><h3>Grams and volume</h3><p class="em">Grams are the repeatable measurement. Tablespoons and fluid ounces are estimates because density varies by ingredient and brand.</p></div>
+      <div class="entry"><h3>Sour versus bitter</h3><p class="em">Sharp, thin shots may need more extraction. Harsh or drying shots may need less. Roast, puck preparation and channeling also matter.</p></div>
+    </section>
+  </div>
   </div>
 </div>
 <dialog id="buildDlg" class="scan">
@@ -1086,10 +1171,9 @@ function pantryAutoFor(d){
   return out.slice(0,2);
 }
 function servingMl(a){return a.amount*AI_UNITS[a.unit];}
-function servingText(a,n){
-  var amt=f1(servingMl(a)/AI_UNITS[a.unit]*n);
-  return nn(a.amount*n)+' '+AI_LABEL[a.unit];
-}
+function servingText(a,n){return nn(a.amount*n)+' '+AI_LABEL[a.unit];}
+function addinDensity(a){return a.category==='syrup'?1.25:a.category==='sauce'?1.2:a.category==='creamer'?1.02:a.category==='milk'?1.03:1;}
+function servingGrams(a,n){return a.unit==='g'?a.amount*n:servingMl(a)*n*addinDensity(a);}
 function renderAddins(){
   var maps=[{syrup:'addinSyrup',sauce:'addinSauce',creamer:'addinCreamer',milk:'addinMilk',other:'addinOther'},
     {syrup:'pantrySyrup',sauce:'pantrySauce',creamer:'pantryCreamer',milk:'pantryMilk',other:'pantryOther'}];
@@ -1127,6 +1211,7 @@ function renderAddins(){
     ms.forEach(function(v){var o=document.createElement('option');o.value=v;ml.appendChild(o);});
     ns.forEach(function(v){var o=document.createElement('option');o.value=v;nl.appendChild(o);});
   }
+  renderOverview();
 }
 function toggleAddin(id){
   var ex=s.addins.filter(function(x){return x.id===id;})[0];
@@ -1490,7 +1575,7 @@ function renderDrinks(){
   if(b.creamerG>0)html+=row(b.creamerName,g(b.creamerG)+' g',spoon(b.creamerMl/TBSP));
   for(var bx=0;bx<b.addins.length;bx++){
     var y=b.addins[bx];
-    html+=row(addinLabel(y.a),servingText(y.a,y.servings),(y.a.kcal*y.servings)+' kcal');
+    html+=row(addinLabel(y.a),g(servingGrams(y.a,y.servings))+' g',servingText(y.a,y.servings)+' · approx. '+g(servingGrams(y.a,y.servings))+' g');
   }
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
@@ -1837,7 +1922,7 @@ function loadEntry(id){
   applyObj(o);
   s.touched=true;
   setAllInputs();save();update();
-  setTab('make');
+  setTab('overview');
   var t=$('h-drinks'); if(t&&t.scrollIntoView)t.scrollIntoView();
 }
 
@@ -2284,6 +2369,52 @@ function logPull(){
     bBusy=true;bcol.add(data).then(done).catch(fail);
   }
 }
+function allPulls(){
+  var out=[];
+  (beanEntries||[]).forEach(function(b){
+    (b.history||[]).forEach(function(h){out.push({at:+h.at||0,dose:+h.dose||0,yield:+h.yield||0,time:+h.time||0,grind:h.grind,bean:b.coffee||b.name||'Coffee'});});
+  });
+  out.sort(function(a,b){return a.at-b.at;});
+  return out.slice(-30);
+}
+function renderOverview(){
+  var pulls=allPulls();
+  if(!$('overviewBeanCount'))return;
+  $('overviewBeanCount').textContent=beanEntries.length;
+  $('overviewPantryCount').textContent=addins.length;
+  $('overviewPullCount').textContent=pulls.length;
+  var box=$('overviewLastPull');
+  if(!pulls.length){box.className='empty';box.textContent='No espresso pulls logged yet. Choose your beans, dial in a shot, and log it to start your history.';return;}
+  var p=pulls[pulls.length-1];
+  box.className='entry';
+  box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="score">'+(p.time?nn(p.time):'—')+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">Brew ratio 1 : '+(p.yield/p.dose).toFixed(2)+'</p>';
+}
+function trendChart(target,values,label,unit){
+  var box=$(target);if(!box)return;
+  if(values.length<2){box.className='empty';box.textContent='Log at least two pulls to see this trend.';return;}
+  var w=460,h=150,p=24,min=Math.min.apply(null,values),max=Math.max.apply(null,values);
+  if(min===max){min-=1;max+=1;}
+  var pts=values.map(function(v,i){return [p+i*(w-2*p)/(values.length-1),h-p-(v-min)/(max-min)*(h-2*p)];});
+  var coords=pts.map(function(x){return x[0]+','+x[1];}).join(' ');
+  var svg='<svg class="analytics-chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(label)+' trend">';
+  [p,(h-p)].forEach(function(y){svg+='<line class="gridline" x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'"/>';});
+  svg+='<polyline class="trend" points="'+coords+'"/>';
+  pts.forEach(function(pt,i){svg+='<circle class="point" cx="'+pt[0]+'" cy="'+pt[1]+'" r="3"><title>'+values[i].toFixed(2)+' '+unit+'</title></circle>';});
+  svg+='<text x="'+p+'" y="13">'+max.toFixed(1)+' '+unit+'</text><text x="'+p+'" y="'+(h-3)+'">'+min.toFixed(1)+' '+unit+'</text><text x="'+(w-p)+'" y="'+(h-3)+'" text-anchor="end">Older → newer</text></svg>';
+  box.className='';box.innerHTML=svg;
+}
+function renderAnalytics(){
+  if(!$('analyticsTotal'))return;
+  var pulls=allPulls(),timed=pulls.filter(function(p){return p.time>0;});
+  var avg=function(a){return a.length?(a.reduce(function(x,y){return x+y,0})/a.length):0;};
+  $('analyticsTotal').textContent=pulls.length;
+  $('analyticsAvgTime').textContent=timed.length?avg(timed.map(function(p){return p.time;})).toFixed(1)+' s':'—';
+  $('analyticsAvgRatio').textContent=pulls.length?'1 : '+avg(pulls.map(function(p){return p.yield/p.dose;})).toFixed(2):'—';
+  trendChart('analyticsTime',timed.map(function(p){return p.time;}),'Shot time','sec');
+  trendChart('analyticsRatio',pulls.map(function(p){return p.yield/p.dose;}),'Brew ratio','x');
+  trendChart('analyticsDose',pulls.map(function(p){return p.dose;}),'Dose','g');
+  trendChart('analyticsYield',pulls.map(function(p){return p.yield;}),'Yield','g');
+}
 function renderBeanPicker(){
   var sel=$('beanPick');if(!sel)return;
   var cur=s.beanId||'';
@@ -2318,7 +2449,7 @@ function renderBeanPickList(){
   });
 }
 function renderBeanList(){
-  renderBeanSave();renderBeanNames();renderBeanPicker();
+  renderOverview();renderAnalytics();renderBeanSave();renderBeanNames();renderBeanPicker();
   var box=$('beanLog'), st=$('beanStatus'), msg='';
   if(!bcol)msg=dbState==='none'?'The bean ledger is not available in this view.':'Connecting to your bean ledger\u2026';
   else if(bErr)msg='Could not load the bean ledger ('+bErr+').';
@@ -2386,6 +2517,8 @@ document.addEventListener('click',function(e){
   if(b.id==='shareItemClose'){hideModalDlg('shareItemDlg');return;}
   if(b.id==='toastUndo'){var fn=toastUndo;hideToast();if(fn)fn();return;}
   if(b.id==='toastClose'){hideToast();return;}
+  if(b.dataset.goPage){setTab(b.dataset.goPage);return;}
+  if(b.id==='pantryAdd'){openAddinDlg('other');return;}
   if(b.id==='buildOpen'){showModalDlg('buildDlg');return;}
   if(b.id==='rateOpen'){showModalDlg('rateDlg');return;}
   if(b.id==='rateDone'){hideModalDlg('rateDlg');return;}
@@ -2674,86 +2807,49 @@ function tourEnd(){tourClear();try{localStorage.setItem(TOUR_KEY,'1');}catch(e){
     var b=nav.querySelector('[data-tab="'+TAB_ORDER[t]+'"]');if(b)b.focus();
   });
 })();
-var curTab='make', scanStream=null, scanTimer=null;
-var TAB_ORDER=['make','rate','pantry','history','setup'], autoScrolling=false;
+var curTab='overview', scanStream=null, scanTimer=null;
+var TAB_ORDER=['overview','make','rate','pantry','history','setup','analytics','learn'];
 function pagesEl(){return document.querySelector('.pages');}
 function markTab(name){
   curTab=name;
   var tb=document.querySelectorAll('button[data-tab]');
   for(var j=0;j<tb.length;j++){
     var on=tb[j].dataset.tab===name;
-    tb[j].setAttribute('aria-selected',on?'true':'false');
+    tb[j].classList.toggle('active',on);
+    if(on)tb[j].setAttribute('aria-current','page');else tb[j].removeAttribute('aria-current');
     tb[j].tabIndex=on?0:-1;
-    if(on&&tb[j].scrollIntoView)tb[j].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+    if(on&&tb[j].scrollIntoView)tb[j].scrollIntoView({block:'nearest',behavior:'smooth'});
   }
 }
 function setTab(name){
-  var pages=pagesEl();if(!pages)return;
-  var i=TAB_ORDER.indexOf(name);if(i<0)return;
-  var pg=pages.children[i];if(!pg)return;
-  var left=pg.getBoundingClientRect().left-pages.getBoundingClientRect().left+pages.scrollLeft;
+  var pg=$('page-'+name);if(!pg)return;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  autoScrolling=true;setTimeout(function(){autoScrolling=false;},1000);
-  pages.scrollTo({left:left,behavior:reduce?'auto':'smooth'});
+  pg.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
   markTab(name);
 }
 (function(){
-  var pages=pagesEl();if(!pages)return;
-  var ticking=false;
-  pages.addEventListener('scroll',function(){
-    if(ticking)return;ticking=true;
-    requestAnimationFrame(function(){
-      ticking=false;
-      var pr=pages.getBoundingClientRect(),best=0,dist=Infinity;
-      for(var i=0;i<pages.children.length;i++){
-        var c=pages.children[i].getBoundingClientRect(),d=Math.abs(c.left-pr.left);
-        if(d<dist){dist=d;best=i;}
-      }
-      if(dragActive)return;
-      var name=TAB_ORDER[best];if(name&&name!==curTab){
-        if(!autoScrolling&&typeof TOUR_STEP!=='undefined'&&TOUR_STEP>=0&&typeof tourClear==='function')tourClear();
-        markTab(name);
-      }
-    });
-  },{passive:true});
-  window.addEventListener('resize',function(){
-    var i=TAB_ORDER.indexOf(curTab);if(i<0)return;
-    var pg=pages.children[i];if(pg)pages.scrollLeft=pg.getBoundingClientRect().left-pages.getBoundingClientRect().left+pages.scrollLeft;
+  var nav=document.querySelector('.tabs');if(!nav)return;
+  nav.addEventListener('keydown',function(e){
+    var k=e.key,i=TAB_ORDER.indexOf(curTab),n=TAB_ORDER.length,t=-1;
+    if(k==='ArrowDown'||k==='ArrowRight')t=(i+1)%n;
+    else if(k==='ArrowUp'||k==='ArrowLeft')t=(i+n-1)%n;
+    else if(k==='Home')t=0;else if(k==='End')t=n-1;
+    if(t<0)return;e.preventDefault();setTab(TAB_ORDER[t]);
+    var b=nav.querySelector('[data-tab="'+TAB_ORDER[t]+'"]');if(b)b.focus();
   });
-  setTab(curTab);
-})();
-var dragX=0,dragY=0,dragActive=false,dragSkip=false,dragDecided=false,dragStartScroll=0;
-document.addEventListener('touchstart',function(e){
-  if(e.touches.length!==1||document.querySelector('dialog[open]'))return;
-  var t=e.target,pages=pagesEl();if(!pages)return;
-  dragSkip=!!(t&&t.closest&&t.closest('.chips.scroll,.tablewrap'));
-  if(dragSkip)return;
-  dragX=e.touches[0].clientX;dragY=e.touches[0].clientY;
-  dragStartScroll=pages.scrollLeft;dragActive=true;dragDecided=false;
-},{passive:true});
-document.addEventListener('touchmove',function(e){
-  if(!dragActive||dragSkip)return;
-  var pages=pagesEl();if(!pages)return;
-  var dx=e.touches[0].clientX-dragX,dy=e.touches[0].clientY-dragY;
-  if(!dragDecided){
-    if(Math.abs(dx)<Math.abs(dy)){dragSkip=true;return;}
-    dragDecided=true;
+  var toggle=$('railToggle');
+  try{if(localStorage.getItem('shotLedger.dev.rail')==='expanded')nav.classList.add('expanded');}catch(e){}
+  function syncRail(){var on=nav.classList.contains('expanded');toggle.setAttribute('aria-label',on?'Collapse navigation':'Expand navigation');toggle.title=on?'Collapse navigation':'Expand navigation';var label=toggle.querySelector('.nav-label');if(label)label.textContent=on?'Collapse navigation':'Expand navigation';}
+  toggle.addEventListener('click',function(){nav.classList.toggle('expanded');syncRail();try{localStorage.setItem('shotLedger.dev.rail',nav.classList.contains('expanded')?'expanded':'collapsed');}catch(e){}});
+  syncRail();
+  if('IntersectionObserver' in window){
+    var observer=new IntersectionObserver(function(entries){
+      var visible=entries.filter(function(x){return x.isIntersecting;}).sort(function(a,b){return b.intersectionRatio-a.intersectionRatio;});
+      if(visible.length){var name=visible[0].target.dataset.page;if(name&&name!==curTab)markTab(name);}
+    },{rootMargin:'-110px 0px -62% 0px',threshold:[0,.1,.25,.5]});
+    document.querySelectorAll('.pages>.page').forEach(function(pg){observer.observe(pg);});
   }
-  if(e.cancelable)e.preventDefault();
-  pages.scrollLeft=dragStartScroll-dx;
-},{passive:false});
-document.addEventListener('touchend',function(e){
-  if(!dragActive)return;dragActive=false;
-  if(dragSkip){dragSkip=false;return;}
-  var pages=pagesEl();if(!pages)return;
-  var t=e.changedTouches[0],dx=t.clientX-dragX,w=Math.max(1,pages.clientWidth);
-  var idx=Math.round(dragStartScroll/w);
-  if(Math.abs(dx)>=w*0.5)idx=Math.max(0,Math.min(pages.children.length-1,idx+(dx<0?1:-1)));
-  var pg=pages.children[idx];if(!pg)return;
-  autoScrolling=true;setTimeout(function(){autoScrolling=false;},1000);
-  pages.scrollTo({left:idx*w,behavior:'smooth'});
-  markTab(TAB_ORDER[idx]);
-},{passive:true});
+})();
 function copyText(txt,msgId,okMsg){
   function fallback(){
     var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
