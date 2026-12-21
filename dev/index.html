@@ -2594,7 +2594,8 @@ function logPull(){
     if(beanEntries.length>=200){setMsg('shotMsg','The ledger holds 200 beans. Delete one first.','bad');return;}
     var brand=(s.brand||'').trim().slice(0,40);
     var full=((brand?brand+' \u00B7 ':'')+nm).slice(0,100);
-    var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
+    var today=new Date(),openedToday=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    var data={name:full,brand:brand,coffee:nm.slice(0,60),bestBy:s.bestBy,roastDate:'',dateOpened:openedToday,beanType:s.beanType,roast:s.roast,caf:s.caf,grind:s.grind,gAmt:(s.gUnit==='none'?null:s.gAmt),gUnit:s.gUnit,dose:s.dose,savedAt:Date.now(),updatedAt:Date.now(),history:[rec]};
     bBusy=true;bcol.add(data).then(function(ref){dlgBeanId=ref&&ref.id?ref.id:'';rec.beanId=dlgBeanId;s.beanId=dlgBeanId;done();}).catch(fail);
   }
 }
