@@ -695,6 +695,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   </section>
   </div>
   <div class="page" id="page-history" data-page="history" role="region" aria-labelledby="tab-history">
+    <div class="page-heading library-heading"><div class="eyebrow">Workspace</div><h2>Library</h2><p>Your saved drinks, coffee beans and grinder profiles.</p></div>
   <section class="panel" data-group="history" aria-labelledby="h-log"><div class="section-kicker">Drink ledger</div>
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-log" class="label" style="margin:0">Saved drinks</h2>
@@ -714,7 +715,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <ul id="logList" class="log"></ul>
     <p id="logMsg" class="msg" aria-live="polite"></p>
   </section>
-    <div class="page-heading library-heading"><div class="eyebrow">Workspace</div><h2>Library</h2><p>Your saved drinks, coffee beans and grinder profiles.</p></div>
 <section class="panel" data-group="history" aria-labelledby="h-beans">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-beans" class="label" style="margin:0">Bean ledger</h2>
@@ -1561,8 +1561,8 @@ function saveRecipeEditor(){
   var steps=$('recipeSteps').value.split(/\r?\n/).map(function(x){return x.trim().slice(0,500);}).filter(Boolean).slice(0,30);
   var data={name:name,ingredients:ingredients,steps:steps,notes:$('recipeNotes').value.trim().slice(0,1000),updatedAt:Date.now()};
   var existing=recipeEditId?recipes.filter(function(x){return x.id===recipeEditId;})[0]:null;
-  if(existing)rcol.doc(existing.id).update(data).then(function(){$('recipeDlg').close();showToast('Recipe updated.');}).catch(function(){$('recipeDlgMsg').textContent='Could not save the recipe. Try again.';});
-  else{data.createdAt=Date.now();rcol.add(data).then(function(){$('recipeDlg').close();showToast('Recipe saved.');}).catch(function(){$('recipeDlgMsg').textContent='Could not save the recipe. Try again.';});}
+  if(existing)rcol.doc(existing.id).update(data).then(function(){hideModalDlg('recipeDlg');showToast('Recipe updated.');}).catch(function(){$('recipeDlgMsg').textContent='Could not save the recipe. Try again.';});
+  else{data.createdAt=Date.now();rcol.add(data).then(function(){hideModalDlg('recipeDlg');showToast('Recipe saved.');}).catch(function(){$('recipeDlgMsg').textContent='Could not save the recipe. Try again.';});}
 }
 function shareRecipe(id){
   var r=recipes.filter(function(x){return x.id===id;})[0];if(!r)return;
@@ -3354,7 +3354,7 @@ document.addEventListener('click',function(e){
   if(b.id==='recipeIngredientAdd'){$('recipeIngredientRows').appendChild(recipeIngredientRow({}));return;}
   if(b.classList.contains('recipe-remove')){var row=b.closest('.recipe-edit-row');if(row)row.remove();return;}
   if(b.id==='recipeSave'){try{saveRecipeEditor();}catch(err){$('recipeDlgMsg').textContent=err.message||'Check the ingredient amounts.';}return;}
-  if(b.id==='recipeCancel'){$('recipeDlg').close();return;}
+  if(b.id==='recipeCancel'){hideModalDlg('recipeDlg');return;}
   if(b.dataset.recipeEdit){openRecipeEditor(b.dataset.recipeEdit);return;}
   if(b.dataset.recipeShare){shareRecipe(b.dataset.recipeShare);return;}
   if(b.dataset.recipeDelete){var id=b.dataset.recipeDelete;if(window.confirm('Delete this saved recipe?'))rcol.doc(id).delete().then(function(){showToast('Recipe deleted.');});return;}
