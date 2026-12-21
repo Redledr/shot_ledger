@@ -3479,7 +3479,7 @@ $('backupFile').addEventListener('change',function(){
 renderDataSummary();renderBkInfo();
 /* second copy: if the browser dropped the main store but kept the mirror, bring it back */
 idbOpen(function(){
-  ['drinks','beans'].forEach(function(n){
+  ['drinks','beans','customdrinks','addins','recipes'].forEach(function(n){
     if(had[n]){idbPut(n,JSON.stringify(readAll(n)));return;}
     idbGet(n,function(v){
       if(!v)return;
