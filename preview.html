@@ -54,7 +54,7 @@ function go(page){document.querySelectorAll(".section").forEach(s=>s.classList.t
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
 $("collapse").onclick=()=>{let s=$("sidebar");if(innerWidth<=800)s.classList.toggle("expanded");else s.classList.toggle("compact")};
 $("quick-add").onclick=()=>go("pantry");
-function pantryHas(name){let n=name.toLowerCase();if(n==="espresso"||n==="water"||n==="ice"||n==="cinnamon")return true;return data.pantry.some(p=>p.name.toLowerCase().includes(n)||n.includes(p.name.toLowerCase()))}
+function pantryHas(name){let n=name.toLowerCase();if(n==="espresso"||n==="water"||n==="ice")return true;return data.pantry.some(p=>p.name.toLowerCase().includes(n)||n.includes(p.name.toLowerCase()))}
 function recipeReady(r){return r.items.filter(i=>!pantryHas(i[0])).map(i=>i[0])}
 function recipeButton(r){let missing=recipeReady(r);return '<button class="recipe" onclick="openRecipe(\''+r.id+'\')"><div><h3>'+esc(r.name)+'</h3><p>'+esc(r.desc)+'</p><div class="recipe-meta">'+(missing.length?'<span class="pill">'+missing.length+' missing: '+esc(missing.join(", "))+'</span>':'<span class="pill">Ready with your pantry</span>')+(data.favorites.includes(r.id)?'<span class="pill">Favorite</span>':'')+'</div></div><span class="recipe-arrow">›</span></button>'}
 let recipeFilter="all";
