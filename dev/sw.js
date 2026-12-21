@@ -1,4 +1,4 @@
-var CACHE='shot-ledger-dev-v24';
+var CACHE='shot-ledger-dev-v25';
 var ASSETS=['./index.html','./qrcode.min.js','./zxing.min.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS);}).then(function(){return self.skipWaiting();}));
