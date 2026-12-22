@@ -290,6 +290,13 @@ img{max-width:100%}
 .log details.entryd>summary h3{flex:1 1 160px;min-width:0}
 .log details.entryd>summary .small.muted{display:block}
 .log details.entryd .entrybody{padding-top:8px}
+/* Pantry items are cards: name on its own line, stock and controls below. */
+.chips .chip-addin.stocked{display:flex;flex-wrap:wrap;width:100%;gap:8px;padding:8px 10px 10px;border-radius:14px}
+.chips .chip-addin.stocked .chip-name{flex:1 1 calc(100% - 52px);max-width:none;min-height:44px;padding:6px 4px;border-radius:8px;overflow-wrap:break-word}
+.chips .chip-addin.stocked .chip-edit{order:1;width:44px;min-height:44px}
+.chips .chip-addin.stocked .stock-pill{order:2}
+.chips .chip-addin.stocked .chip-step{order:3;width:44px;min-height:44px}
+.chips .chip-addin.stocked [data-d="-1"]{margin-left:auto}
 .disclose{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;font-size:.85rem;font-weight:600;color:var(--muted)}
 .disclose::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 details[open]>summary>.disclose::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -1561,7 +1568,7 @@ function renderAddins(){
     addins.filter(function(a){return a.category===cat;}).forEach(function(a){
       var chosen=s.addins.filter(function(x){return x.id===a.id;})[0];
       var n=chosen?chosen.servings:0;
-      var wrap=document.createElement('div');wrap.className='chip-addin'+(n?' on':'');
+      var wrap=document.createElement('div');wrap.className='chip-addin'+(n?' on':'')+(mi===1?' stocked':'');
       var name=el('button','chip-name',addinLabel(a));
       name.type='button';name.dataset.addin=a.id;name.setAttribute('aria-pressed',n?'true':'false');
       name.title='Tap to '+(n?'clear':'add')+' \u00B7 '+a.kcal+' kcal / '+nn(a.amount)+' '+AI_LABEL[a.unit];
