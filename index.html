@@ -297,6 +297,21 @@ img{max-width:100%}
 .chips .chip-addin.stocked .stock-pill{order:2}
 .chips .chip-addin.stocked .chip-step{order:3;width:44px;min-height:44px}
 .chips .chip-addin.stocked [data-d="-1"]{margin-left:auto}
+.toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;transform:translate(-50%,-12px);pointer-events:none}
+.toast.show{transform:translate(-50%,0)}
+.lcd .timer{display:block;width:100%;margin-top:8px;min-height:52px;border-radius:8px;border:1px solid var(--lcd-dim);background:transparent;color:var(--lcd-fg);font:700 1.05rem var(--body);touch-action:manipulation}
+.lcd .timer[aria-pressed="true"]{background:var(--lcd-fg);color:var(--lcd-bg)}
+button,summary{touch-action:manipulation}
+@media (prefers-reduced-motion:no-preference){
+  .lcd .timer[aria-pressed="true"]{animation:timer-pulse 1s ease-in-out infinite}
+  @keyframes timer-pulse{50%{box-shadow:0 0 0 5px rgba(244,185,95,.28)}}
+  details[open]>.entrybody{animation:reveal 220ms ease both}
+  @keyframes reveal{from{opacity:0;transform:translateY(-6px)}}
+}
+@media (max-width:620px) and (prefers-reduced-motion:no-preference){
+  dialog.scan[open]{animation:sheet-up 260ms cubic-bezier(.2,.8,.2,1) both}
+  @keyframes sheet-up{from{opacity:0;transform:translateY(48px)}}
+}
 .disclose{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;font-size:.85rem;font-weight:600;color:var(--muted)}
 .disclose::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 details[open]>summary>.disclose::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -656,7 +671,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     box-shadow:inset 0 2px 5px rgba(25,35,28,.13);
   }
   .tabs button:active:not(:disabled){transform:scale(.91,.96)}
-  .panel:active{transform:translateY(1px) scale(.997)}
 }
 @media(max-width:620px) and (prefers-reduced-motion:no-preference){
   .panel,.entry,.saved-recipe,.more-link{transform:none}
@@ -756,6 +770,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
           <button type="button" class="step" data-f="time" data-d="-1" aria-label="Decrease time by 1 second">&minus;1</button>
           <button type="button" class="step" data-f="time" data-d="1" aria-label="Increase time by 1 second">+1</button>
         </div>
+        <button type="button" id="shotTimer" class="timer" aria-pressed="false">Start timer</button>
       </div>
       <div class="lcd wide">
         <label for="yield">Yield out</label>
@@ -1123,7 +1138,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       </div>
       <p id="saveMsg" class="msg" aria-live="polite"></p>
     </div>
-  <div class="row" style="justify-content:flex-start;margin-top:14px"><button type="button" id="rateDone" class="mini main">Done</button></div>
 </dialog>
 
   <dialog id="importDlg" class="scan">
@@ -1272,8 +1286,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
-    <button type="button" id="toastUndo" class="mini" hidden>Undo</button>
-    <button type="button" id="toastClose" class="mini" aria-label="Dismiss">&times;</button>
   </div>
 
   <div id="tourTip" class="tourtip" role="dialog" aria-live="polite">
@@ -1408,23 +1420,21 @@ function shareDrinkEntry(id){
   showItemShare({app:'shot-ledger-share',v:1,kind:'drink',name:e.name,drink:st.drink||'',settings:small,summary:{shots:sm.shots,kcal:sm.kcal}},'Share '+e.name,
     e.name+(st.dose?' · '+st.dose+' g in / '+st.yield+' g out':'')+(sm.time?' · '+sm.time+' s':''));
 }
-var toastTimer=null, toastUndo=null;
+var toastTimer=null;
 function hideToast(){
   var t=$('toast');if(!t)return;
   t.classList.remove('show');
   if(toastTimer){clearTimeout(toastTimer);toastTimer=null;}
-  toastUndo=null;
   setTimeout(function(){if(!t.classList.contains('show'))t.hidden=true;},220);
 }
-function showToast(msg,undo,dur){
+function showToast(msg){
   var t=$('toast');if(!t)return;
   if(toastTimer)clearTimeout(toastTimer);
   $('toastText').textContent=msg;
-  toastUndo=(typeof undo==='function')?undo:null;
-  $('toastUndo').hidden=!toastUndo;
   t.hidden=false;t.classList.add('show');
-  toastTimer=setTimeout(hideToast,dur||6000);
+  toastTimer=setTimeout(hideToast,2200);
 }
+document.addEventListener('click',function(e){if(e.isTrusted&&e.target.closest&&e.target.closest('button:not(:disabled),summary'))buzz(HAP.tap);},true);
 function f1(x){return (Math.round(x*10)/10).toFixed(1);}
 function nn(x){return String(Math.round(x*10)/10);}
 function g(x){return x>=10?String(Math.round(x)):f1(x);}
@@ -2367,9 +2377,7 @@ function saveDrink(){
   busy=true;setMsg('saveMsg','');renderSave();
   col.add(data).then(function(){
     appendPullForDrink(data);
-    var added=Object.keys(readAll('drinks')).filter(function(k){return beforeKeys.indexOf(k)<0;})[0];
-    busy=false;resetDraft();buzz(HAP.ok);setMsg('saveMsg','Saved with all settings to your drink ledger.','ok');renderSave();renderLog();
-    if(added)showToast('Drink saved.',function(){var m=readAll('drinks');delete m[added];writeAll('drinks');emit('drinks');});
+    busy=false;resetDraft();buzz(HAP.ok);clearShotTime();renderSave();renderLog();hideModalDlg('rateDlg');showToast('Drink saved.');
   }).catch(function(e){busy=false;buzz(HAP.bad);handleWriteErr(e,false);renderSave();renderLog();});
 }
 
@@ -2378,7 +2386,7 @@ function updateDrink(){
   var data=formData();data.editedAt=Date.now();
   busy=true;setMsg('saveMsg','');renderSave();
   col.doc(editId).update(data).then(function(){
-    busy=false;resetDraft();setMsg('saveMsg','Updated.','ok');renderSave();renderLog();
+    busy=false;resetDraft();buzz(HAP.ok);renderSave();renderLog();hideModalDlg('rateDlg');showToast('Drink updated.');
   }).catch(function(e){busy=false;handleWriteErr(e,true);renderSave();renderLog();});
 }
 
@@ -2390,7 +2398,7 @@ function deleteEntry(id){
     busy=false;
     if(editId===id){resetDraft();renderSave();}
     setMsg('logMsg','Deleted.','ok');renderLog();
-    if(old)showToast('Drink deleted.',function(){readAll('drinks')[id]=old;writeAll('drinks');emit('drinks');});
+    showToast('Drink deleted.');
   }).catch(function(e){
     busy=false;
     setMsg('logMsg',(e&&e.code==='invalid_argument')?'You do not have permission to delete saved drinks here.':'Could not delete. Try again in a moment.','bad');
@@ -2414,7 +2422,6 @@ function startEdit(id){
   editId=id;draftTags=e.tags.filter(function(t){return TAGS.indexOf(t)>=0;});
   $('saveName').value=e.name;$('saveRate').value=String(e.rating||7);$('saveNotes').value=e.notes;
   setMsg('saveMsg','');renderSave();
-  setTab('rate');
   showModalDlg('rateDlg');
   $('saveName').focus();
 }
@@ -2745,7 +2752,7 @@ function deleteBean(id){
   bBusy=true;confirmBean=null;setMsg('beanMsg','');renderBeanList();
   bcol.doc(id).delete().then(function(){
     bBusy=false;setMsg('beanMsg','Deleted.','ok');renderBeanSave();renderBeanList();
-    if(old)showToast('Bean deleted.',function(){readAll('beans')[id]=old;writeAll('beans');emit('beans');renderBeanPicker();});
+    showToast('Bean deleted.');
   }).catch(function(){bBusy=false;setMsg('beanMsg','Could not delete. You may not have permission.','bad');renderBeanList();});
 }
 function sparkline(hist){
@@ -2811,7 +2818,30 @@ function historyBox(b){
   return wrap;
 }
 function applyBeanDose(b,rec){var h=(b.history||[]).slice();h.push(rec);if(h.length>40)h=h.slice(-40);var p={history:h,updatedAt:Date.now()};if(b.remainingG!=null&&isFinite(+b.remainingG))p.remainingG=Math.max(0,Math.round((+b.remainingG-(+rec.dose||0))*10)/10);if(!b.dateOpened)p.dateOpened=new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');return bcol.doc(b.id).update(p);}
+var timerId=null, timerStart=0;
+function timerSecs(){return Math.min(300,Math.round((Date.now()-timerStart)/100)/10);}
+function stopShotTimer(){
+  if(!timerId)return;
+  clearInterval(timerId);timerId=null;
+  var v=timerSecs();
+  s.time=v>=1?v:null;setInput('time');save();update();
+  var t=$('shotTimer');t.textContent='Start timer';t.setAttribute('aria-pressed','false');
+}
+function toggleShotTimer(){
+  if(timerId){stopShotTimer();return;}
+  var t=$('shotTimer');timerStart=Date.now();t.setAttribute('aria-pressed','true');setMsg('shotMsg','','ok');
+  function tick(){var v=timerSecs();$('time').value=v.toFixed(1);t.textContent='Stop \u00B7 '+v.toFixed(1)+' s';if(v>=300)stopShotTimer();}
+  timerId=setInterval(tick,100);tick();
+}
+function clearShotTime(){
+  var box=$('grindBox'), html=box.innerHTML, hid=box.hidden;
+  s.time=null;setInput('time');save();update();
+  box.innerHTML=html;box.hidden=hid;  /* keep the advice for the shot just pulled */
+}
 function logPull(){
+  stopShotTimer();
+  var prev=s.lastLoggedShot;
+  if(prev&&Date.now()-prev.at<4000&&prev.dose===s.dose&&prev.yield===s.yield&&prev.beanId===s.beanId)return;
   if(!bcol||bBusy||readOnly){setMsg('shotMsg','The bean ledger is not ready yet.','bad');return;}
   if(!valid()){setMsg('shotMsg','Enter a dose and a yield first.','bad');return;}
   var nm=(s.bean||'').trim();
@@ -2819,7 +2849,7 @@ function logPull(){
   var b=s.beanId?beanEntries.filter(function(x){return x.id===s.beanId;})[0]:null;
   if(!b)b=findBean(nm);
   var rec={dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),beanId:b?b.id:'',at:Date.now()};
-  function done(){bBusy=false;s.lastLoggedShot=rec;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();}
+  function done(){bBusy=false;s.lastLoggedShot=rec;lastBean=nm.toLowerCase();setMsg('shotMsg','Logged: '+f1(s.dose)+' g in, '+f1(s.yield)+' g out'+(s.time>0?', '+nn(s.time)+' s':'')+'.','ok');renderBeanSave();renderBeanList();clearShotTime();}
   function fail(){bBusy=false;setMsg('shotMsg','Could not log that pull. Try again.','bad');renderBeanSave();renderBeanList();}
   if(b){
     bBusy=true;applyBeanDose(b,rec).then(done).catch(fail);
@@ -3012,12 +3042,14 @@ document.addEventListener('click',function(e){
     else copyText($('shareItemText').textContent,'shareItemMsg','Share data copied.');
     return;
   }
-  if(b.id==='toastUndo'){var fn=toastUndo;hideToast();if(fn)fn();return;}
-  if(b.id==='toastClose'){hideToast();return;}
   if(b.dataset.goPage){setTab(b.dataset.goPage);return;}
   if(b.id==='pantryAdd'){openAddinDlg('other');return;}
   if(b.id==='buildOpen'){showModalDlg('buildDlg');return;}
-  if(b.id==='rateOpen'){showModalDlg('rateDlg');return;}
+  if(b.id==='rateOpen'){
+    stopShotTimer();
+    var last=s.lastLoggedShot;
+    if(!editId&&!$('saveTime').value&&!(s.time>0)&&last&&last.time&&Date.now()-last.at<300000)$('saveTime').value=nn(last.time);
+    setMsg('saveMsg','');showModalDlg('rateDlg');return;}
   if(b.id==='rateDone'){hideModalDlg('rateDlg');return;}
   if(b.id==='buildClose'){hideModalDlg('buildDlg');return;}
   if(b.id==='cuAddField'){$('cuFields').appendChild(cuFieldRow('',''));return;}
@@ -3034,6 +3066,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.closeDlg){hideModalDlg(b.dataset.closeDlg);return;}
   if(b.dataset.tab){tourClear();setTab(b.dataset.tab);return;}
   if(b.id==='logShotBottom'){logPull();return;}
+  if(b.id==='shotTimer'){toggleShotTimer();return;}
   if(b.dataset.histDel){deleteHistoryPull(b.dataset.bid,parseInt(b.dataset.histDel,10));return;}
   if(b.dataset.histClear){clearHistory(b.dataset.histClear);return;}
   if(b.id==='beanWrite'){saveSettingsToBean();return;}
