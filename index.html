@@ -297,8 +297,6 @@ img{max-width:100%}
 .chips .chip-addin.stocked .stock-pill{order:2}
 .chips .chip-addin.stocked .chip-step{order:3;width:44px;min-height:44px}
 .chips .chip-addin.stocked [data-d="-1"]{margin-left:auto}
-.toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;transform:translate(-50%,-12px);pointer-events:none}
-.toast.show{transform:translate(-50%,0)}
 .lcd .timer{display:block;width:100%;margin-top:8px;min-height:52px;border-radius:8px;border:1px solid var(--lcd-dim);background:transparent;color:var(--lcd-fg);font:700 1.05rem var(--body);touch-action:manipulation}
 .lcd .timer[aria-pressed="true"]{background:var(--lcd-fg);color:var(--lcd-bg)}
 button,summary{touch-action:manipulation}
@@ -378,7 +376,7 @@ html{scroll-behavior:smooth}
 #beanLog::-webkit-scrollbar-thumb,#logList::-webkit-scrollbar-thumb,.chips.scroll::-webkit-scrollbar-thumb{background:var(--frame);border-radius:999px}
 #beanLog::-webkit-scrollbar-track,#logList::-webkit-scrollbar-track,.chips.scroll::-webkit-scrollbar-track{background:transparent}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#beanLog,#logList,.chips.scroll{scroll-behavior:auto}}
-.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,12px);z-index:10004;background:var(--raise);border:1px solid var(--frame);border-radius:8px;padding:10px 12px;box-shadow:0 8px 26px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s ease,transform .2s ease}
+.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));width:max-content;pointer-events:none;transform:translate(-50%,-12px);z-index:10004;background:var(--raise);border:1px solid var(--frame);border-radius:8px;padding:10px 12px;box-shadow:0 8px 26px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s ease,transform .2s ease}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast span{flex:1;font-size:.9rem}
 @keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -438,9 +436,6 @@ body.nav-expanded{padding-left:250px}
  .devbar{font-size:.75rem}
 }
 @media(prefers-reduced-motion:reduce){.tabs .rail-toggle svg{transition:none}}
-#drinkChips{display:grid;grid-template-columns:1fr;gap:7px}
-#drinkChips button{width:100%;min-height:44px;justify-content:flex-start;text-align:left;white-space:normal}
-#drinkChips.chips.scroll{flex-wrap:wrap;overflow:visible;padding-bottom:0}
 .addincats{grid-template-columns:1fr}
 .stock-pill{display:inline-flex;align-items:center;white-space:nowrap;font-size:.68rem;line-height:1.35;padding:3px 7px;border-radius:999px;background:var(--warm-soft);color:var(--muted);font-weight:650}
 .stock-pill.low{background:var(--accent-soft);color:var(--warn)}
@@ -677,6 +672,20 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   .panel:hover,.entry:hover,.saved-recipe:hover,.more-link:hover{transform:none}
 }
 
+.drinkpick{display:grid;gap:4px}
+.drinkpick select{width:100%;min-height:48px;font-size:1rem}
+.cat-head{display:flex;align-items:center;gap:8px}
+.cat-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--frame);border-radius:10px;background:var(--raise);color:var(--ink);font:600 .95rem var(--body);text-align:left}
+.cat-toggle::before{content:'\25B8';color:var(--muted);transition:transform .15s}
+.cat-toggle[aria-expanded="true"]::before{transform:rotate(90deg)}
+.cat-count{margin-left:auto;font-weight:400;font-size:.82rem;color:var(--muted)}
+.cat-count.warn{color:var(--warm);font-weight:700}
+.cat-head .pantry-add-after{width:44px;min-height:44px}
+.addincat .chips[hidden]{display:none}
+.saved-recipe summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;cursor:pointer;list-style:none}
+.saved-recipe summary::-webkit-details-marker{display:none}
+.saved-recipe summary h3::before{content:'\25B8\00a0';color:var(--muted)}
+.saved-recipe[open] summary h3::before{content:'\25BE\00a0'}
 </style>
 </head>
 <body>
@@ -819,7 +828,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <p class="small muted" style="margin:0">Recipes use matching items from your Pantry.</p>
       <button type="button" id="buildOpen" class="mini main">Custom drink</button>
     </div>
-    <div id="drinkChips" class="chips scroll" role="group" aria-label="Choose a drink"></div>
+    <label class="drinkpick"><span class="small muted">Drink</span><select id="drinkSel" class="txt"></select></label>
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
   <section class="panel" aria-labelledby="h-saved-recipes">
@@ -827,7 +836,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <div><div class="label">Your own recipes</div><h2 id="h-saved-recipes" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none;margin-top:4px">Saved recipes</h2></div>
       <div class="row" style="justify-content:flex-end;gap:6px"><button type="button" id="importRecipes" class="mini">Import</button><button type="button" id="recipeAdd" class="mini main">＋ New recipe</button></div>
     </div>
-    <p class="small muted" style="margin:0">Build recipes from what you have. Grams are the primary measurement; volume equivalents are shown alongside them when you enter one.</p>
     <div id="savedRecipes" class="saved-recipes"><div class="empty">Your saved recipes will appear here.</div></div>
   </section>
   </div>
@@ -837,15 +845,13 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
       <h2 id="h-pantry" class="label" style="margin:0">Pantry</h2>
       <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" id="pantryAdd" class="mini main">＋ Add item</button><button type="button" class="helpq" data-help="pantry" title="About the pantry" aria-label="About the pantry">?</button></div>
     </div>
-    <p class="small muted" style="margin:0">Everything coffee-related you have at home. Recipes pull matching items from here automatically.</p>
     <div class="addincats">
-          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><span class="small muted">Syrups</span></div><div id="pantrySyrup" class="chips"></div></div>
-          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><span class="small muted">Sauces</span></div><div id="pantrySauce" class="chips"></div></div>
-          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><span class="small muted">Creamers</span></div><div id="pantryCreamer" class="chips"></div></div>
-          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><span class="small muted">Milks</span></div><div id="pantryMilk" class="chips"></div></div>
-          <div class="addincat"><div class="row" style="justify-content:flex-start;gap:8px"><span class="small muted">Other</span></div><div id="pantryOther" class="chips"></div></div>
+          <div class="addincat"><div class="cat-head"><button type="button" class="cat-toggle" data-cat="syrup" aria-expanded="false" aria-controls="pantrySyrup"><span class="cat-name">Syrups</span><span class="cat-count"></span></button><button type="button" class="pantry-add-after" data-addincat="syrup" title="Add to Syrups" aria-label="Add to Syrups">+</button></div><div id="pantrySyrup" class="chips" hidden></div></div>
+          <div class="addincat"><div class="cat-head"><button type="button" class="cat-toggle" data-cat="sauce" aria-expanded="false" aria-controls="pantrySauce"><span class="cat-name">Sauces</span><span class="cat-count"></span></button><button type="button" class="pantry-add-after" data-addincat="sauce" title="Add to Sauces" aria-label="Add to Sauces">+</button></div><div id="pantrySauce" class="chips" hidden></div></div>
+          <div class="addincat"><div class="cat-head"><button type="button" class="cat-toggle" data-cat="creamer" aria-expanded="false" aria-controls="pantryCreamer"><span class="cat-name">Creamers</span><span class="cat-count"></span></button><button type="button" class="pantry-add-after" data-addincat="creamer" title="Add to Creamers" aria-label="Add to Creamers">+</button></div><div id="pantryCreamer" class="chips" hidden></div></div>
+          <div class="addincat"><div class="cat-head"><button type="button" class="cat-toggle" data-cat="milk" aria-expanded="false" aria-controls="pantryMilk"><span class="cat-name">Milks</span><span class="cat-count"></span></button><button type="button" class="pantry-add-after" data-addincat="milk" title="Add to Milks" aria-label="Add to Milks">+</button></div><div id="pantryMilk" class="chips" hidden></div></div>
+          <div class="addincat"><div class="cat-head"><button type="button" class="cat-toggle" data-cat="other" aria-expanded="false" aria-controls="pantryOther"><span class="cat-name">Other</span><span class="cat-count"></span></button><button type="button" class="pantry-add-after" data-addincat="other" title="Add to Other" aria-label="Add to Other">+</button></div><div id="pantryOther" class="chips" hidden></div></div>
     </div>
-    <p class="foot">In the Pantry, + and − adjust servings on hand. Tap an item name to add or clear it in the drink builder; use the pencil to edit its serving size, density, stock threshold or best-by date.</p>
   </section>
   </div>
   <div class="page" id="page-history" data-page="history" role="region" aria-labelledby="tab-history">
@@ -1342,7 +1348,7 @@ var HOT=[
   {id:'latte',name:'Caff\u00E8 Latte',kind:'fill',liquid:'milk',exp:1.1,
    shots:{short:1,tall:1,grande:2,venti:2},
    desc:'Mostly steamed milk with espresso and a thin layer of foam on top. Mild and creamy. "Latte" is just the Italian word for milk.'},
-  {id:'cmacchiato',name:'Caramel Macchiato',kind:'fill',liquid:'milk',exp:1.1,drizzle:true,syrup:'vanilla',
+  {id:'cmacchiato',name:'Caramel Macchiato',kind:'fill',liquid:'milk',exp:1.1,drizzle:true,syrup:'vanilla',pumps:{short:1,tall:2,grande:3,venti:4},
    shots:{short:1,tall:1,grande:2,venti:2},
    desc:'A vanilla latte built in layers: vanilla syrup, then steamed milk, then espresso poured on top, then a caramel drizzle. At Starbucks it is not the small Italian macchiato.'},
   {id:'flatwhite',name:'Flat White',kind:'fill',liquid:'milk',exp:1.05,ristretto:true,
@@ -1365,16 +1371,45 @@ var ICED=[
   {id:'iced-latte',name:'Iced Caff\u00E8 Latte',kind:'fill',liquid:'milk',exp:1,
    shots:{tall:1,grande:2,venti:3},
    desc:'Espresso and cold milk over ice. Same idea as a hot latte, served cold with no foam.'},
-  {id:'iced-cmacchiato',name:'Iced Caramel Macchiato',kind:'fill',liquid:'milk',exp:1,drizzle:true,syrup:'vanilla',
+  {id:'iced-cmacchiato',name:'Iced Caramel Macchiato',kind:'fill',liquid:'milk',exp:1,drizzle:true,syrup:'vanilla',pumps:{tall:2,grande:3,venti:5},
    shots:{tall:1,grande:2,venti:3},
    desc:'An iced vanilla latte in layers: vanilla syrup, cold milk, ice, then espresso poured on top and a caramel drizzle.'},
-  {id:'iced-shaken',name:'Iced Shaken Espresso',kind:'shaken',syrup:'classic',
+  {id:'iced-shaken',name:'Iced Shaken Espresso',kind:'shaken',syrup:'classic',pumps:{tall:1,grande:2,venti:3},
    shots:{tall:2,grande:3,venti:4},
    desc:'Espresso shaken hard with ice and syrup until cold and frothy, then topped with a small splash of milk. Stronger and less milky than an iced latte.'},
   {id:'iced-americano',name:'Iced Caff\u00E8 Americano',kind:'fill',liquid:'water',exp:1,
    shots:{tall:2,grande:3,venti:4},
    desc:'Espresso with cold water and ice. Tastes like a strong, smooth iced black coffee. No milk.'}
 ];
+/* Flavoured lattes. Parts for the other drinks are grams per gram of espresso, so they follow your shot. */
+['vanilla','caramel','hazelnut'].forEach(function(f){
+  var F=f.charAt(0).toUpperCase()+f.slice(1);
+  HOT.push({id:f+'-latte',base:'latte',name:F+' Latte',kind:'fill',liquid:'milk',exp:1.1,syrup:f,pumps:{short:2,tall:3,grande:4,venti:5},
+    shots:{short:1,tall:1,grande:2,venti:2},desc:'A latte sweetened with '+f+' syrup.'});
+  ICED.push({id:'iced-'+f+'-latte',base:'latte',name:'Iced '+F+' Latte',kind:'fill',liquid:'milk',exp:1,syrup:f,pumps:{tall:3,grande:4,venti:6},
+    shots:{tall:1,grande:2,venti:3},desc:'Cold milk and '+f+' syrup over ice with espresso.'});
+});
+var ONE_TWO={short:1,tall:1,grande:2,venti:2};
+function small(id,name,desc,parts,dirs){return {id:id,name:name,kind:'simple',shots:ONE_TWO,desc:desc,parts:parts,dirs:dirs};}
+HOT.push(
+  small('cortado','Cortado','Equal parts espresso and steamed milk. A good way to taste a new bean with just enough milk.',[['milk',1]],
+    ['PULL','Steam {0} to about 140 \u00B0F with very little foam.','Pour it into the espresso.']),
+  small('bombon','Caf\u00E9 Bomb\u00F3n','A Spanish drink: espresso layered over sweetened condensed milk.',[['condensed',1]],
+    ['Put {0} in a small glass.','PULL','Pour the espresso slowly over the back of a spoon to keep the layers. Stir before drinking.']),
+  small('cubano','Caf\u00E9 Cubano','Sweet, strong Cuban coffee with a light sugar foam. Suits darker roasts.',[['sugar',0.3]],
+    ['Put {0} in a cup.','PULL','Add the first few drops of espresso to the sugar and whisk hard into a pale paste.','Pour in the rest and stir gently.']),
+  small('conpanna','Espresso con Panna','Espresso topped with whipped cream.',[['cream',0.7]],
+    ['PULL','Top with {0}.']));
+ICED.push(
+  small('tonic','Espresso Tonic','Bright and fizzy. Best with a light or medium roast.',[['ice',3.5],['tonic',4]],
+    ['Fill a tall glass with {0}.','Pour in {1}.','PULL','Pour the espresso slowly over the top. It will foam, so go gently.']),
+  small('shakerato','Shakerato','An Italian shaken iced espresso, lightly sweet with a thick froth.',[['syrup',0.35],['ice',4]],
+    ['PULL','Put the espresso, {0} and {1} in a shaker.','Shake hard for 15 seconds, then strain into a glass without the ice.']),
+  small('vietnamese','Vietnamese-style Iced Coffee','Espresso with sweetened condensed milk over ice. It is normally made with a phin filter.',[['condensed',1],['ice',4]],
+    ['Put {0} in a glass.','PULL','Pour in the espresso and stir until fully mixed.','Add {1} and stir.']),
+  small('affogato','Affogato','Hot espresso over ice cream.',[['icecream',2.5]],
+    ['Scoop {0} into a chilled cup.','PULL','Pour the hot espresso over it and eat right away.']));
+var PARTS={condensed:['sweetened condensed milk',3.2,1.3],sugar:['demerara or brown sugar',3.9,1.5],cream:['whipped cream',3,0.5],tonic:['tonic water',0.34,1],syrup:['simple or vanilla syrup',2.2,1.25],icecream:['vanilla ice cream',2,1],ice:['ice',0,0]};
 
 var DEFAULTS={theme:'dark',mode:'hot',dose:14,yield:28,yieldAuto:true,time:27,basket:'double',machines:[],machineId:'',grind:10,dir:'coarser',tRatio:2,tMin:25,tMax:30,
   size:'grande',milk:'whole',caramel:'off',creamer:'off',creamerType:'italian',ice:'regular',addins:[],grinders:[],grinderId:'',drink:'latte',touched:false,bean:'',beanId:'',brand:'',bestBy:'',beanType:'',beanFocus:'none',roast:'',caf:'regular',gSet:false,gName:'',gMin:0,gMax:30,gStep:1,gUnit:'sec',gAmt:null};
@@ -1552,16 +1587,14 @@ function chosenAddins(){
   }
   return out;
 }
+function pumpsFor(d){return d&&d.pumps?(d.pumps[s.size]||d.pumps.tall):0;}
 function pantryAutoFor(d){
-  var tok=String((d&&d.syrup)||'').toLowerCase().trim();
-  if(!tok)return [];
-  var out=[];
-  addins.forEach(function(a){
-    if(['syrup','sauce','milk','creamer'].indexOf(a.category)<0)return;
-    var hay=(String(a.mfg||'')+' '+String(a.name||'')).toLowerCase();
-    if(hay.indexOf(tok)>=0)out.push({a:a,servings:1});
-  });
-  return out.slice(0,2);
+  var tok=String((d&&d.syrup)||'').toLowerCase().trim(), n=pumpsFor(d);
+  if(!tok||!n)return [];
+  /* "classic" must not pick up "Classic Hazelnut" */
+  var re=tok==='classic'?/^(classic|simple)( syrup)?$/:new RegExp('\\b'+tok+'\\b');
+  var a=addins.filter(function(x){return x.category==='syrup'&&re.test(String(x.name||'').toLowerCase().trim());})[0];
+  return a?[{a:a,servings:n*PUMP/servingMl(a)}]:[];
 }
 function servingMl(a){return a.amount*AI_UNITS[a.unit];}
 function servingText(a,n){return nn(a.amount*n)+' '+AI_LABEL[a.unit];}
@@ -1607,10 +1640,7 @@ function renderAddins(){
       var edit=el('button','chip-edit','\u270E');edit.type='button';edit.dataset.aiEdit=a.id;edit.title='Edit this add-in';wrap.appendChild(edit);
       box.appendChild(wrap);
     });
-    if(mi===1){
-      var add=el('button','pantry-add-after','+');add.type='button';add.dataset.addincat=cat;add.title='Add '+cat;add.setAttribute('aria-label','Add '+cat);
-      box.appendChild(add);
-    }
+    if(mi===1)pantryHead(cat,box);
     }
   }
   var ml=$('aiMfgList'), nl=$('aiNameList');
@@ -1671,7 +1701,7 @@ var HELP={
   grind:'Add each grinder you own — a hand grinder and an electric one, for example. Each keeps its own dial range, step size, direction, dosing method and target shot window. The grind number and run time live on each bag; dial-in advice is in Your shot.',
   build:'This is where you set up a drink: size, hot or iced, milk, ice and pantry items. Tap Build the drink in Drinks to open it. The recipe ticket turns those choices into grams and steps you can follow at the machine.',
   drinks:'The recipe ticket shows the shots, grams and order of operations for the drink you chose. Standard recipes automatically pull matching items from your Pantry. Build the drink opens the full builder dialog.',
-  pantry:'Everything coffee-related you have at home lives here — syrups, sauces, creamers, milk and other add-ins. Add the serving size, optional density, servings on hand, low-stock threshold and best-by date. Recipe weights use a product density when entered or a category estimate when not.',
+  pantry:'Everything coffee-related you have at home lives here — syrups, sauces, creamers, milk and other add-ins. Add the serving size, optional density, servings on hand, low-stock threshold and best-by date. Recipe weights use a product density when entered or a category estimate when not. Tap a category to open it. + and − adjust servings on hand, tapping an item name adds it to the drink builder, and the pencil edits it.',
   machine:'Enter the machine name, portafilter diameter and the basket you normally use. Dose minimum and maximum are the recommended dry coffee range for one full basket. Recipe tickets scale that range to the number of shots in the drink. This is a guide only; use the basket manufacturer guidance and your own dial-in results.',
   beans:'A bag you save here keeps its roast, grind setting, dose and best-by date. Pick it in Your shot and those settings fill in automatically.',
   save:'Give the drink a name, rate it and add notes or taste tags. Everything above is saved with it so you can see later why it tasted the way it did.',
@@ -1736,9 +1766,11 @@ function renderSavedRecipes(){
     var ing=r.ingredients.map(function(x){return '<div class="recipe-ingredient"><span>'+esc(x.name)+(x.volume?'<span class="recipe-volume">'+esc(x.volume)+'</span>':'')+'</span><strong>'+(x.grams!==null?nn(x.grams)+' g':'—')+'</strong></div>';}).join('');
     var method=r.steps.length?'<p class="recipe-method">'+esc(r.steps.map(function(x,i){return (i+1)+'. '+x;}).join('\n'))+'</p>':'';
     var notes=r.notes?'<p class="recipe-method"><strong>Private notes:</strong> '+esc(r.notes)+'</p>':'';
-    return '<article class="saved-recipe" data-recipe-card="'+esc(r.id)+'"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(r.name)+'</h3><span class="small muted">'+r.ingredients.length+' ingredients</span></div><div class="recipe-ingredients">'+ing+'</div>'+method+notes+'<div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="mini main" data-recipe-share="'+esc(r.id)+'">Share recipe</button><button type="button" class="mini" data-recipe-edit="'+esc(r.id)+'">Edit</button><button type="button" class="mini danger" data-recipe-delete="'+esc(r.id)+'">Delete</button></div></article>';
+    return '<details class="saved-recipe" data-recipe-card="'+esc(r.id)+'"'+(openRecipes[r.id]?' open':'')+'><summary><h3>'+esc(r.name)+'</h3><span class="small muted">'+r.ingredients.length+(r.ingredients.length===1?' ingredient':' ingredients')+'</span></summary><div class="recipe-ingredients">'+ing+'</div>'+method+notes+'<div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="mini main" data-recipe-share="'+esc(r.id)+'">Share recipe</button><button type="button" class="mini" data-recipe-edit="'+esc(r.id)+'">Edit</button><button type="button" class="mini danger" data-recipe-delete="'+esc(r.id)+'">Delete</button></div></details>';
   }).join('');
 }
+var openRecipes={};
+$('savedRecipes').addEventListener('toggle',function(e){var d=e.target;if(d.dataset&&d.dataset.recipeCard)openRecipes[d.dataset.recipeCard]=d.open;},true);
 function recipeIngredientRow(item){
   item=item||{};var row=document.createElement('div');row.className='recipe-edit-row';
   var name=document.createElement('input');name.className='txt';name.placeholder='Ingredient';name.maxLength=80;name.value=item.name||'';name.setAttribute('aria-label','Ingredient name');name.dataset.recipeField='name';
@@ -1803,9 +1835,21 @@ function build(d){
     if(!addinsUsed.some(function(x){return x.a.id===pu.a.id;}))addinsUsed.push(pu);
   });
   for(var ai=0;ai<addinsUsed.length;ai++){addinMl+=servingMl(addinsUsed[ai].a)*addinsUsed[ai].servings;addinKcal+=addinsUsed[ai].a.kcal*addinsUsed[ai].servings;}
+  var syrupPumps=0;
+  if(d.pumps&&!addinsUsed.some(function(x){return x.a.category==='syrup';})){syrupPumps=pumpsFor(d);syrupMl=syrupPumps*PUMP;}
+  var parts=[], partsMl=0, partsKcal=0;
   var iceG=0, milkMl=0, waterMl=0, caramelMl=0, creamerMl=0, warn='', basis;
   if(d.kind==='shot'){
     basis=E/OZ; caramelMl=cr*basis*TBSP; creamerMl=cm*basis*TBSP;
+  }else if(d.kind==='simple'){
+    d.parts.forEach(function(q){
+      var gr=q[1]*E, P=PARTS[q[0]];
+      if(q[0]==='milk'){milkMl=gr/m.d;parts.push({name:m.n.toLowerCase(),g:gr,label:m.n});return;}
+      parts.push({name:P[0],g:gr,label:P[0].replace(/^./,function(c){return c.toUpperCase();}),ice:q[0]==='ice'});
+      if(P[2])partsMl+=gr/P[2];
+      partsKcal+=gr*P[1];
+    });
+    basis=(E+partsMl+milkMl)/OZ; caramelMl=cr*basis*TBSP; creamerMl=cm*basis*TBSP;
   }else if(d.kind==='dollop'){
     milkMl=15; basis=(E+15)/OZ; caramelMl=cr*basis*TBSP; creamerMl=cm*basis*TBSP;
   }else if(d.kind==='shaken'){
@@ -1826,9 +1870,9 @@ function build(d){
     if(d.liquid==='milk')milkMl=rest/d.exp;else waterMl=rest;
   }
   var caramelG=caramelMl*1.35, creamerG=creamerMl*cx.d, milkG=milkMl*m.d, syrupG=syrupMl*1.25;
-  var totalMl=E+syrupMl+caramelMl+creamerMl+addinMl+milkMl*(d.exp||1)+waterMl;
-  var kcal=milkMl*m.k+caramelG*3+creamerG*cx.k+E*0.05+addinKcal;
-  return {spp:spp,shots:shots,pulls:pulls,yieldPull:yieldPull,E:E,beans:beans,iceG:iceG,milkMl:milkMl,milkG:milkG,
+  var totalMl=E+syrupMl+caramelMl+creamerMl+addinMl+milkMl*(d.exp||1)+waterMl+partsMl;
+  var kcal=milkMl*m.k+caramelG*3+creamerG*cx.k+E*0.05+addinKcal+syrupPumps*20+partsKcal;
+  return {parts:parts,syrupPumps:syrupPumps,spp:spp,shots:shots,pulls:pulls,yieldPull:yieldPull,E:E,beans:beans,iceG:iceG,milkMl:milkMl,milkG:milkG,
     waterMl:waterMl,waterG:waterMl,caramelMl:caramelMl,caramelG:caramelG,creamerMl:creamerMl,creamerG:creamerG,creamerName:cx.n,
     addins:addinsUsed,pantryUsed:pantryUsed,totalMl:totalMl,kcal:kcal,warn:warn};
 }
@@ -1867,23 +1911,27 @@ function pullText(d,b){
   return 'Pull '+n+' '+name+' shots ('+per+' each) and use '+f1(b.E)+' g of the espresso.'+early;
 }
 function steps(d,b){
-  var st=[], iced=s.mode==='iced', mk=MILKS[s.milk].n.toLowerCase(), id=d.id.replace('iced-','');
+  var st=[], iced=s.mode==='iced', mk=MILKS[s.milk].n.toLowerCase(), id=(d.base||d.id).replace('iced-','');
   var pull=pullText(d,b);
   var ice=b.iceG>0?(g(b.iceG)+' g of ice'):'';
   var milkAmt=g(b.milkG)+' g '+mk;
   var sauce=function(){return g(b.caramelG)+' g caramel sauce ('+spoon(b.caramelMl/TBSP)+')';};
-  var line=function(x){return servingText(x.a,x.servings)+' of '+addinLabel(x.a);};
+  var line=function(x){return g(servingGrams(x.a,x.servings))+' g '+addinLabel(x.a);};
   var of=function(cats){return b.addins.filter(function(x){return cats.indexOf(x.a.category)>=0;}).map(line);};
   var first=of(['syrup','sauce','creamer']), extraMilk=of(['milk']), last=of(['other']);
   if(b.creamerG>0)first.push(g(b.creamerG)+' g '+b.creamerName+' ('+spoon(b.creamerMl/TBSP)+')');
   if(b.caramelG>0&&!d.drizzle&&id!=='shaken'&&id!=='macchiato'&&id!=='espresso')first.unshift(sauce());
-  var needsSyrup=d.syrup&&!b.addins.some(function(x){return x.a.category==='syrup';});
-  if(needsSyrup)first.push((d.syrup==='vanilla'?'vanilla':'simple or classic')+' syrup to taste');
+  if(b.syrupPumps)first.push(g(b.syrupPumps*PUMP*1.25)+' g '+(d.syrup==='classic'?'simple or classic':d.syrup)+' syrup');
   var shaken=id==='shaken';
-  var inCup=!shaken&&id!=='macchiato'&&id!=='espresso';
+  var inCup=!shaken&&d.kind!=='simple'&&id!=='macchiato'&&id!=='espresso';
   if(inCup&&first.length)st.push('Put in the cup: '+first.join(', ')+'.');
   var more=extraMilk.length?', plus '+extraMilk.join(', '):'';
-  if(id==='cmacchiato'){
+  if(d.kind==='simple'){
+    var amt=b.parts.map(function(q){return g(q.g)+' g '+q.name;});
+    d.dirs.forEach(function(t){st.push(t==='PULL'?pull:t.replace(/\{(\d)\}/g,function(_,n){return amt[+n];}));});
+    if(first.length)st.push('Stir in '+first.join(', ')+'.');
+    if(extraMilk.length)st.push('Add '+extraMilk.join(', ')+'.');
+  }else if(id==='cmacchiato'){
     if(iced)st.push('Add '+g(b.milkG)+' g cold '+mk+more+', stir to mix in the syrup, then add '+ice+'.');
     else st.push('Steam '+milkAmt+more+' to 140\u2013150 \u00B0F with light foam and pour it over the syrup.');
     st.push(pull);
@@ -2067,22 +2115,37 @@ function row(label,main,sub){
   return '<div class="r"><span>'+esc(label)+'</span><span class="v"><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>';
 }
 function dash(v){return v>0?g(v):'\u2013';}
+function pickDrink(id){
+  s.drink=id;
+  var dc=list().filter(function(x){return x.id===id;})[0];if(dc&&dc.kind==='custom')applyCustomBuild(dc);
+  setAllInputs();save();update();renderDrinks();
+}
+$('drinkSel').addEventListener('change',function(){pickDrink(this.value);});
 
 var lastDrinkId='';
+var catOpen={};
+function pantryHead(cat,box){
+  var t=document.querySelector('.cat-toggle[data-cat="'+cat+'"]');if(!t)return;
+  var items=addins.filter(function(a){return a.category===cat;});
+  var warn=items.filter(function(a){return (a.stock!==null&&a.stock<=a.lowAt)||(a.bestBy&&new Date(a.bestBy+'T23:59:59').getTime()-Date.now()<=14*86400000);}).length;
+  var c=t.querySelector('.cat-count');c.textContent=items.length+(warn?' \u00B7 '+warn+' to check':'');c.classList.toggle('warn',!!warn);
+  t.setAttribute('aria-expanded',catOpen[cat]?'true':'false');box.hidden=!catOpen[cat];
+}
 function renderDrinks(){
   var L=list(), iced=s.mode==='iced';
   if(!L.some(function(d){return d.id===s.drink;}))s.drink=L[0].id;
-  $('drinkChips').innerHTML=L.map(function(d){
-    var nm=(d.id.indexOf('custom:')===0?'Custom · ':'')+d.name;
-    return '<button type="button" data-drink="'+d.id+'" aria-pressed="'+(d.id===s.drink)+'">'+esc(nm)+'</button>';
+  $('drinkSel').innerHTML=L.map(function(d){
+    var nm=(d.id.indexOf('custom:')===0?'Custom \u00B7 ':'')+d.name;
+    return '<option value="'+esc(d.id)+'">'+esc(nm)+'</option>';
   }).join('');
+  $('drinkSel').value=s.drink;
   var ce=$('customEdit');
   if(ce){var cur=L.filter(function(x){return x.id===s.drink;})[0];var isCustom=!!(cur&&cur.id.indexOf('custom:')===0);ce.hidden=!isCustom;ce.dataset.customId=isCustom?cur.id.slice(7):'';}
   var rec=$('recipe');
   if(!valid()){rec.innerHTML='<p class="muted">Enter a dose and a yield to see recipes.</p>';return;}
 
   var d=L.filter(function(x){return x.id===s.drink;})[0], b=build(d), html='<div class="stack ticket">';
-  html+='<div class="tk-head"><span>Order ticket</span><span>'+(iced?'Iced':'Hot')+' \u00B7 '+cupOz()+' oz</span></div>';
+  html+='<div class="tk-head"><span>Order ticket</span><span>'+(iced?'Iced':'Hot')+(d.kind==='simple'?'':' \u00B7 '+cupOz()+' oz')+'</span></div>';
   html+='<div><h3>'+SIZE_LABEL[s.size]+' '+d.name+'</h3><p class="desc">'+d.desc+'</p>'+
     (b.pantryUsed&&b.pantryUsed.length?'<p class="desc">Using your pantry: '+b.pantryUsed.map(function(x){return esc(addinLabel(x.a));}).join(', ')+'.</p>':'')+
     '</div>';
@@ -2091,6 +2154,7 @@ function renderDrinks(){
   html+=row('Beans, dry',g(b.beans)+' g',beanLine());
   var machine=activeMachine();if(machine&&machine.basketCapacity>0&&machine.doseMin>0&&machine.doseMax>=machine.doseMin){var mf=b.shots/machine.basketCapacity,dm=machine.doseMin*mf,dx=machine.doseMax*mf;html+=row('Basket dose guide',f1(dm)+'–'+f1(dx)+' g',machine.name+' · '+machine.portafilter+' mm · '+machine.basketType+' · '+machine.basketCapacity+'-shot basket');}
   html+=row(d.ristretto?'Ristretto out':'Espresso out',f1(b.E)+' g',oz(b.E)+' oz');
+  for(var pi=0;pi<b.parts.length;pi++)if(b.parts[pi].label!==MILKS[s.milk].n)html+=row(b.parts[pi].label,g(b.parts[pi].g)+' g','');
   if(b.milkG>0)html+=row(d.kind==='dollop'?'Milk foam':MILKS[s.milk].n,g(b.milkG)+' g',oz(b.milkMl)+' oz cold');
   if(b.waterG>0)html+=row(iced?'Cold water':'Hot water',g(b.waterG)+' g',oz(b.waterMl)+' oz');
   if(b.caramelG>0)html+=row(d.drizzle?'Caramel drizzle':'Caramel sauce',g(b.caramelG)+' g',spoon(b.caramelMl/TBSP));
@@ -2099,12 +2163,14 @@ function renderDrinks(){
     var y=b.addins[bx];
     html+=row(addinLabel(y.a),(y.a.unit==='g'||y.a.density>0?'':'≈ ')+g(servingGrams(y.a,y.servings))+' g',servingText(y.a,y.servings));
   }
+  if(b.syrupPumps)html+=row(d.syrup.charAt(0).toUpperCase()+d.syrup.slice(1)+' syrup',g(b.syrupPumps*PUMP*1.25)+' g','');
   if(b.iceG>0)html+=row('Ice',g(b.iceG)+' g','');
   html+='</div>';
   if(b.addins.length)html+='<p class="foot">Pantry weights use your entered density when available. The ≈ marker means the gram value is estimated from a category density; set the serving unit to grams for a directly weighed amount.</p>';
   var inCup=(d.kind==='fill'||d.kind==='shaken');
+  var iceAll=b.iceG>0||b.parts.some(function(q){return q.ice;});
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
-  html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&b.iceG>0?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
+  html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&iceAll?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
   if(b.warn)html+='<p class="warnmsg">'+b.warn+'</p>';
   html+='<ol>'+steps(d,b).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol>';
   if(d.ristretto)html+='<p class="note">Ristretto means the pull is stopped early. Each pull uses your '+f1(s.dose)+' g dose and stops at about '+f1(b.yieldPull)+' g (1 : '+RISTRETTO.toFixed(1)+').</p>';
@@ -2221,10 +2287,6 @@ document.addEventListener('click',function(e){
   }else if(b.classList.contains('step')){
     if(e.detail>0&&stepSkipClick){stepSkipClick=false;return;}
     doStep(b);
-  }else if(b.dataset.drink){
-    s.drink=b.dataset.drink;
-    var dc=list().filter(function(x){return x.id===s.drink;})[0];if(dc&&dc.kind==='custom')applyCustomBuild(dc);
-    setAllInputs();save();update();renderDrinks();
   }else if(b.id==='yieldReset'){
     s.yieldAuto=true;autoYield();setInput('yield');save();update();
   }
@@ -2837,7 +2899,7 @@ function stopShotTimer(){
 function toggleShotTimer(){
   if(timerId){stopShotTimer();return;}
   var t=$('shotTimer');timerStart=Date.now();t.setAttribute('aria-pressed','true');setMsg('shotMsg','','ok');
-  function tick(){var v=timerSecs();$('time').value=v.toFixed(1);t.textContent='Stop \u00B7 '+v.toFixed(1)+' s';if(v>=300)stopShotTimer();}
+  function tick(){var v=timerSecs();$('time').value=v.toFixed(1);fitReadouts();t.textContent='Stop \u00B7 '+v.toFixed(1)+' s';if(v>=300)stopShotTimer();}
   timerId=setInterval(tick,100);tick();
 }
 function clearShotTime(){
@@ -3078,7 +3140,8 @@ document.addEventListener('click',function(e){
   if(b.dataset.histClear){clearHistory(b.dataset.histClear);return;}
   if(b.id==='beanWrite'){saveSettingsToBean();return;}
   if(b.id==='beanAddInline'){openBeanDlg();return;}
-  if(b.dataset.addincat){openAddinDlg(b.dataset.addincat);return;}
+  if(b.classList.contains('cat-toggle')){var cc=b.dataset.cat;catOpen[cc]=!catOpen[cc];pantryHead(cc,$(b.getAttribute('aria-controls')));return;}
+  if(b.dataset.addincat){catOpen[b.dataset.addincat]=true;var ct=document.querySelector('.cat-toggle[data-cat="'+b.dataset.addincat+'"]');if(ct)pantryHead(b.dataset.addincat,$(ct.getAttribute('aria-controls')));openAddinDlg(b.dataset.addincat);return;}
   if(b.dataset.stockStep){stepStock(b.dataset.stockStep,+b.dataset.d);return;}
   if(b.dataset.addinStep){stepAddin(b.dataset.addinStep,+b.dataset.d);return;}
   if(b.dataset.addin){toggleAddin(b.dataset.addin);return;}
