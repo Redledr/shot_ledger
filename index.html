@@ -210,9 +210,11 @@ select{width:100%;min-height:44px;border:1px solid var(--frame);border-radius:6p
 .recipe .desc{margin:4px 0 0;color:var(--muted);font-size:.95rem}
 .rows{display:flex;flex-direction:column;margin-top:4px}
 .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px dashed var(--line)}
-.r .v{text-align:right}
-.r .v b{font:700 1.1rem var(--mono);font-variant-numeric:tabular-nums}
-.r .v small{display:block;color:var(--muted);font-size:.82rem}
+.r .v{display:contents;text-align:right}
+.r>span:first-child{overflow-wrap:anywhere}
+.r .v b{justify-self:end;font:700 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+.r .v small{display:block;grid-column:1/-1;color:var(--muted);font-size:.82rem}
+.r .v small.long{text-align:left}
 .total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding-top:10px;border-top:2px solid var(--ink);font-weight:700}
 .recipe ol{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:6px}
 .recipe .stack{display:flex;flex-direction:column;gap:12px}
@@ -2126,7 +2128,7 @@ function renderGrind(){
 
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function row(label,main,sub){
-  return '<div class="r"><span>'+esc(label)+'</span><span class="v"><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>';
+  return '<div class="r"><span>'+esc(label)+'</span><span class="v"><b>'+esc(main)+'</b>'+(sub?'<small'+(sub.indexOf('\u00B7')>=0?' class="long"':'')+'>'+esc(sub)+'</small>':'')+'</span></div>';
 }
 function dash(v){return v>0?g(v):'\u2013';}
 function pickDrink(id){
