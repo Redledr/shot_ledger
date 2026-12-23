@@ -1790,7 +1790,7 @@ function shotsFor(d){var t=d.shots;return t[s.size]||t.tall;}
 
 /* ---------- the math ---------- */
 function build(d){
-  var iced=s.mode==='iced', spp=2, m=MILKS[s.milk];
+  var iced=s.mode==='iced', am=activeMachine(), spp=(am&&am.basketCapacity)||2, m=MILKS[s.milk];
   var shots=shotsFor(d), cz=cupOz(), cupMl=cz*OZ;
   var doseShot=s.dose/spp, yieldShot=d.ristretto?doseShot*RISTRETTO:s.yield/spp;
   var yieldPull=d.ristretto?s.dose*RISTRETTO:s.yield;
@@ -1828,7 +1828,7 @@ function build(d){
   var caramelG=caramelMl*1.35, creamerG=creamerMl*cx.d, milkG=milkMl*m.d, syrupG=syrupMl*1.25;
   var totalMl=E+syrupMl+caramelMl+creamerMl+addinMl+milkMl*(d.exp||1)+waterMl;
   var kcal=milkMl*m.k+caramelG*3+creamerG*cx.k+E*0.05+addinKcal;
-  return {shots:shots,pulls:pulls,yieldPull:yieldPull,E:E,beans:beans,iceG:iceG,milkMl:milkMl,milkG:milkG,
+  return {spp:spp,shots:shots,pulls:pulls,yieldPull:yieldPull,E:E,beans:beans,iceG:iceG,milkMl:milkMl,milkG:milkG,
     waterMl:waterMl,waterG:waterMl,caramelMl:caramelMl,caramelG:caramelG,creamerMl:creamerMl,creamerG:creamerG,creamerName:cx.n,
     addins:addinsUsed,pantryUsed:pantryUsed,totalMl:totalMl,kcal:kcal,warn:warn};
 }
@@ -1856,65 +1856,72 @@ function beanLine(){
   return p.join(' \u00B7 ').replace(/^./,function(c){return c.toUpperCase();});
 }
 
+function pullText(d,b){
+  var name=b.spp===1?'single':b.spp===2?'double':'triple';
+  var inG=f1(s.dose)+' g in', out=d.ristretto?b.yieldPull:s.yield, per=inG+', '+f1(out)+' g out';
+  var early=d.ristretto?' Stop each pull early for ristretto.':'';
+  var n=Math.ceil(b.pulls-0.001);
+  if(n===1&&b.pulls>0.999)return 'Pull one '+name+' shot: '+per+'.'+early;
+  if(n===1)return 'Pull one '+name+' shot ('+per+') and use '+f1(b.E)+' g of it.'+early;
+  if(Math.abs(n-b.pulls)<0.001)return 'Pull '+n+' '+name+' shots, one after another: '+per+' each.'+early;
+  return 'Pull '+n+' '+name+' shots ('+per+' each) and use '+f1(b.E)+' g of the espresso.'+early;
+}
 function steps(d,b){
   var st=[], iced=s.mode==='iced', mk=MILKS[s.milk].n.toLowerCase(), id=d.id.replace('iced-','');
-  var pull='Pull '+b.shots+' shot'+(b.shots>1?'s':'')+' of espresso: '+f1(b.beans)+' g in, '+f1(b.E)+' g out'+(d.ristretto?' (ristretto, so stop the pull early)':'')+'.';
-  if(b.pantryUsed&&b.pantryUsed.length)st.push('Use '+b.pantryUsed.map(function(x){return addinLabel(x.a);}).join(' and ')+' from your pantry.');
+  var pull=pullText(d,b);
   var ice=b.iceG>0?(g(b.iceG)+' g of ice'):'';
   var milkAmt=g(b.milkG)+' g '+mk;
   var sauce=function(){return g(b.caramelG)+' g caramel sauce ('+spoon(b.caramelMl/TBSP)+')';};
-  if(b.caramelG>0&&!d.drizzle&&id!=='macchiato'&&id!=='espresso')st.push('Put '+sauce()+' in the cup.');
+  var line=function(x){return servingText(x.a,x.servings)+' of '+addinLabel(x.a);};
+  var of=function(cats){return b.addins.filter(function(x){return cats.indexOf(x.a.category)>=0;}).map(line);};
+  var first=of(['syrup','sauce','creamer']), extraMilk=of(['milk']), last=of(['other']);
+  if(b.creamerG>0)first.push(g(b.creamerG)+' g '+b.creamerName+' ('+spoon(b.creamerMl/TBSP)+')');
+  if(b.caramelG>0&&!d.drizzle&&id!=='shaken'&&id!=='macchiato'&&id!=='espresso')first.unshift(sauce());
+  var needsSyrup=d.syrup&&!b.addins.some(function(x){return x.a.category==='syrup';});
+  if(needsSyrup)first.push((d.syrup==='vanilla'?'vanilla':'simple or classic')+' syrup to taste');
+  var shaken=id==='shaken';
+  var inCup=!shaken&&id!=='macchiato'&&id!=='espresso';
+  if(inCup&&first.length)st.push('Put in the cup: '+first.join(', ')+'.');
+  var more=extraMilk.length?', plus '+extraMilk.join(', '):'';
   if(id==='cmacchiato'){
-    if(iced){
-      st.push('Add '+g(b.milkG)+' g cold '+mk+', then '+ice+'.');
-      st.push(pull+' Pour it slowly over the top and do not stir.');
-    }else{
-      st.push('Steam '+milkAmt+' to 140\u2013150 \u00B0F with light foam and pour it in.');
-      st.push(pull+' Pour it over the top and do not stir, so the layers show.');
-    }
+    if(iced)st.push('Add '+g(b.milkG)+' g cold '+mk+more+', stir to mix in the syrup, then add '+ice+'.');
+    else st.push('Steam '+milkAmt+more+' to 140\u2013150 \u00B0F with light foam and pour it over the syrup.');
+    st.push(pull);
+    st.push('Pour the espresso slowly over the top and do not stir, so the layers show.');
     st.push('Drizzle '+sauce()+' across the top in a crisscross.');
-  }else if(id==='shaken'){
-    st.push(pull+' Pour it into a shaker or jar with about half the ice.');
-    st.push('Shake hard for about 10 seconds.');
-    st.push('Pour it into the cup with the rest of the ice ('+ice+' in total).');
-    st.push('Top with '+g(b.milkG)+' g cold '+mk+'.');
-    if(b.caramelG>0)st.push('Add '+sauce()+' on top.');
+  }else if(shaken){
+    st.push(pull);
+    st.push('Put the espresso in a shaker or jar'+(first.length?' with '+first.join(', '):'')+', and about half the ice.');
+    st.push('Seal it and shake hard for about 10 seconds.');
+    st.push('Pour it into the cup and add ice to make '+ice+' in total.');
+    st.push('Top with '+g(b.milkG)+' g cold '+mk+more+'.');
+    if(b.caramelG>0)st.push('Drizzle '+sauce()+' on top.');
   }else if(id==='americano'){
     if(iced){
       st.push('Add '+ice+', then '+g(b.waterG)+' g cold water.');
-      st.push(pull+' Pour it over the top.');
+      st.push(pull);st.push('Pour the espresso over the top and stir.');
     }else{
-      st.push('Pour '+g(b.waterG)+' g hot water into the cup.');
-      st.push(pull+' Pour it over the water.');
+      st.push('Pour '+g(b.waterG)+' g hot water (not boiling) into the cup.');
+      st.push(pull);st.push('Pour the espresso over the water.');
     }
-  }else if(id==='latte'){
+  }else if(id==='latte'||id==='cappuccino'||id==='flatwhite'){
+    st.push(pull);
+    st.push('Pour the espresso into the cup'+(first.length?' and stir':'')+'.');
     if(iced){
-      st.push('Add '+g(b.milkG)+' g cold '+mk+', then '+ice+'.');
-      st.push(pull+' Pour it over the top.');
+      st.push('Add '+g(b.milkG)+' g cold '+mk+more+', then '+ice+'. Stir.');
     }else{
-      st.push(pull+' Pour it into the cup.');
-      st.push('Steam '+milkAmt+' to 140\u2013150 \u00B0F with light microfoam, then pour.');
+      var foam=id==='cappuccino'?'building thick foam, until about half of what you pour is foam':id==='flatwhite'?'with thin, glossy microfoam':'with light microfoam';
+      st.push('Steam '+milkAmt+more+' to 140\u2013150 \u00B0F, '+foam+'.');
+      st.push('Pour the milk into the espresso.');
     }
-  }else if(id==='cappuccino'){
-    st.push(pull+' Pour it into the cup.');
-    st.push('Steam '+milkAmt+' to 140\u2013150 \u00B0F, building thick foam, until about half of what you pour is foam.');
-  }else if(id==='flatwhite'){
-    st.push(pull+' Pour it into the cup.');
-    st.push('Steam '+milkAmt+' to 140\u2013150 \u00B0F with thin, glossy microfoam, then pour.');
-  }else if(id==='macchiato'){
-    st.push(pull);
-    st.push('Spoon about 1 tbsp (15 g) of steamed milk foam on top.');
-  }else if(id.indexOf('custom:')===0){
-    st.push(pull);
-    (d.fields||[]).forEach(function(f){if(f.label||f.value)st.push(f.label+': '+f.value);});
   }else{
     st.push(pull);
+    if(id==='macchiato')st.push('Spoon about 1 tbsp (15 g) of steamed milk foam on top.');
+    else if(id.indexOf('custom:')===0)(d.fields||[]).forEach(function(f){if(f.label||f.value)st.push(f.label+': '+f.value);});
+    if(first.length)st.push('Stir in '+first.join(', ')+'.');
+    if(extraMilk.length)st.push('Add '+extraMilk.join(', ')+'.');
   }
-  if(b.creamerG>0)st.push('Stir in '+g(b.creamerG)+' g '+b.creamerName+' ('+spoon(b.creamerMl/TBSP)+').');
-  for(var ax=0;ax<b.addins.length;ax++){
-    var x=b.addins[ax];
-    st.push('Add '+servingText(x.a,x.servings)+' of '+addinLabel(x.a)+' \u2014 '+(x.a.kcal*x.servings)+' kcal.');
-  }
+  if(last.length)st.push('Finish with '+last.join(', ')+'.');
   return st;
 }
 
@@ -2099,7 +2106,7 @@ function renderDrinks(){
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
   html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&b.iceG>0?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
   if(b.warn)html+='<p class="warnmsg">'+b.warn+'</p>';
-  html+='<ol>'+steps(d,b).map(function(t){return '<li>'+t+'</li>';}).join('')+'</ol>';
+  html+='<ol>'+steps(d,b).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol>';
   if(d.ristretto)html+='<p class="note">Ristretto means the pull is stopped early. Each pull uses your '+f1(s.dose)+' g dose and stops at about '+f1(b.yieldPull)+' g (1 : '+RISTRETTO.toFixed(1)+').</p>';
   if(b.milkG>0&&!iced&&d.kind==='fill')html+='<p class="foot">Weigh the milk cold. Some stays in the pitcher, so measure about 10 g extra.</p>';
   html+='</div>';
@@ -3518,9 +3525,10 @@ function doImport(){
 }
 function recipeCopy(){
   var d=curDrink(),b=build(d),st=steps(d,b);
-  var txt=SIZE_LABEL[s.size]+' '+d.name+'\n'+f1(s.dose)+' g in, '+f1(b.E)+' g out, '+(s.time>0?nn(s.time)+' s':'time not set')+'\n'+
+  var txt=SIZE_LABEL[s.size]+' '+d.name+'\n'+'Per pull: '+f1(s.dose)+' g in, '+f1(d.ristretto?b.yieldPull:s.yield)+' g out, '+(s.time>0?nn(s.time)+' s':'time not set')+'\n'+
     (beanLine()?beanLine()+'\n':'')+st.map(function(x,i){return (i+1)+'. '+x;}).join('\n')+'\nAbout '+(Math.round(b.kcal/5)*5)+' kcal.';
   showToast('Recipe copied.');
+  copyText(txt,'toastText','Recipe copied.');
 }
 function stopScan(){
   if(scanTimer){clearTimeout(scanTimer);scanTimer=null;}
