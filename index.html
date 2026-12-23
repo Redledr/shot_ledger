@@ -686,6 +686,15 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 .saved-recipe summary::-webkit-details-marker{display:none}
 .saved-recipe summary h3::before{content:'\25B8\00a0';color:var(--muted)}
 .saved-recipe[open] summary h3::before{content:'\25BE\00a0'}
+#tagChips.chips{display:grid;gap:10px}
+.taggroup{display:grid;gap:4px}
+.tagopts{display:flex;flex-wrap:wrap;gap:6px}
+.checkrow{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;margin-bottom:10px;border:1px solid var(--frame);border-radius:10px;cursor:pointer}
+.checkrow input{width:22px;height:22px;flex:none;accent-color:var(--warm)}
+.checkrow span span{display:block}
+.doserange input{width:100%;height:32px;margin-top:6px;accent-color:var(--lcd-fg);touch-action:pan-y}
+.doserange .ends{display:flex;justify-content:space-between;font:500 .72rem var(--mono);color:var(--lcd-dim)}
+.doserange p{margin:4px 0 0;font:700 .78rem/1.3 var(--body);text-align:center;color:var(--lcd-fg)}
 </style>
 </head>
 <body>
@@ -771,6 +780,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
           <button type="button" class="step" data-f="dose" data-d="-0.1" aria-label="Decrease dose by 0.1 gram">&minus;0.1</button>
           <button type="button" class="step" data-f="dose" data-d="0.1" aria-label="Increase dose by 0.1 gram">+0.1</button>
         </div>
+        <div id="doseRange" class="doserange" hidden><input type="range" id="doseSlider" step="0.1" aria-label="Dose within basket range"><div class="ends"><span id="doseLo"></span><span id="doseHi"></span></div><p id="doseWarn" role="status" hidden></p></div>
       </div>
       <div class="lcd">
         <label for="time">Shot time</label>
@@ -1207,6 +1217,7 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <div class="field"><label for="aiMfg" class="small muted">Manufacturer</label><input id="aiMfg" class="txt" list="aiMfgList" maxlength="40" placeholder="e.g. Hershey's"></div>
     <div class="field"><label for="aiName" class="small muted">Name</label><input id="aiName" class="txt" list="aiNameList" maxlength="60" placeholder="e.g. Caramel sauce"></div>
     <div class="field"><label for="aiKcal" class="small muted">Calories per serving</label><input id="aiKcal" class="txt" inputmode="numeric" placeholder="e.g. 50"></div>
+    <label class="checkrow"><input type="checkbox" id="aiSugarFree"><span><strong>Sugar-free</strong><span class="small muted">Thinner than regular syrup, so it weighs less per spoon.</span></span></label>
     <div class="field">
       <span class="small muted">Serving size</span>
       <div class="row" style="justify-content:flex-start;gap:8px">
@@ -1572,6 +1583,7 @@ function cleanAddin(snap){
     stock:(stock!==null&&isFinite(stock)&&stock>=0)?Math.min(999,stock):null,
     lowAt:(isFinite(low)&&low>=0)?Math.min(999,low):2,
     density:(isFinite(density)&&density>0)?Math.min(5,density):null,
+    sugarFree:o.sugarFree===true,
     bestBy:/^\d{4}-\d{2}-\d{2}$/.test(String(o.bestBy||''))?String(o.bestBy):'',
     savedAt:+o.savedAt||0};
 }
@@ -1598,7 +1610,7 @@ function pantryAutoFor(d){
 }
 function servingMl(a){return a.amount*AI_UNITS[a.unit];}
 function servingText(a,n){return nn(a.amount*n)+' '+AI_LABEL[a.unit];}
-function addinDensity(a){if(a.density>0)return a.density;return a.category==='syrup'?1.25:a.category==='sauce'?1.2:a.category==='creamer'?1.02:a.category==='milk'?1.03:1;}
+function addinDensity(a){if(a.density>0)return a.density;return a.category==='syrup'?(a.sugarFree?1.02:1.25):a.category==='sauce'?1.2:a.category==='creamer'?1.02:a.category==='milk'?1.03:1;}
 function servingGrams(a,n){return a.unit==='g'?a.amount*n:servingMl(a)*n*addinDensity(a);}
 function renderAddins(){
   var maps=[{syrup:'addinSyrup',sauce:'addinSauce',creamer:'addinCreamer',milk:'addinMilk',other:'addinOther'},
@@ -1621,6 +1633,7 @@ function renderAddins(){
         var stockBadge=el('span','stock-pill',stockText);
         if(a.stock!==null&&a.stock<=a.lowAt)stockBadge.className='stock-pill low';
         wrap.appendChild(stockBadge);
+        if(a.sugarFree)wrap.appendChild(el('span','stock-pill sf','Sugar-free'));
         if(a.bestBy){
           var expiry=el('span','stock-pill', 'Best by '+a.bestBy);
           var dayDiff=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);
@@ -1718,7 +1731,7 @@ function openAddinDlg(cat,id){
   $('aiTitle').textContent=a?'Edit add-in':'Add a '+cat;
   $('aiCategory').value=a?a.category:(cat||'other');
   $('aiMfg').value=a?a.mfg:'';$('aiName').value=a?a.name:'';
-  $('aiKcal').value=a?String(a.kcal):'';
+  $('aiKcal').value=a?String(a.kcal):'';$('aiSugarFree').checked=!!(a&&a.sugarFree);
   $('aiAmount').value=a?nn(a.amount):'';$('aiUnit').value=a?a.unit:'tbsp';
   $('aiDensity').value=a&&a.density?nn(a.density):'';
   $('aiStock').value=a&&a.stock!==null?nn(a.stock):'';
@@ -1726,7 +1739,8 @@ function openAddinDlg(cat,id){
   $('aiDelete').hidden=!a;syncAiCatButtons();renderAiList();setMsg('aiMsg','');showModalDlg('addinDlg');
 }
 function saveAddinDlg(){
-  var name=$('aiName').value.trim(), kcal=parseFloat(String($('aiKcal').value).replace(',','.')), amt=parseFloat(String($('aiAmount').value).replace(',','.'));
+  var sf=$('aiSugarFree').checked, kRaw=String($('aiKcal').value).trim();
+  var name=$('aiName').value.trim(), kcal=(sf&&!kRaw)?0:parseFloat(kRaw.replace(',','.')), amt=parseFloat(String($('aiAmount').value).replace(',','.'));
   var densityRaw=$('aiDensity').value.trim(),stockRaw=$('aiStock').value.trim(),lowRaw=$('aiLowAt').value.trim();
   var density=densityRaw?parseFloat(densityRaw.replace(',','.')):null,stock=stockRaw?parseFloat(stockRaw.replace(',','.')):null,lowAt=lowRaw?parseFloat(lowRaw.replace(',','.')):2;
   if(!name){setMsg('aiMsg','Give this add-in a name.','bad');return;}
@@ -1737,7 +1751,7 @@ function saveAddinDlg(){
   if(!isFinite(lowAt)||lowAt<0||lowAt>999){setMsg('aiMsg','Low stock threshold must be between 0 and 999.','bad');return;}
   var data={name:name.slice(0,60),mfg:$('aiMfg').value.trim().slice(0,40),category:$('aiCategory').value,
     kcal:Math.min(2000,Math.round(kcal)),amount:Math.min(1000,amt),unit:$('aiUnit').value,
-    density:density,stock:stock,lowAt:lowAt,bestBy:$('aiBestBy').value,updatedAt:Date.now()};
+    density:density,sugarFree:sf,stock:stock,lowAt:lowAt,bestBy:$('aiBestBy').value,updatedAt:Date.now()};
   if(!acol){setMsg('aiMsg','Add-ins are not available here.','bad');return;}
   var pr;
   if(aiEditId)pr=acol.doc(aiEditId).update(data);
@@ -2225,7 +2239,7 @@ function applyTheme(){
   if($('themePick'))$('themePick').value=s.theme;
   try{if(localStorage.getItem(THEME_KEY)!==s.theme)localStorage.setItem(THEME_KEY,s.theme);}catch(e){}
 }
-function update(){applyTheme();renderAddins();syncUi();renderYieldNote();renderGrinder();renderMachine();renderShot();renderGrind();renderDrinks();renderSave();}
+function update(){applyTheme();renderAddins();syncUi();renderYieldNote();renderGrinder();renderMachine();renderShot();renderGrind();renderDrinks();renderSave();renderDoseRange();}
 
 /* ---------- events ---------- */
 var stepTimeout=null, stepTimer=null, stepSkipClick=false;
@@ -2235,8 +2249,19 @@ function doStep(b){
   var cur=(s[f]==null)?27:s[f];
   var nv=Math.round((cur+step)*100)/100, bd=BOUNDS[f];
   nv=Math.min(bd[1],Math.max(bd[0],nv));
+  var dl=f==='dose'&&doseLimits();
+  if(dl){if(step>0&&nv>dl[1])nv=Math.max(cur,dl[1]);if(step<0&&nv<dl[0])nv=Math.min(cur,dl[0]);}
   s[f]=nv;afterEdit(f);setInput(f);s.touched=true;buzz(HAP.step);save();update();
 }
+function doseLimits(){var m=activeMachine();return (m&&m.doseMin>0&&m.doseMax>m.doseMin)?[m.doseMin,m.doseMax]:null;}
+function renderDoseRange(){
+  var r=doseLimits(),box=$('doseRange');box.hidden=!r;if(!r)return;
+  var sl=$('doseSlider');sl.min=r[0];sl.max=r[1];sl.value=s.dose==null?r[0]:s.dose;
+  $('doseLo').textContent=nn(r[0])+' g';$('doseHi').textContent=nn(r[1])+' g';
+  var w=$('doseWarn'),over=s.dose>r[1],under=s.dose!=null&&s.dose<r[0];
+  w.hidden=!(over||under);w.textContent=over?'\u26A0 Over your basket\u2019s '+nn(r[1])+' g max':under?'\u26A0 Under your basket\u2019s '+nn(r[0])+' g min':'';
+}
+$('doseSlider').addEventListener('input',function(){s.dose=Math.round(this.value*10)/10;afterEdit('dose');setInput('dose');s.touched=true;save();update();});
 function stopStep(){if(stepTimeout){clearTimeout(stepTimeout);stepTimeout=null;}if(stepTimer){clearInterval(stepTimer);stepTimer=null;}}
 document.addEventListener('pointerdown',function(e){
   var b=e.target.closest?e.target.closest('button.step'):null;if(!b)return;
@@ -2312,7 +2337,16 @@ $('beanPick').addEventListener('change',function(){
 $('milk').addEventListener('change',function(){s.milk=this.value;s.touched=true;save();update();});
 
 /* ---------- saved drinks (shared store) ---------- */
-var TAGS=['Balanced','Sour','Bitter','Weak','Strong','Too sweet','Not sweet enough','Too milky'];
+var TAG_GROUPS=[
+  {n:'Taste',t:[['Sour'],['Slightly sour'],['Balanced'],['Slightly bitter'],['Bitter']]},
+  {n:'Strength',t:[['Weak'],['Good strength','Just right'],['Strong']]},
+  {n:'Sweetness',t:[['Not sweet enough','Not enough'],['Good sweetness','Just right'],['Too sweet']]},
+  {n:'Milk',t:[['Not enough milk','Not enough'],['Good milk','Just right'],['Too milky']]}
+];
+var TAGS=[].concat.apply([],TAG_GROUPS.map(function(g){return g.t.map(function(x){return x[0];});}));
+function tagGroup(t){for(var i=0;i<TAG_GROUPS.length;i++)if(TAG_GROUPS[i].t.some(function(x){return x[0]===t;}))return i;return -1;}
+/* older drinks can hold opposites; drop a group that disagrees with itself so it gets re-picked */
+function oneEach(tags){return tags.filter(function(t){var g=tagGroup(t);return g>=0&&tags.filter(function(u){return tagGroup(u)===g;}).length===1;});}
 var SAVE_KEYS=['gAmt','bean','beanId','brand','bestBy','beanType','roast','caf','mode','dose','yield','yieldAuto','time','basket','grind','dir','gSet','gName','gMin','gMax','gStep','gUnit','tRatio','tMin','tMax','size','milk','caramel','creamer','creamerType','ice','addins','drink'];
 var col=null, entries=[], dbState='pending', dbErr='', loadTimer=null;
 var busy=false, readOnly=false, editId=null, sortBy='new', confirmId=null, focusKey=null, draftTags=[];
@@ -2488,7 +2522,7 @@ function loadEntry(id){
 
 function startEdit(id){
   var e=entries.filter(function(x){return x.id===id;})[0]; if(!e||!col||readOnly)return;
-  editId=id;draftTags=e.tags.filter(function(t){return TAGS.indexOf(t)>=0;});
+  editId=id;draftTags=oneEach(e.tags);
   $('saveName').value=e.name;$('saveRate').value=String(e.rating||7);$('saveNotes').value=e.notes;
   setMsg('saveMsg','');renderSave();
   showModalDlg('rateDlg');
@@ -3165,7 +3199,7 @@ document.addEventListener('click',function(e){
   else if(b.id==='recipeCopy'){recipeCopy();}
   else if(b.dataset.tag){
     var i=draftTags.indexOf(b.dataset.tag);
-    if(i>=0)draftTags.splice(i,1);else draftTags.push(b.dataset.tag);
+    if(i>=0)draftTags.splice(i,1);else{var tg=tagGroup(b.dataset.tag);draftTags=draftTags.filter(function(t){return tagGroup(t)!==tg;});draftTags.push(b.dataset.tag);}
     renderSave();
   }else if(b.dataset.sort){
     sortBy=b.dataset.sort;renderLog();
@@ -3895,7 +3929,7 @@ var hadSettings=false,had={drinks:false,beans:false,customdrinks:false,addins:fa
 try{hadSettings=localStorage.getItem(KEY)!==null;Object.keys(LKEYS).forEach(function(k){had[k]=localStorage.getItem(LKEYS[k])!==null;});}catch(e){}
 resetState();load();autoYield();
 $('milk').innerHTML=Object.keys(MILKS).map(function(k){return '<option value="'+k+'">'+MILKS[k].n+'</option>';}).join('');
-$('tagChips').innerHTML=TAGS.map(function(t){return '<button type="button" data-tag="'+t+'" aria-pressed="false">'+t+'</button>';}).join('');
+$('tagChips').innerHTML=TAG_GROUPS.map(function(g){return '<div class="taggroup" role="group" aria-label="'+g.n+'"><span class="small muted">'+g.n+'</span><div class="tagopts">'+g.t.map(function(x){return '<button type="button" data-tag="'+x[0]+'" aria-pressed="false">'+(x[1]||x[0])+'</button>';}).join('')+'</div></div>';}).join('');
 setAllInputs();
 update();
 markTab('overview');
