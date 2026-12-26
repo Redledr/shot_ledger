@@ -2251,8 +2251,6 @@ function doStep(b){
   var cur=(s[f]==null)?27:s[f];
   var nv=Math.round((cur+step)*100)/100, bd=BOUNDS[f];
   nv=Math.min(bd[1],Math.max(bd[0],nv));
-  var dl=f==='dose'&&doseLimits();
-  if(dl){if(step>0&&nv>dl[1])nv=Math.max(cur,dl[1]);if(step<0&&nv<dl[0])nv=Math.min(cur,dl[0]);}
   s[f]=nv;afterEdit(f);setInput(f);s.touched=true;buzz(HAP.step);save();update();
 }
 function doseLimits(){var m=activeMachine();return (m&&m.doseMin>0&&m.doseMax>m.doseMin)?[m.doseMin,m.doseMax]:null;}
@@ -2457,14 +2455,30 @@ function formData(){
   return {name:nm.slice(0,80),rating:+$('saveRate').value,tags:draftTags.slice(),notes:$('saveNotes').value.trim().slice(0,500)};
 }
 
-function appendPullForDrink(data){
-  if(!bcol||readOnly)return;
+function drinkBean(){
   var id=s.beanId||'', b=id?beanEntries.filter(function(x){return x.id===id;})[0]:null;
-  if(!b)b=findBean((s.bean||'').trim());
-  if(!b)return;
-  var logged=s.lastLoggedShot;
-  if(logged&&logged.beanId===b.id&&Math.abs(Date.now()-(logged.at||0))<300000&&logged.dose===r1(s.dose)&&logged.yield===r1(s.yield)){s.lastLoggedShot=null;return;}
-  applyBeanDose(b,{dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()}).then(function(){renderBeanList();}).catch(function(){});
+  return b||findBean((s.bean||'').trim())||null;
+}
+/* newest logged shot (last 2 h) with the same numbers that no saved drink has claimed yet */
+function loggedPull(b){
+  var h=(b&&b.history)||[];
+  for(var i=h.length-1;i>=0;i--)if(!h[i].used&&Date.now()-h[i].at<7200000&&r1(h[i].dose)===r1(s.dose)&&r1(h[i].yield)===r1(s.yield))return i;
+  return -1;
+}
+function appendPullForDrink(){
+  if(!bcol||readOnly)return;
+  var b=drinkBean();if(!b)return;
+  var i=loggedPull(b), p;
+  if(i>=0){var h=b.history.slice();h[i]=Object.assign({},h[i],{used:true});p=bcol.doc(b.id).update({history:h});}
+  else p=applyBeanDose(b,{used:true,dose:s.dose,yield:s.yield,time:(s.time>0?s.time:null),grind:(s.gSet?s.grind:null),at:Date.now()});
+  p.then(function(){renderBeanList();}).catch(function(){});
+}
+function usePantryStock(used){
+  if(!acol)return;
+  used.forEach(function(u){
+    var a=findAddin(u.id);if(!a||a.stock===null)return;
+    acol.doc(a.id).update({stock:Math.max(0,Math.round((a.stock-u.servings)*100)/100),updatedAt:Date.now()}).catch(function(){showToast('Could not update pantry stock.');});
+  });
 }
 function saveDrink(){
   if(!col||busy||readOnly)return;
@@ -2478,10 +2492,13 @@ function saveDrink(){
   data.savedAt=Date.now();
   data.settings=snapshotSettings();
   data.summary=snapshotSummary();
+  var b=drinkBean(), i=loggedPull(b);
+  if(i>=0&&!data.summary.time&&b.history[i].time){data.settings.time=b.history[i].time;data.summary.time=b.history[i].time;}
+  var used=build(d).addins.map(function(x){return {id:x.a.id,servings:x.servings};});
   var beforeKeys=Object.keys(readAll('drinks'));
   busy=true;setMsg('saveMsg','');renderSave();
   col.add(data).then(function(){
-    appendPullForDrink(data);
+    appendPullForDrink();usePantryStock(used);
     busy=false;resetDraft();buzz(HAP.ok);clearShotTime();renderSave();renderLog();hideModalDlg('rateDlg');showToast('Drink saved.');
   }).catch(function(e){busy=false;buzz(HAP.bad);handleWriteErr(e,false);renderSave();renderLog();});
 }
@@ -2716,7 +2733,7 @@ function cleanBean(snap){
     var h=o.history[i];if(!h||typeof h!=='object')continue;
     var hd=+h.dose,hy=+h.yield,ht=+h.time;
     if(!(hd>0&&hy>0))continue;
-    hist.push({dose:hd,yield:hy,time:(ht>0?ht:null),grind:(typeof h.grind==='number'&&isFinite(h.grind)&&h.grind>0?h.grind:null),at:+h.at||0});
+    hist.push({used:(h.used===true?true:undefined),dose:hd,yield:hy,time:(ht>0?ht:null),grind:(typeof h.grind==='number'&&isFinite(h.grind)&&h.grind>0?h.grind:null),at:+h.at||0});
   }
   return {
     id:snap.id,
