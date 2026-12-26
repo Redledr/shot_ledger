@@ -2177,6 +2177,8 @@ function pantryHead(cat,box){
   var c=t.querySelector('.cat-count');c.textContent=items.length+(warn?' \u00B7 '+warn+' to check':'');c.classList.toggle('warn',!!warn);
   t.setAttribute('aria-expanded',catOpen[cat]?'true':'false');box.hidden=!catOpen[cat];
 }
+/* cup to reach for once the recipe is scaled, rounded up to a whole ounce */
+function expectedCup(b){return Math.ceil(cupOz()*(b.scale||1)-0.2);}
 function renderDrinks(){
   var L=list(), iced=s.mode==='iced';
   if(!L.some(function(d){return d.id===s.drink;}))s.drink=L[0].id;
@@ -2191,7 +2193,7 @@ function renderDrinks(){
   if(!valid()){rec.innerHTML='<p class="muted">Enter a dose and a yield to see recipes.</p>';return;}
 
   var d=L.filter(function(x){return x.id===s.drink;})[0], b=build(d), html='<div class="stack ticket">';
-  html+='<div class="tk-head"><span>Order ticket</span><span>'+(iced?'Iced':'Hot')+(d.kind==='simple'?'':' \u00B7 '+cupOz()+' oz')+'</span></div>';
+  html+='<div class="tk-head"><span>Order ticket</span><span>'+(iced?'Iced':'Hot')+(d.kind==='simple'?'':' \u00B7 '+expectedCup(b)+' oz cup')+'</span></div>';
   html+='<div><h3>'+SIZE_LABEL[s.size]+' '+d.name+'</h3><p class="desc">'+d.desc+'</p>'+
     (b.pantryUsed&&b.pantryUsed.length?'<p class="desc">Using your pantry: '+b.pantryUsed.map(function(x){return esc(addinLabel(x.a));}).join(', ')+'.</p>':'')+
     '</div>';
@@ -2216,7 +2218,7 @@ function renderDrinks(){
   var inCup=(d.kind==='fill'||d.kind==='shaken');
   var iceAll=b.iceG>0||b.parts.some(function(q){return q.ice;});
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
-  if(inCup&&b.scale&&Math.abs(b.scale-1)>=0.03)fit='Needs about a '+Math.round(cupOz()*b.scale)+' oz cup';
+  if(inCup)fit='Use a '+expectedCup(b)+' oz cup or larger';
   html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&iceAll?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
   if(b.warn)html+='<p class="warnmsg">'+b.warn+'</p>';
   if(b.scale&&Math.abs(b.scale-1)>=0.03)html+='<p class="note">Scaled \u00D7'+b.scale.toFixed(2)+' to your '+f1(s.yield)+' g shot (standard '+nn(14*s.tRatio)+' g).</p>';
