@@ -1837,7 +1837,27 @@ function cupOz(){return s.size==='short'?8:s.size==='tall'?12:s.size==='grande'?
 function shotsFor(d){var t=d.shots;return t[s.size]||t.tall;}
 
 /* ---------- the math ---------- */
+/* Forgiveness: the recipe is written for a standard pull (14 g x target ratio) and every
+   ingredient scales with what actually landed, so proportions stay put. */
+function shotTime(){
+  if(s.time>0)return s.time;
+  var l=s.lastLoggedShot;
+  return (l&&l.dose===s.dose&&l.yield===s.yield&&l.time>0)?l.time:null;
+}
 function build(d){
+  var ref=14*s.tRatio, t=shotTime();
+  if(!valid()||!(ref>0)||d.ristretto||d.kind==='shot')return buildStandard(d);
+  if(t&&(t<s.tMin||t>s.tMax)){var p=buildStandard(d);p.offTime=t;return p;}
+  var actual=s.yield, f=actual/ref, b;
+  s.yield=ref;
+  try{b=buildStandard(d);}finally{s.yield=actual;}
+  ['E','iceG','milkMl','milkG','waterMl','waterG','caramelMl','caramelG','creamerMl','creamerG','syrupPumps','totalMl','kcal'].forEach(function(k){b[k]*=f;});
+  b.addins=b.addins.map(function(x){return {a:x.a,servings:x.servings*f};});
+  b.parts=b.parts.map(function(q){return Object.assign({},q,{g:q.g*f});});
+  b.yieldPull=actual;b.scale=f;
+  return b;
+}
+function buildStandard(d){
   var iced=s.mode==='iced', am=activeMachine(), spp=(am&&am.basketCapacity)||2, m=MILKS[s.milk];
   var shots=shotsFor(d), cz=cupOz(), cupMl=cz*OZ;
   var doseShot=s.dose/spp, yieldShot=d.ristretto?doseShot*RISTRETTO:s.yield/spp;
@@ -2186,8 +2206,11 @@ function renderDrinks(){
   var inCup=(d.kind==='fill'||d.kind==='shaken');
   var iceAll=b.iceG>0||b.parts.some(function(q){return q.ice;});
   var fit=inCup?'In a '+cupOz()+' oz cup':'Fits a '+minCup(b.totalMl)+' oz cup or larger';
+  if(inCup&&b.scale&&Math.abs(b.scale-1)>=0.03)fit='Needs about a '+Math.round(cupOz()*b.scale)+' oz cup';
   html+='<div class="total"><span>'+oz(b.totalMl)+' oz of liquid'+(iced&&iceAll?' plus ice':'')+'</span><span>'+fit+'</span><span>about '+(Math.round(b.kcal/5)*5)+' kcal</span></div>';
   if(b.warn)html+='<p class="warnmsg">'+b.warn+'</p>';
+  if(b.scale&&Math.abs(b.scale-1)>=0.03)html+='<p class="note">Scaled \u00D7'+b.scale.toFixed(2)+' to your '+f1(s.yield)+' g shot (standard '+nn(14*s.tRatio)+' g).</p>';
+  if(b.offTime)html+='<p class="note">Not scaled: '+nn(b.offTime)+' s is outside your '+nn(s.tMin)+'\u2013'+nn(s.tMax)+' s window.</p>';
   html+='<ol>'+steps(d,b).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ol>';
   if(d.ristretto)html+='<p class="note">Ristretto means the pull is stopped early. Each pull uses your '+f1(s.dose)+' g dose and stops at about '+f1(b.yieldPull)+' g (1 : '+RISTRETTO.toFixed(1)+').</p>';
   if(b.milkG>0&&!iced&&d.kind==='fill')html+='<p class="foot">Weigh the milk cold. Some stays in the pitcher, so measure about 10 g extra.</p>';
