@@ -765,6 +765,29 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   </div>
   <div class="page" id="page-make" data-page="make" role="region" aria-labelledby="tab-make">
   <div class="page-heading"><div class="eyebrow">Workspace</div><h2>Espresso</h2><p>Dial in your shot and keep the brew variables consistent.</p></div>
+  <section class="panel" data-group="make" aria-labelledby="h-drinks">
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <h2 id="h-drinks" class="label" style="margin:0">Your drink</h2>
+      <div class="seg mode" role="group" aria-label="Hot or iced">
+        <button type="button" data-set="mode" data-val="hot" title="Hot" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-2-6-4-8 0 3-4 6-4 12 0 4 3 7 7 7z"/><path d="M12 22c2 0 3-1.5 3-3.5 0-1.5-1-2.5-2-3.5 0 2-2 2-2 4 0 1 .5 2 1 3z"/></svg></button>
+        <button type="button" data-set="mode" data-val="iced" title="Iced" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"/></svg></button>
+      </div>
+    </div>
+    <div class="field" style="margin:0 0 8px">
+      <span class="small muted">Drink size</span>
+      <div class="seg" role="group" aria-label="Drink size">
+        <button type="button" data-set="size" data-val="short">8 oz</button>
+        <button type="button" data-set="size" data-val="tall">12 oz</button>
+        <button type="button" data-set="size" data-val="grande">16 oz</button>
+        <button type="button" data-set="size" data-val="venti">20 oz</button>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <p class="small muted" style="margin:0">Recipes use matching items from your Pantry.</p>
+      <button type="button" id="buildOpen" class="mini main">Custom drink</button>
+    </div>
+    <label class="drinkpick"><span class="small muted">Drink</span><select id="drinkSel" class="txt"></select></label>
+  </section>
   <section class="panel" data-group="make" aria-labelledby="h-shot">
     <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-shot" class="label" style="margin:0">Your shot</h2><button type="button" class="helpq" data-help="shot" title="About your shot" aria-label="About your shot">?</button></div>
     <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:nowrap">
@@ -812,37 +835,16 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
     <button type="button" id="logShotBottom" class="primary full">Log this shot</button>
     <p id="shotMsg" class="msg" aria-live="polite"></p>
   </section>
-  </div>
-  <div class="page" id="page-rate" data-page="rate" role="region" aria-labelledby="tab-rate">
-  <section class="panel" data-group="rate" aria-labelledby="h-drinks">
-    <div class="row" style="justify-content:space-between;gap:8px">
-      <h2 id="h-drinks" class="label" style="margin:0">Recipes</h2>
-      <div class="seg mode" role="group" aria-label="Hot or iced">
-        <button type="button" data-set="mode" data-val="hot" title="Hot" aria-label="Hot drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-2-6-4-8 0 3-4 6-4 12 0 4 3 7 7 7z"/><path d="M12 22c2 0 3-1.5 3-3.5 0-1.5-1-2.5-2-3.5 0 2-2 2-2 4 0 1 .5 2 1 3z"/></svg></button>
-        <button type="button" data-set="mode" data-val="iced" title="Iced" aria-label="Iced drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M3 9l2 3-2 3M21 9l-2 3 2 3"/></svg></button>
-      </div>
+  <section class="panel" data-group="make" aria-label="Order ticket">
       <div class="row" style="justify-content:flex-end;gap:8px">
         <button type="button" id="rateOpen" class="mini main" title="Save and rate this drink">☆ Save &amp; rate</button>
         <button type="button" id="recipeCopy" class="iconbtn" title="Copy recipe as text" aria-label="Copy recipe as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
         <button type="button" class="helpq" data-help="drinks" title="About drinks and recipes" aria-label="About drinks and recipes">?</button>
       </div>
-    </div>
-    <div class="field" style="margin:0 0 8px">
-      <span class="small muted">Drink size</span>
-      <div class="seg" role="group" aria-label="Drink size">
-        <button type="button" data-set="size" data-val="short">8 oz</button>
-        <button type="button" data-set="size" data-val="tall">12 oz</button>
-        <button type="button" data-set="size" data-val="grande">16 oz</button>
-        <button type="button" data-set="size" data-val="venti">20 oz</button>
-      </div>
-    </div>
-    <div class="row" style="justify-content:space-between;gap:8px">
-      <p class="small muted" style="margin:0">Recipes use matching items from your Pantry.</p>
-      <button type="button" id="buildOpen" class="mini main">Custom drink</button>
-    </div>
-    <label class="drinkpick"><span class="small muted">Drink</span><select id="drinkSel" class="txt"></select></label>
     <div id="recipe" class="recipe" aria-live="polite"></div>
   </section>
+  </div>
+  <div class="page" id="page-rate" data-page="rate" role="region" aria-labelledby="tab-rate">
   <section class="panel" aria-labelledby="h-saved-recipes">
     <div class="row" style="justify-content:space-between;gap:8px">
       <div><div class="label">Your own recipes</div><h2 id="h-saved-recipes" class="label" style="font-size:1.35rem;color:var(--ink);letter-spacing:0;text-transform:none;margin-top:4px">Saved recipes</h2></div>
@@ -2235,6 +2237,8 @@ function renderDrinks(){
 }
 
 function syncUi(){
+  var v=s.mode==='iced'?24:20;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-set="size"][data-val="venti"]'),function(x){x.textContent=(x.id==='sizeVenti'?'Venti ':'')+v+' oz';});
   var btns=document.querySelectorAll('button[data-set]');
   for(var i=0;i<btns.length;i++){
     var b=btns[i];
@@ -2572,7 +2576,7 @@ function loadEntry(id){
   applyObj(o);
   s.touched=true;
   setAllInputs();save();update();
-  setTab('overview');
+  setTab('make');
   var t=$('h-drinks'); if(t&&t.scrollIntoView)t.scrollIntoView();
 }
 
