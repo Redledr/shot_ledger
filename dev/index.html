@@ -702,6 +702,9 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
 .devbar a{color:var(--accent);font-weight:700}
  .devbar{font-size:.75rem}
 .devbar{border:1px solid var(--line);border-radius:10px;background:var(--surface)}.devbar b{color:var(--warm)}
+.alertfly{position:fixed;z-index:40;right:12px;left:12px;margin-left:auto;max-width:360px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-height:45vh;overflow:auto;padding:12px;background:var(--surface);border:1px solid var(--frame);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.alertfly[hidden]{display:none}
+#alertsClose{min-width:44px;min-height:44px;font-size:1.2rem}
 </style>
 </head>
 <body>
@@ -751,22 +754,6 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
         <div class="entry"><span class="label">Pantry items</span><strong id="overviewPantryCount" style="font:700 1.8rem var(--mono)">0</strong></div>
         <div class="entry"><span class="label">Espresso pulls</span><strong id="overviewPullCount" style="font:700 1.8rem var(--mono)">0</strong></div>
       </div>
-    </section>
-    <section class="panel" aria-labelledby="h-latest-pull">
-      <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-latest-pull" class="label" style="margin:0">Latest espresso</h2><button type="button" class="mini main" data-go-page="make">Log a shot</button></div>
-      <div id="overviewLastPull" class="empty">Your latest logged espresso will appear here.</div>
-    </section>
-    <section class="panel" aria-labelledby="h-shortcuts">
-      <h2 id="h-shortcuts" class="label" style="margin:0">Your coffee setup</h2>
-      <div class="list">
-        <div class="entry"><div class="eh"><h3>Recipes</h3><button type="button" class="mini" data-go-page="rate">Open recipes</button></div><p class="em">Build drinks with your saved milk, syrups, sauces and add-ins.</p></div>
-        <div class="entry"><div class="eh"><h3>Pantry</h3><button type="button" class="mini" data-go-page="pantry">Manage pantry</button></div><p class="em">Keep track of what you have on hand and what is running low.</p></div>
-        <div class="entry"><div class="eh"><h3>Coffee library</h3><button type="button" class="mini" data-go-page="history">Open library</button></div><p class="em">Keep saved drinks, beans and grinder profiles together.</p></div>
-      </div>
-    </section>
-    <section class="panel" id="overviewPantryAlertPanel" aria-labelledby="h-pantry-alerts" hidden>
-      <h2 id="h-pantry-alerts" class="label" style="margin:0">Pantry attention</h2>
-      <div id="overviewPantryAlerts" class="empty">No low-stock or upcoming expiry alerts.</div>
     </section>
   </div>
   <div class="page" id="page-make" data-page="make" role="region" aria-labelledby="tab-make">
@@ -1082,6 +1069,10 @@ body{background:linear-gradient(145deg,#F7F5EF 0%,var(--bg) 48%,#E9EEE8 100%);ba
   </div>
 </dialog>
 
+<aside id="overviewPantryAlertPanel" class="alertfly" aria-labelledby="h-pantry-alerts" hidden>
+  <div class="row" style="justify-content:space-between;gap:8px"><h2 id="h-pantry-alerts" class="label" style="margin:0">Pantry attention</h2><button type="button" id="alertsClose" class="mini" aria-label="Close pantry alerts">×</button></div>
+  <div id="overviewPantryAlerts" class="list"></div>
+</aside>
 <dialog id="buildDlg" class="scan">
     <div class="row" style="justify-content:space-between;gap:8px">
       <h2 id="h-build" class="label" style="margin:0">Build the drink</h2><button type="button" class="helpq" data-help="build" title="About building a drink" aria-label="About building a drink">?</button>
@@ -3043,20 +3034,14 @@ function allPulls(){
   out.sort(function(a,b){return a.at-b.at;});
   return out;
 }
+var alertSig='';
+$('alertsClose').addEventListener('click',function(){$('overviewPantryAlertPanel').hidden=true;try{localStorage.setItem('shotLedger.dev.alertsClosed',alertSig);}catch(e){}});
 function renderOverview(){
   var pulls=allPulls();
   if(!$('overviewBeanCount'))return;
   $('overviewBeanCount').textContent=beanEntries.length;
   $('overviewPantryCount').textContent=addins.length;
   $('overviewPullCount').textContent=pulls.length;
-  var box=$('overviewLastPull');
-  if(!pulls.length){box.className='empty';box.textContent='No espresso pulls logged yet. Choose your beans, dial in a shot, and log it to start your history.';}
-  else{
-    var p=pulls[pulls.length-1];
-    box.className='entry';
-    var ratio=(p.yield/p.dose).toFixed(2),when=p.at?new Date(p.at).toLocaleString():'Saved pull';
-    box.innerHTML='<div class="eh"><h3>'+esc(p.bean)+'</h3><span class="tg">1 : '+ratio+'</span></div><p class="em">'+g(p.dose)+' g in · '+g(p.yield)+' g out · '+(p.time?nn(p.time)+' sec':'time not recorded')+'</p><p class="em">'+esc(when)+'</p>';
-  }
   var alerts=addins.filter(function(a){
     var low=a.stock!==null&&a.stock<=a.lowAt, soon=false;
     if(a.bestBy){var diff=Math.ceil((new Date(a.bestBy+'T23:59:59').getTime()-Date.now())/86400000);soon=diff<=14;}
@@ -3066,7 +3051,9 @@ function renderOverview(){
   var alertBox=$('overviewPantryAlerts');
   if(alertBox){
     var alertPanel=$('overviewPantryAlertPanel'), totalAlerts=alerts.length+beanAlerts.length;
-    if(alertPanel)alertPanel.hidden=!totalAlerts;
+    alertSig=beanAlerts.concat(alerts).map(function(x){return x.id;}).sort().join(',');
+    var closed='';try{closed=localStorage.getItem('shotLedger.dev.alertsClosed')||'';}catch(e){}
+    if(alertPanel)alertPanel.hidden=!totalAlerts||closed===alertSig;
     if(!totalAlerts){alertBox.innerHTML='';}
     else{alertBox.className='list';alertBox.innerHTML=beanAlerts.map(function(b){var notes=[];if(b.remainingG!=null&&b.rebuyAtG!=null&&+b.remainingG<=+b.rebuyAtG)notes.push('Rebuy reminder · '+nn(b.remainingG)+' g remaining');var fr=beanFreshness(b);if(fr.stage>=3)notes.push('Freshness · '+fr.label);return '<div class="entry"><h3>'+esc((b.brand?b.brand+' · ':'')+(b.coffee||b.name))+'</h3><p class="em">'+esc(notes.join(' · '))+'</p></div>';}).join('')+alerts.map(function(a){
       var msg=[];
